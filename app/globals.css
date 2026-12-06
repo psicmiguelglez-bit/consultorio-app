@@ -241,3 +241,11 @@ textarea { width: 100%; padding: 10px 12px; border: 1px solid var(--borde); bord
 .ejec-graf { width: 46%; height: 64px; position: relative; }
 .ejec-graf.dona { width: 64px; flex: none; }
 @media (max-width: 1024px) { .ejec { grid-template-columns: 1fr; } }
+
+/* Acciones rápidas (igual al original) */
+.quick-actions { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 24px; }
+.action-btn { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 12px 16px; background: var(--surface); border: 1px solid var(--ink-200); border-radius: var(--radius); font: inherit; font-size: 13px; font-weight: 500; color: var(--ink-700); cursor: pointer; text-decoration: none; }
+.action-btn:hover { border-color: var(--mint-400); color: var(--mint-700); background: var(--mint-50); }
+.action-btn.primary { background: var(--mint-700); border-color: var(--mint-700); color: #fff; font-weight: 600; }
+.action-btn.primary:hover { background: var(--mint-800); border-color: var(--mint-800); color: #fff; }
+@media (max-width: 860px) { .quick-actions { grid-template-columns: repeat(2, 1fr); gap: 8px; } }

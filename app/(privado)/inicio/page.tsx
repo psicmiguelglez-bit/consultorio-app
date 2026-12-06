@@ -151,6 +151,13 @@ export default function Dashboard() {
         </div>
       </div>
 
+      <div className="quick-actions">
+        <Link href="/pacientes/nuevo" className="action-btn primary"><span>➕</span> Nuevo paciente</Link>
+        <a href="#agenda-hoy" className="action-btn"><span>🔄</span> Cambiar estatus</a>
+        <button className="action-btn" onClick={() => setRecepcion(true)}><span>📞</span> Confirmar citas</button>
+        <Link href="/agenda" className="action-btn"><span>📅</span> Ver agenda</Link>
+      </div>
+
       {pend.length > 0 && (
         <div className="alertas" style={{ marginBottom: 16 }}>
           <h3 onClick={() => setVerAlertas(!verAlertas)}>⚠️ Alertas pendientes <span className="badge-count">{pend.length}</span> <span style={{ fontSize: 12, color: 'var(--ink-500)', fontWeight: 400 }}>{verAlertas ? '▲ Ocultar' : '▼ Mostrar'}</span></h3>
@@ -176,7 +183,7 @@ export default function Dashboard() {
 
       <div className="dash-grid">
         <div>
-          <div className="card">
+          <div className="card" id="agenda-hoy">
             <div className="card-header">
               <h3>Agenda de hoy</h3>
               <div style={{ display: 'flex', gap: 6 }}>
