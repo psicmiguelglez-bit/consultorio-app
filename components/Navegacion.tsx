@@ -2,24 +2,29 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
-const LINKS = [
-  { href: '/inicio', t: 'Dashboard' },
-  { href: '/agenda', t: 'Agenda' },
-  { href: '/pacientes', t: 'Pacientes' },
-  { href: '/documentos', t: 'Documentos' },
-  { href: '/finanzas', t: 'Finanzas' },
-  { href: '/altas', t: 'Altas' },
+const SECCIONES = [
+  { t: 'Hoy', links: [{ href: '/inicio', t: 'Dashboard', i: '📊' }, { href: '/agenda', t: 'Agenda', i: '📅' }] },
+  { t: 'Pacientes', links: [{ href: '/pacientes', t: 'Pacientes', i: '🔍' }, { href: '/pacientes/nuevo', t: 'Ingreso', i: '➕' }, { href: '/altas', t: 'Altas', i: '🏁' }, { href: '/documentos', t: 'Documentos', i: '📄' }] },
+  { t: 'Administración', links: [{ href: '/finanzas', t: 'Finanzas', i: '💰' }] },
 ];
 
-export default function Navegacion() {
+export default function Navegacion({ nombre }: { nombre: string }) {
   const ruta = usePathname();
+  const activo = (h: string) => (h === '/pacientes' ? ruta === h || (/^\/pacientes\/[^n]/.test(ruta)) : ruta === h || ruta.startsWith(h + '/'));
+  const ini = nombre.replace(/^(Mtro|Mtra|Lic|Dr|Dra)\.?\s+/i, '').split(' ').filter(Boolean).slice(0, 2).map((x) => x[0]).join('').toUpperCase();
   return (
-    <nav className="nav">
-      {LINKS.map((l) => (
-        <Link key={l.href} href={l.href} className={ruta === l.href || ruta.startsWith(l.href + '/') ? 'activo' : ''}>
-          {l.t}
-        </Link>
+    <aside className="sidebar">
+      {SECCIONES.map((s) => (
+        <div key={s.t}>
+          <div className="nav-sec">{s.t}</div>
+          {s.links.map((l) => (
+            <Link key={l.href} href={l.href} className={'nav-btn' + (activo(l.href) ? ' activo' : '')}>
+              <span className="icono">{l.i}</span>{l.t}
+            </Link>
+          ))}
+        </div>
       ))}
-    </nav>
+      <div className="sidebar-usuario"><div className="avatar">{ini || '·'}</div><div>{nombre}</div></div>
+    </aside>
   );
 }
