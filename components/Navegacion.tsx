@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
 const LINKS = [
-  { href: '/inicio', t: 'Inicio' },
+  { href: '/inicio', t: 'Dashboard' },
   { href: '/agenda', t: 'Agenda' },
   { href: '/pacientes', t: 'Pacientes' },
 ];
