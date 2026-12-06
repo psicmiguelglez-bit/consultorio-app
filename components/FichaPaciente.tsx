@@ -97,7 +97,7 @@ export default function FichaPaciente({ id }: { id?: string }) {
         const { data, error } = await sb.from('pacientes').insert({ ...fila, consultorio_id: m.consultorio_id, codigo: '' }).select('id, codigo').single();
         if (error) throw error;
         await anotarBitacora('INGRESO', 'pacientes', data.codigo, nombre);
-        router.replace('/pacientes/' + data.id + '?nuevo=1');
+        router.replace('/pacientes/' + data.id + '/datos?nuevo=1');
       } else {
         const { error } = await sb.from('pacientes').update(fila).eq('id', id!);
         if (error) throw error;
@@ -121,7 +121,9 @@ export default function FichaPaciente({ id }: { id?: string }) {
           <h1>{nuevo ? 'Ingreso de paciente' : d.nombre_completo || 'Paciente'}</h1>
           {!nuevo && <div className="mutado">ID: <b>{codigo}</b> · Ingreso: {fechaCorta(d.fecha_ingreso)}{edad != null ? ' · ' + edad + ' años' : ''}</div>}
         </div>
-        <div style={{ display: 'flex', gap: 8 }}>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          {!nuevo && <Link href={'/pacientes/' + id} className="boton sec chico">📋 Citas del paciente</Link>}
+          {!nuevo && <Link href={'/pacientes/' + id + '/historial'} className="boton sec chico">🏥 Historial clínico</Link>}
           {!nuevo && <Link href={'/documentos?p=' + id} className="boton sec chico">📄 Documentos</Link>}
           <Link href="/pacientes" className="boton sec chico">← Pacientes</Link>
         </div>

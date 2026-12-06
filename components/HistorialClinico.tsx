@@ -1,0 +1,632 @@
+'use client';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import Link from 'next/link';
+import { crearClienteNavegador } from '@/lib/supabase/client';
+import { miConsultorio, anotarBitacora } from '@/lib/consultorio';
+import { hoyISO, fechaCorta, edadDe } from '@/lib/opciones';
+import { hora12, pesos, etiquetaEstatus } from '@/lib/fechas';
+import { espaciosLibres, agendarCita } from '@/lib/agenda';
+import {
+  EDITOR_HC, SECCIONES_HC, telWhatsApp, faltaTabla, AVISO_SQL, mensajeRecordatorioCita, type Nota,
+} from '@/lib/expediente';
+import PestanasPacientes from './PestanasPacientes';
+import NotaDetalle from './NotaDetalle';
+
+type Pac = {
+  id: string; codigo: string; nombre_completo: string; fecha_nacimiento: string | null; fecha_ingreso: string | null; tipo_paciente: string | null;
+  tipo_servicio: string | null; telefono: string | null; correo: string | null; costo_consulta: number | null; estatus: string; datos: Record<string, string> | null;
+};
+type Cita = { id: string; fecha: string; hora_inicio: string; estatus: string; motivo: string | null; costo: number | null };
+type H = Record<string, string>;
+type Tab = 'notas' | 'citas' | 'adeudos' | 'nueva' | 'editar';
+
+const v = (x?: string | null) => (x && String(x).trim() ? String(x) : '--');
+const lleno = (x?: string | null) => !!(x && String(x).trim() && String(x).trim() !== '--');
+
+/** Historial clínico: las 18 secciones, notas, citas, adeudos y editor con guardado automático */
+export default function HistorialClinico({ id }: { id: string }) {
+  const [p, setP] = useState<Pac | null>(null);
+  const [citas, setCitas] = useState<Cita[]>([]);
+  const [notas, setNotas] = useState<Nota[]>([]);
+  const [h, setH] = useState<H>({});
+  const [actualizado, setActualizado] = useState('');
+  const [pagado, setPagado] = useState(0);
+  const [terapeuta, setTerapeuta] = useState('');
+  const [error, setError] = useState('');
+  const [aviso, setAviso] = useState('');
+  const [toast, setToast] = useState('');
+  const [tab, setTab] = useState<Tab>('notas');
+  const [secActiva, setSecActiva] = useState(1);
+  const [verNota, setVerNota] = useState<Nota | null>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
+
+  const avisar = (t: string) => { setToast(t); setTimeout(() => setToast(''), 3500); };
+
+  const cargar = useCallback(async () => {
+    const sb = crearClienteNavegador();
+    const [a, b, c, d, e, m] = await Promise.all([
+      sb.from('pacientes').select('*').eq('id', id).maybeSingle(),
+      sb.from('citas').select('id, fecha, hora_inicio, estatus, motivo, costo').eq('paciente_id', id).order('fecha', { ascending: false }).order('hora_inicio', { ascending: false }),
+      sb.from('notas_sesion').select('*').eq('paciente_id', id).order('fecha', { ascending: false }).order('creado_en', { ascending: false }),
+      sb.from('historial_clinico').select('datos, actualizado_en').eq('paciente_id', id).maybeSingle(),
+      sb.from('pagos').select('monto').eq('paciente_id', id).eq('anulado', false),
+      miConsultorio().catch(() => null),
+    ]);
+    if (a.error || !a.data) { setError(a.error?.message || 'No se encontró el paciente'); return; }
+    setP(a.data as Pac);
+    setCitas((b.data as Cita[]) || []);
+    setNotas((c.data as Nota[]) || []);
+    const fallo = c.error?.message || d.error?.message;
+    setAviso(fallo ? (faltaTabla(fallo) ? AVISO_SQL : fallo) : '');
+    const hd = (d.data as { datos: H; actualizado_en: string } | null);
+    setH(hd?.datos || {});
+    setActualizado(hd?.actualizado_en || '');
+    setPagado(((e.data as { monto: number }[]) || []).reduce((s, x) => s + Number(x.monto), 0));
+    setTerapeuta(m?.nombre || '');
+  }, [id]);
+  useEffect(() => { cargar(); }, [cargar]);
+
+  const hoy = hoyISO();
+  const calc = useMemo(() => {
+    const real = citas.filter((c) => c.estatus === 'REALIZADA');
+    const faltas = citas.filter((c) => c.estatus === 'FALTO').length;
+    const canc = citas.filter((c) => c.estatus === 'CANCELADA').length;
+    const prox = citas.filter((c) => c.estatus === 'PROGRAMADA' && c.fecha >= hoy).sort((x, y) => (x.fecha + x.hora_inicio).localeCompare(y.fecha + y.hora_inicio))[0];
+    const dev = real.reduce((s, c) => s + (Number(c.costo) || 0), 0);
+    return { real: real.length, faltas, canc, prox, asist: real.length + faltas ? Math.round((100 * real.length) / (real.length + faltas)) : null, dev, adeudo: Math.max(0, dev - pagado) };
+  }, [citas, hoy, pagado]);
+
+  if (error) return <><PestanasPacientes activa="historial" /><p className="error">{error}</p></>;
+  if (!p) return <><PestanasPacientes activa="historial" id={id} /><p className="mutado">Cargando…</p></>;
+
+  const d = p.datos || {};
+  const edad = edadDe(p.fecha_nacimiento);
+  const esMenor = p.tipo_paciente === 'Menor' || (edad != null && edad < 18);
+  const iniciales = p.nombre_completo.split(' ').filter(Boolean).slice(0, 2).map((x) => x[0]).join('').toUpperCase();
+  const riesgo = /intento|con plan/i.test(h.IntentosSuicidas || '') || /actuales/i.test(h.Autolesiones || '') ? 'alto'
+    : /ideaci/i.test(h.IntentosSuicidas || '') || /pasado/i.test(h.Autolesiones || '') ? 'medio' : 'bajo';
+  const escolaridad = d.grado ? [d.grado, d.grupo, d.escuela].filter(Boolean).join(' · ') : (d.escolaridad || '');
+  const motivo = h.MotivoConsulta || d.motivo_consulta || '';
+  const dx = (h.DiagnosticoPrincipal || '').match(/^([A-Z]\d+[.\d]*)\s*(.*)$/);
+
+  // Campos que cuentan para el avance de cada una de las 18 secciones
+  const campos: (string | undefined | null)[][] = [
+    [p.nombre_completo, p.codigo, p.fecha_nacimiento, d.genero, p.telefono, d.domicilio],
+    [h.Solicitante, h.InicioProblema, motivo],
+    [h.Evolucion, h.FrecuenciaIntensidad, h.FactoresDesencadenantes, h.IntentosSolucion, h.TratamientosAnteriores],
+    [h.AntecedentesPrenatales, h.AntecedentesPerinatales, h.DesarrolloPsicomotor],
+    [h.Enfermedades, h.Traumatismos, h.Hospitalizaciones, h.Cirugias, h.Neurologicas, h.MedicamentosActuales, h.Alergias],
+    [h.DiagnosticosPrevios, h.PsicoterapiaAnterior, h.HospitalizacionesPsiquiatricas, h.Psicofarmacos, h.IntentosSuicidas, h.Autolesiones],
+    [d.tipo_familia || d.vive_con, h.RelacionFamiliar, h.AntecedentesFamiliares],
+    [h.Rendimiento, h.Dificultades, h.ConductaEscolar, h.Repitencia, h.Bullying],
+    [d.ocupacion, h.EstabilidadLaboral, h.EstresLaboral],
+    [h.RelacionesSociales, h.ActividadesRecreativas, h.ApoyoSocial],
+    [h.AparienciaConducta, h.Orientacion, h.Atencion, h.Memoria, h.Lenguaje, h.Pensamiento, h.AfectoEstadoAnimo, h.JuicioInsight],
+    [h.PruebasAplicadas, h.Puntuaciones, h.Interpretacion],
+    [h.FormulacionQue, h.FormulacionPorque, h.FormulacionFactores],
+    [h.DiagnosticoPrincipal, h.DiagnosticosSecundarios],
+    [h.ObjetivosTerapeuticos, h.Tecnicas, h.FrecuenciaTratamiento, h.DuracionTratamiento],
+    [notas.length ? 'x' : ''],
+    [h.ConsentimientoInformado, h.AvisoPrivacidad, h.ContratoTerapeutico],
+    [p.costo_consulta != null ? 'x' : '', citas.length ? 'x' : ''],
+  ];
+  const pct = campos.map((cs) => Math.round((100 * cs.filter(lleno).length) / cs.length));
+  const total = Math.round(pct.reduce((s, x) => s + x, 0) / pct.length);
+
+  function irA(n: number) {
+    setSecActiva(n);
+    const el = document.getElementById('hc-s' + n), sc = scrollRef.current;
+    if (el && sc) sc.scrollTo({ top: el.offsetTop - sc.offsetTop - 16, behavior: 'smooth' });
+  }
+  function abrirTab(t: Tab) { setTab(t); scrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' }); }
+  function whatsapp() {
+    const t = telWhatsApp(p!.telefono);
+    if (!t) { avisar('El paciente no tiene teléfono registrado'); return; }
+    const msj = `Hola ${p!.nombre_completo}, le escribimos del Centro Psicológico Aquí y Ahora A.C. para recordarle su próxima cita. ¿En qué podemos ayudarle?`;
+    window.open('https://wa.me/' + t + '?text=' + encodeURIComponent(msj), '_blank');
+  }
+
+  const Sec = ({ n, children }: { n: number; children: React.ReactNode }) => (
+    <div className="hc-sec" id={'hc-s' + n}>
+      <div className="hc-sec-hdr">
+        <div className="hc-secnum">{String(n).padStart(2, '0')}</div>
+        <div className="hc-sec-titblk"><div className="hc-sec-tit">{SECCIONES_HC[n - 1][1]}</div><div className="hc-sec-sub">{SECCIONES_HC[n - 1][2]}</div></div>
+        <div className="hc-sec-prog no-imprimir"><span>{pct[n - 1]}%</span><div className="hc-prog-track"><div className="hc-prog-fill" style={{ width: pct[n - 1] + '%' }} /></div></div>
+      </div>
+      <div className="hc-sec-body">{children}</div>
+    </div>
+  );
+  const F = ({ l, x, req }: { l: string; x?: string | null; req?: boolean }) => (
+    <div><div className="hc-field-lbl">{l}{req && <span className="req"> *</span>}</div><div className="hc-field-val" style={{ whiteSpace: 'pre-wrap' }}>{v(x)}</div></div>
+  );
+
+  return (
+    <>
+      <PestanasPacientes activa="historial" id={id} />
+      {aviso && <p className="aviso no-imprimir">{aviso}</p>}
+      {toast && <div className="ok-msg no-imprimir">✅ {toast}</div>}
+      {verNota && <NotaDetalle nota={verNota} onCerrar={() => setVerNota(null)} />}
+
+      {/* Encabezado solo para imprimir */}
+      <div className="solo-imprimir rep-enc">
+        <img src="/logo.png" alt="" />
+        <div><b>Centro Psicológico Aquí y Ahora A.C.</b><div>Expediente Clínico · {p.nombre_completo} · {p.codigo}</div></div>
+      </div>
+
+      {/* ── Encabezado del paciente ── */}
+      <div className="hc-ph no-imprimir">
+        <div className="hc-ph-top">
+          <div className="hc-avatar">{iniciales || '?'}</div>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <Link href="/pacientes?ir=historial" className="boton sec chico" style={{ padding: '4px 12px', fontSize: 12, marginBottom: 6 }}>‹ Cambiar paciente</Link>
+            <div className="hc-name">{p.nombre_completo}</div>
+            <div className="hc-chips">
+              <span className="hc-chip">{p.codigo}</span>
+              <span className="hc-chip">{edad != null ? edad + ' años' : 'Edad —'}</span>
+              <span className="hc-chip">{d.genero || 'Género —'}</span>
+              <span className={'hc-chip' + (p.estatus === 'ACTIVO' ? ' c-activo' : '')}>{p.estatus.charAt(0) + p.estatus.slice(1).toLowerCase()}</span>
+              <span className={'hc-chip c-r' + riesgo}><span className="hc-cdot" /> Riesgo {riesgo}</span>
+              <span className="hc-chip c-ter">♡ {h.TerapeutaAsignado || terapeuta || '—'}</span>
+            </div>
+          </div>
+          <div className="hc-stats">
+            <div><div className="hc-stat-v">{calc.real}</div><div className="hc-stat-l">Sesiones</div></div>
+            <div className="hc-stat-sep" />
+            <div><div className="hc-stat-v">{calc.asist == null ? '--' : calc.asist + '%'}</div><div className="hc-stat-l">Asistencia</div></div>
+            <div className="hc-stat-sep" />
+            <div><div className="hc-stat-v" style={{ fontSize: 13 }}>{calc.prox ? fechaCorta(calc.prox.fecha) + ' · ' + hora12(calc.prox.hora_inicio) : '--'}</div><div className="hc-stat-l">Próxima Cita</div></div>
+          </div>
+        </div>
+        <div className="hc-abar">
+          <span className="hc-abar-badge">{total >= 80 ? '✓ Expediente al día' : 'Expediente ' + total + '% completo'}</span>
+          <span className="hc-lupd">Última actualización: {actualizado ? new Date(actualizado).toLocaleString('es-MX', { dateStyle: 'short', timeStyle: 'short' }) : '--'}</span>
+          <div className="hc-abar-r">
+            <button className="hc-icon-btn" title="Llamar" onClick={() => p.telefono && window.open('tel:' + p.telefono)}>📞</button>
+            <button className="hc-icon-btn" title="Correo" onClick={() => p.correo && window.open('mailto:' + p.correo)}>✉</button>
+            <button className="boton sec chico" onClick={() => window.print()}>🖨 Imprimir</button>
+            <button className="boton sec chico" style={{ borderColor: '#25d366', color: '#1a9e4b' }} onClick={whatsapp}>📱 WhatsApp</button>
+            <button className="boton chico" onClick={() => abrirTab('nueva')}>+ Nueva nota de sesión</button>
+          </div>
+        </div>
+      </div>
+
+      <div className="hc-body">
+        <nav className="hc-nav no-imprimir">
+          <div className="hc-nav-prog-wrap">
+            <div className="hc-nav-prog-lbl">Expediente · {total}% completo</div>
+            <div className="hc-nav-prog-track"><div className="hc-nav-prog-fill" style={{ width: total + '%' }} /></div>
+          </div>
+          {SECCIONES_HC.map((s, i) => (
+            <div key={i} className={'hc-nitem' + (secActiva === i + 1 ? ' active' : '')} onClick={() => irA(i + 1)}>
+              <span className="hc-nnum">{String(i + 1).padStart(2, '0')}</span>
+              <span className="hc-nlbl">{s[0]}</span>
+              <span className={'hc-nind ' + (pct[i] === 100 ? 'ok' : pct[i] > 0 ? 'part' : 'mty')}>{pct[i] === 100 ? '✓' : pct[i] > 0 ? '◐' : '·'}</span>
+            </div>
+          ))}
+        </nav>
+
+        <div className="hc-scroll" ref={scrollRef}>
+          <div className="hc-tabs-bar no-imprimir">
+            <button className={'hc-tabbtn' + (tab === 'notas' ? ' active' : '')} onClick={() => abrirTab('notas')}>Notas de Sesión</button>
+            <button className={'hc-tabbtn' + (tab === 'citas' ? ' active' : '')} onClick={() => abrirTab('citas')}>Citas</button>
+            <button className={'hc-tabbtn' + (tab === 'adeudos' ? ' active' : '')} onClick={() => abrirTab('adeudos')}>Adeudos</button>
+            <button className={'hc-tabbtn add' + (tab === 'nueva' ? ' active' : '')} onClick={() => abrirTab('nueva')}>+ Nueva Nota</button>
+            <button className={'hc-tabbtn edit' + (tab === 'editar' ? ' active' : '')} onClick={() => abrirTab('editar')}>✏ Editar HC</button>
+          </div>
+
+          <div className="no-imprimir">
+            {tab === 'notas' && (
+              <div className="card">
+                <div className="card-header"><h3>Notas de Sesión</h3></div>
+                <table className="data-table">
+                  <thead><tr><th>Fecha</th><th>Núm. Sesión</th><th>Resumen</th><th>Acciones</th></tr></thead>
+                  <tbody>
+                    {notas.length === 0 ? <tr><td colSpan={4} className="mutado" style={{ textAlign: 'center' }}>Sin notas registradas</td></tr> : notas.map((n, i) => {
+                      const r = n.observaciones || n.temas || n.subjetivo || '--';
+                      return (
+                        <tr key={n.id}>
+                          <td style={{ whiteSpace: 'nowrap' }}>{fechaCorta(n.fecha)}</td><td>{n.numero ?? notas.length - i}</td>
+                          <td>{r.slice(0, 60)}{r.length > 60 ? '…' : ''}</td>
+                          <td><button className="table-btn" onClick={() => setVerNota(n)}>Ver</button></td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+
+            {tab === 'citas' && (
+              <div className="card">
+                <div className="card-header"><h3>Historial de Citas</h3><span className="mutado">{calc.real} realizadas · {calc.faltas} faltas · {calc.canc} canceladas</span></div>
+                <table className="data-table">
+                  <thead><tr><th>Fecha</th><th>Hora</th><th>Estatus</th><th>Motivo</th></tr></thead>
+                  <tbody>
+                    {citas.length === 0 ? <tr><td colSpan={4} className="mutado" style={{ textAlign: 'center' }}>Sin citas</td></tr> : citas.map((c) => (
+                      <tr key={c.id}><td>{fechaCorta(c.fecha)}</td><td>{hora12(c.hora_inicio)}</td><td><span className={'status-badge ' + c.estatus}>{etiquetaEstatus(c.estatus)}</span></td><td>{c.motivo || '--'}</td></tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+
+            {tab === 'adeudos' && (
+              <div className="card">
+                <div className="card-header"><h3>Estado de Cuenta</h3><Link href="/finanzas" className="mutado">Registrar pago en Finanzas →</Link></div>
+                <div className="card-body">
+                  <div className="info-row"><span className="label">Total Sesiones (realizadas)</span><span className="value">{calc.real}</span></div>
+                  <div className="info-row"><span className="label">Total de sesiones (devengado)</span><span className="value">{pesos(calc.dev)}</span></div>
+                  <div className="info-row"><span className="label">Total pagado</span><span className="value">{pesos(pagado)}</span></div>
+                  <div className="info-row"><span className="label">Monto Adeudado</span><span className="value" style={{ color: calc.adeudo > 0 ? 'var(--danger)' : 'var(--success)' }}>{pesos(calc.adeudo)}</span></div>
+                  <div className="info-row"><span className="label">Estado</span><span className="value"><span className={'status-badge ' + (calc.adeudo > 0 ? 'CANCELADA' : 'REALIZADA')}>{calc.adeudo > 0 ? 'Con adeudo' : 'Al corriente'}</span></span></div>
+                </div>
+              </div>
+            )}
+
+            {tab === 'nueva' && (
+              <NuevaNota p={p} numero={notas.length + 1} onListo={(m) => { avisar(m); setTab('notas'); cargar(); }} />
+            )}
+
+            {tab === 'editar' && (
+              <EditorHC id={id} inicial={h} motivoFicha={d.motivo_consulta || ''} onGuardado={(nuevo, t) => { setH(nuevo); if (t) setActualizado(t); }}
+                onCerrar={() => { setTab('notas'); cargar(); }} />
+            )}
+          </div>
+
+          {/* ══ Las 18 secciones de lectura ══ */}
+          <Sec n={1}>
+            <div className="hc-grid">
+              <F l="Nombre completo" x={p.nombre_completo} req />
+              <F l="ID Expediente" x={p.codigo} />
+              <F l="Fecha de nacimiento" x={p.fecha_nacimiento ? fechaCorta(p.fecha_nacimiento) : ''} />
+              <F l="Edad" x={edad != null ? edad + ' años' : ''} />
+              <F l="Sexo / Género" x={d.genero} />
+              <F l="Estado civil" x={d.estado_civil} />
+              <F l="Escolaridad" x={escolaridad} />
+              <F l="Ocupación" x={d.ocupacion} />
+              <F l="Teléfono" x={p.telefono} />
+              <F l="Correo" x={p.correo} />
+              <F l="Primera consulta" x={p.fecha_ingreso ? fechaCorta(p.fecha_ingreso) : ''} />
+              <F l="Terapeuta responsable" x={h.TerapeutaAsignado || terapeuta} />
+            </div>
+            <div className="hc-grid g1" style={{ marginTop: 16 }}><F l="Dirección" x={d.domicilio} /></div>
+            {esMenor && (
+              <div style={{ marginTop: 16, paddingTop: 14, borderTop: '1px solid var(--ink-100)' }}>
+                <div className="hc-field-lbl" style={{ marginBottom: 10 }}>Datos del padre / tutor</div>
+                <div className="hc-grid">
+                  <F l="Madre" x={[d.madre_nombre, d.madre_telefono].filter(Boolean).join(' · ')} />
+                  <F l="Padre" x={[d.padre_nombre, d.padre_telefono].filter(Boolean).join(' · ')} />
+                  <F l="Tutor legal" x={d.tutor_legal} />
+                  <F l="Contacto de emergencia" x={[d.emergencia_nombre, d.emergencia_tel].filter(Boolean).join(' · ')} />
+                  <F l="Parentesco" x={d.emergencia_parentesco} />
+                  <F l="Vive con" x={d.vive_con} />
+                </div>
+              </div>
+            )}
+          </Sec>
+          <Sec n={2}>
+            <div className="hc-grid"><F l="Quién solicita" x={h.Solicitante} /><F l="Inicio del problema" x={h.InicioProblema} /></div>
+            <div className="hc-grid g1" style={{ marginTop: 14 }}><F l="Motivo principal" x={motivo} /></div>
+          </Sec>
+          <Sec n={3}>
+            <div className="hc-grid g1">
+              <F l="Evolución temporal" x={h.Evolucion} /><F l="Frecuencia e intensidad" x={h.FrecuenciaIntensidad} />
+              <F l="Factores desencadenantes" x={h.FactoresDesencadenantes} /><F l="Intentos previos de solución" x={h.IntentosSolucion} />
+              <F l="Tratamientos anteriores" x={h.TratamientosAnteriores} />
+            </div>
+          </Sec>
+          <Sec n={4}>
+            <div className="hc-grid g1"><F l="Antecedentes prenatales" x={h.AntecedentesPrenatales} /><F l="Antecedentes perinatales" x={h.AntecedentesPerinatales} /><F l="Desarrollo psicomotor" x={h.DesarrolloPsicomotor} /></div>
+          </Sec>
+          <Sec n={5}>
+            <div className="hc-grid">
+              <F l="Enfermedades relevantes" x={h.Enfermedades} /><F l="Traumatismos craneoencefálicos" x={h.Traumatismos} /><F l="Hospitalizaciones" x={h.Hospitalizaciones} />
+              <F l="Cirugías" x={h.Cirugias} /><F l="Epilepsia / Neurológicas" x={h.Neurologicas} /><F l="Medicación actual" x={h.MedicamentosActuales} /><F l="Alergias" x={h.Alergias} />
+            </div>
+          </Sec>
+          <Sec n={6}>
+            <div className="hc-grid">
+              <F l="Diagnósticos previos" x={h.DiagnosticosPrevios} /><F l="Psicoterapia anterior" x={h.PsicoterapiaAnterior} /><F l="Hospitalizaciones psiquiátricas" x={h.HospitalizacionesPsiquiatricas} />
+              <F l="Uso de psicofármacos" x={h.Psicofarmacos} /><F l="Intentos suicidas" x={h.IntentosSuicidas} /><F l="Autolesiones" x={h.Autolesiones} />
+            </div>
+          </Sec>
+          <Sec n={7}>
+            <div className="hc-grid g1"><F l="Estructura familiar" x={d.tipo_familia || d.vive_con} /><F l="Relación entre miembros" x={h.RelacionFamiliar} /><F l="Antecedentes psiquiátricos familiares" x={h.AntecedentesFamiliares} /></div>
+          </Sec>
+          <Sec n={8}>
+            <div className="hc-grid">
+              <F l="Escuela actual" x={[d.escuela, [d.grado, d.grupo].filter(Boolean).join(' '), d.turno].filter(Boolean).join(' · ')} />
+              <F l="Rendimiento académico" x={h.Rendimiento} /><F l="Materias con dificultad" x={h.Dificultades} />
+              <F l="Conducta en clase" x={h.ConductaEscolar} /><F l="Repitencia" x={h.Repitencia} /><F l="Bullying" x={h.Bullying} />
+            </div>
+          </Sec>
+          <Sec n={9}>
+            <div className="hc-grid"><F l="Ocupación actual" x={d.ocupacion} /><F l="Estabilidad laboral" x={h.EstabilidadLaboral} /><F l="Estrés laboral" x={h.EstresLaboral} /></div>
+          </Sec>
+          <Sec n={10}>
+            <div className="hc-grid g1"><F l="Amigos / Relaciones" x={h.RelacionesSociales} /><F l="Actividades recreativas" x={h.ActividadesRecreativas} /><F l="Apoyo social" x={h.ApoyoSocial} /></div>
+          </Sec>
+          <Sec n={11}>
+            <div className="hc-grid"><F l="Orientación" x={h.Orientacion} /><F l="Atención" x={h.Atencion} /><F l="Memoria" x={h.Memoria} /><F l="Lenguaje" x={h.Lenguaje} /><F l="Juicio e Insight" x={h.JuicioInsight} /></div>
+            <div className="hc-grid g1" style={{ marginTop: 14 }}><F l="Apariencia y conducta" x={h.AparienciaConducta} /><F l="Pensamiento" x={h.Pensamiento} /><F l="Afecto y estado de ánimo" x={h.AfectoEstadoAnimo} /></div>
+          </Sec>
+          <Sec n={12}>
+            <div className="hc-grid g1"><F l="Pruebas aplicadas" x={h.PruebasAplicadas} /><F l="Puntuaciones" x={h.Puntuaciones} /><F l="Interpretación clínica" x={h.Interpretacion} /></div>
+          </Sec>
+          <Sec n={13}>
+            <div className="hc-form3">
+              <div className="hc-fcol"><div className="hc-fcol-tit">¿Qué pasa?</div><div className="hc-fcol-val">{v(h.FormulacionQue)}</div></div>
+              <div className="hc-fcol"><div className="hc-fcol-tit">¿Por qué?</div><div className="hc-fcol-val">{v(h.FormulacionPorque)}</div></div>
+              <div className="hc-fcol"><div className="hc-fcol-tit">¿Qué lo mantiene?</div><div className="hc-fcol-val">{v(h.FormulacionFactores)}</div></div>
+            </div>
+          </Sec>
+          <Sec n={14}>
+            <div className="hc-diag">
+              <div className="hc-diag-code">{dx ? dx[1] : '—'}</div>
+              <div className="hc-diag-name">{dx ? dx[2] || '--' : v(h.DiagnosticoPrincipal)}</div>
+              <div style={{ marginTop: 12 }}><div className="hc-field-lbl">Diagnósticos secundarios</div><div className="hc-field-val" style={{ marginTop: 3, whiteSpace: 'pre-wrap' }}>{v(h.DiagnosticosSecundarios)}</div></div>
+            </div>
+          </Sec>
+          <Sec n={15}>
+            <div className="hc-grid g1"><F l="Objetivos terapéuticos" x={h.ObjetivosTerapeuticos} /><F l="Técnicas a utilizar" x={h.Tecnicas} /></div>
+            <div className="hc-grid g2" style={{ marginTop: 14 }}><F l="Frecuencia de sesiones" x={h.FrecuenciaTratamiento} /><F l="Duración estimada" x={h.DuracionTratamiento} /></div>
+          </Sec>
+          <Sec n={16}>
+            {notas.length === 0 ? <p className="mutado">Sin notas de evolución registradas</p> : notas.map((n, i) => (
+              <div key={n.id} className="hc-evo">
+                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6, gap: 8 }}>
+                  <strong>Sesión #{n.numero ?? notas.length - i} - {fechaCorta(n.fecha)}{n.tipo === 'SOAP' ? ' · SOAP' : ''}</strong>
+                  <button className="table-btn no-imprimir" onClick={() => setVerNota(n)}>Ver completo</button>
+                </div>
+                <div style={{ fontSize: 13, color: 'var(--ink-600)' }}>
+                  {n.tipo === 'SOAP' ? (
+                    <>{n.subjetivo && <p><strong>S:</strong> {n.subjetivo}</p>}{n.objetivo && <p><strong>O:</strong> {n.objetivo}</p>}{n.analisis && <p><strong>A:</strong> {n.analisis}</p>}{n.plan && <p><strong>P:</strong> {n.plan}</p>}</>
+                  ) : (
+                    <>{n.temas && <p><strong>Temas:</strong> {n.temas}</p>}{n.intervencion && <p><strong>Intervención:</strong> {n.intervencion}</p>}{n.cambios && <p><strong>Cambios:</strong> {n.cambios}</p>}{n.tareas && <p><strong>Tareas:</strong> {n.tareas}</p>}</>
+                  )}
+                </div>
+              </div>
+            ))}
+          </Sec>
+          <Sec n={17}>
+            <div className="hc-consent3">
+              {[['📄', 'Consentimiento informado', h.ConsentimientoInformado], ['🔒', 'Aviso de privacidad', h.AvisoPrivacidad], ['🤝', 'Contrato terapéutico', h.ContratoTerapeutico]].map(([i, l, x]) => (
+                <div key={l} className={'hc-ccard' + (/firmado/i.test(x || '') ? ' ok' : '')}><div className="hc-cicon">{i}</div><div className="hc-clbl">{l}</div><div className="hc-cval">{x || 'Pendiente'}</div></div>
+              ))}
+            </div>
+            <p className="mutado no-imprimir" style={{ marginBottom: 0 }}>Para imprimir los formatos: <Link href={'/documentos?p=' + id}>📄 Documentos del paciente</Link></p>
+          </Sec>
+          <Sec n={18}>
+            <div className="hc-admin4">
+              <div className="hc-acard"><div className="hc-aval">{p.costo_consulta != null ? pesos(Number(p.costo_consulta)) : '--'}</div><div className="hc-albl">Honorarios</div></div>
+              <div className="hc-acard"><div className="hc-aval">{calc.real} sesiones</div><div className="hc-albl">Asistencia{calc.asist != null ? ' · ' + calc.asist + '%' : ''}</div></div>
+              <div className="hc-acard"><div className="hc-aval">{calc.canc}</div><div className="hc-albl">Cancelaciones</div></div>
+              <div className={'hc-acard' + (calc.adeudo > 0 ? ' red' : '')}><div className="hc-aval">{calc.adeudo > 0 ? pesos(calc.adeudo) : 'Al corriente'}</div><div className="hc-albl">Adeudo</div></div>
+            </div>
+          </Sec>
+        </div>
+      </div>
+    </>
+  );
+}
+
+/* ───────── Nueva nota de evolución + agendar siguiente cita ───────── */
+function NuevaNota({ p, numero, onListo }: { p: Pac; numero: number; onListo: (m: string) => void }) {
+  const vacio = { fecha: hoyISO(), numero: String(numero), temas: '', intervencion: '', cambios: '', tareas: '', observaciones: '' };
+  const [f, setF] = useState(vacio);
+  const [sig, setSig] = useState({ fecha: '', hora: '', duracion: 50, modalidad: 'Presencial' });
+  const [libres, setLibres] = useState<string[] | null>(null);
+  const [msg, setMsg] = useState('');
+  const [ocupado, setOcupado] = useState(false);
+  const set = (k: keyof typeof f, x: string) => setF((o) => ({ ...o, [k]: x }));
+
+  useEffect(() => {
+    let vigente = true;
+    setLibres(null);
+    if (sig.fecha) espaciosLibres(sig.fecha, sig.duracion).then((l) => { if (vigente) setLibres(l); });
+    return () => { vigente = false; };
+  }, [sig.fecha, sig.duracion]);
+
+  async function guardar(conCita: boolean) {
+    setMsg('');
+    if (![f.temas, f.intervencion, f.cambios, f.tareas, f.observaciones].some((x) => x.trim())) { setMsg('Escriba el contenido de la nota.'); return; }
+    if (conCita && (!sig.fecha || !sig.hora)) { setMsg('Elija fecha y hora de la siguiente cita (o use «Solo guardar nota»).'); return; }
+    setOcupado(true);
+    try {
+      const m = await miConsultorio();
+      const { error } = await crearClienteNavegador().from('notas_sesion').insert({
+        consultorio_id: m.consultorio_id, paciente_id: p.id, fecha: f.fecha || hoyISO(), numero: f.numero ? Number(f.numero) : null, tipo: 'EVOLUCION',
+        temas: f.temas || null, intervencion: f.intervencion || null, cambios: f.cambios || null, tareas: f.tareas || null, observaciones: f.observaciones || null,
+      });
+      if (error) throw error;
+      await anotarBitacora('NOTA', 'notas_sesion', p.codigo, 'Sesión ' + f.numero + ' · ' + f.fecha);
+      if (conCita) {
+        try {
+          await agendarCita({ paciente_id: p.id, codigo: p.codigo, fecha: sig.fecha, hora: sig.hora, duracion: sig.duracion, modalidad: sig.modalidad, motivo: 'Sesión de seguimiento' });
+          onListo('Nota guardada y cita agendada correctamente');
+        } catch (e) { setMsg('Nota guardada, pero no se pudo agendar la cita: ' + (e as Error).message); setOcupado(false); return; }
+      } else onListo('Nota guardada correctamente');
+    } catch (e) {
+      const t = (e as Error).message; setMsg(faltaTabla(t) ? AVISO_SQL : 'No se pudo guardar: ' + t);
+    }
+    setOcupado(false);
+  }
+  function whatsapp() {
+    if (!sig.fecha || !sig.hora) { setMsg('Selecciona fecha y hora para la siguiente cita'); return; }
+    const t = telWhatsApp(p.telefono);
+    if (!t) { setMsg('El paciente no tiene teléfono registrado'); return; }
+    window.open('https://wa.me/' + t + '?text=' + encodeURIComponent(mensajeRecordatorioCita(p.nombre_completo, sig.fecha, sig.hora)), '_blank');
+  }
+
+  return (
+    <div className="card">
+      <div className="card-header"><h3>Nueva Nota de Sesión</h3></div>
+      <div className="card-body">
+        <div className="rejilla">
+          <div><label>Fecha de Sesión</label><input type="date" value={f.fecha} onChange={(e) => set('fecha', e.target.value)} /></div>
+          <div><label>Número de Sesión</label><input type="number" min={1} value={f.numero} onChange={(e) => set('numero', e.target.value)} placeholder="Ej: 5" /></div>
+          <div className="ancho"><label>Temas Tratados</label><textarea value={f.temas} onChange={(e) => set('temas', e.target.value)} placeholder="Describa los temas abordados en la sesión..." /></div>
+          <div className="ancho"><label>Intervención Realizada</label><textarea value={f.intervencion} onChange={(e) => set('intervencion', e.target.value)} placeholder="Describa las intervenciones realizadas..." /></div>
+          <div className="ancho"><label>Cambios Observados</label><textarea value={f.cambios} onChange={(e) => set('cambios', e.target.value)} placeholder="Describa los cambios observados en el paciente..." /></div>
+          <div className="ancho"><label>Tareas Asignadas</label><textarea value={f.tareas} onChange={(e) => set('tareas', e.target.value)} placeholder="Tareas o ejercicios para casa..." /></div>
+          <div className="ancho"><label>Observaciones Adicionales</label><textarea value={f.observaciones} onChange={(e) => set('observaciones', e.target.value)} placeholder="Observaciones adicionales..." /></div>
+        </div>
+        <hr style={{ margin: '24px 0', border: 'none', borderTop: '1px solid var(--ink-200)' }} />
+        <h4 style={{ margin: '0 0 4px', fontFamily: 'var(--font-serif)' }}>Agendar Siguiente Cita</h4>
+        <div className="rejilla">
+          <div><label>Fecha</label><input type="date" value={sig.fecha} onChange={(e) => setSig({ ...sig, fecha: e.target.value, hora: '' })} /></div>
+          <div><label>Hora</label>
+            <select value={sig.hora} onChange={(e) => setSig({ ...sig, hora: e.target.value })}>
+              <option value="">(Seleccionar)</option>
+              {(libres || []).map((x) => <option key={x} value={x}>{hora12(x)}</option>)}
+            </select></div>
+          <div><label>Duración (min)</label><select value={sig.duracion} onChange={(e) => setSig({ ...sig, duracion: Number(e.target.value), hora: '' })}>{[50, 60, 90].map((n) => <option key={n} value={n}>{n} min</option>)}</select></div>
+          <div><label>Modalidad</label><select value={sig.modalidad} onChange={(e) => setSig({ ...sig, modalidad: e.target.value })}>{['Presencial', 'Virtual', 'Hibrida'].map((x) => <option key={x} value={x}>{x === 'Hibrida' ? 'Híbrida' : x}</option>)}</select></div>
+        </div>
+        {sig.fecha && (libres === null ? <p className="mutado">Buscando espacios…</p> : libres.length === 0 ? <p className="mutado">No hay espacios disponibles para esta fecha</p> : (
+          <div className="espacios-grid">
+            {libres.map((x) => <div key={x} className={'espacio-slot' + (sig.hora === x ? ' sel' : '')} onClick={() => setSig({ ...sig, hora: x })}>{hora12(x)}</div>)}
+          </div>
+        ))}
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', marginTop: 18 }}>
+          <button className="boton chico" disabled={ocupado} onClick={() => guardar(true)}>Guardar Nota y Agendar Cita</button>
+          <button className="boton sec chico" disabled={ocupado} onClick={() => guardar(false)}>Solo Guardar Nota</button>
+          <button className="boton chico btn-wa" onClick={whatsapp}>📱 WhatsApp</button>
+          <span className="error" style={{ margin: 0 }}>{msg}</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ───────── Editor del historial: guarda solo mientras escribe ───────── */
+function EditorHC({ id, inicial, motivoFicha, onGuardado, onCerrar }: {
+  id: string; inicial: H; motivoFicha: string; onGuardado: (h: H, t?: string) => void; onCerrar: () => void;
+}) {
+  const clave = 'hcx_borrador_' + id;
+  const [val, setVal] = useState<H>(() => ({ ...(inicial.MotivoConsulta ? {} : motivoFicha ? { MotivoConsulta: motivoFicha } : {}), ...inicial }));
+  const [msg, setMsg] = useState<{ t: string; c?: string }>({ t: 'Se guarda solo mientras escribe · puede salir y volver cuando quiera' });
+  const dirty = useRef<H>({});
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const enVuelo = useRef(false);
+  const valRef = useRef(val);
+  valRef.current = val;
+
+  // Borrador local (si se cortó el internet antes de guardar)
+  useEffect(() => {
+    try {
+      const b = JSON.parse(localStorage.getItem(clave) || 'null') as { d: H } | null;
+      if (b?.d && Object.keys(b.d).length) {
+        dirty.current = { ...b.d };
+        setVal((x) => ({ ...x, ...b.d }));
+        setMsg({ t: 'Se recuperó lo que no alcanzó a guardarse en este equipo. Guardando…', c: 'var(--warning)' });
+        programar(500);
+      }
+    } catch { /* */ }
+    const antes = (e: BeforeUnloadEvent) => { if (Object.keys(dirty.current).length) { e.preventDefault(); e.returnValue = ''; } };
+    window.addEventListener('beforeunload', antes);
+    return () => { window.removeEventListener('beforeunload', antes); if (Object.keys(dirty.current).length) guardar(true); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  function programar(ms: number) { if (timer.current) clearTimeout(timer.current); timer.current = setTimeout(() => guardar(), ms); }
+
+  async function guardar(silencioso = false): Promise<boolean> {
+    if (timer.current) clearTimeout(timer.current);
+    const envio = { ...dirty.current };
+    if (!Object.keys(envio).length) return true;
+    if (enVuelo.current) { programar(1200); return false; }
+    enVuelo.current = true;
+    if (!silencioso) setMsg({ t: 'Guardando…' });
+    const { data, error } = await crearClienteNavegador().rpc('hc_guardar', { p_paciente: id, p_cambios: envio });
+    enVuelo.current = false;
+    if (error) {
+      try { localStorage.setItem(clave, JSON.stringify({ t: Date.now(), d: dirty.current })); } catch { /* */ }
+      setMsg({ t: faltaTabla(error.message) ? AVISO_SQL : '⚠ Sin conexión: se reintenta en 15 s. Queda copia en este equipo.', c: 'var(--danger)' });
+      if (!faltaTabla(error.message)) programar(15000);
+      return false;
+    }
+    Object.keys(envio).forEach((k) => { if (dirty.current[k] === envio[k]) delete dirty.current[k]; });
+    try { if (Object.keys(dirty.current).length) localStorage.setItem(clave, JSON.stringify({ t: Date.now(), d: dirty.current })); else localStorage.removeItem(clave); } catch { /* */ }
+    const t = typeof data === 'string' ? data : undefined;
+    setMsg({ t: '✓ Guardado ' + new Date().toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' }), c: 'var(--success)' });
+    onGuardado({ ...valRef.current }, t);
+    if (Object.keys(dirty.current).length) programar(1500);
+    return true;
+  }
+
+  function cambio(k: string, x: string, inmediato = false) {
+    setVal((o) => ({ ...o, [k]: x }));
+    dirty.current[k] = x;
+    try { localStorage.setItem(clave, JSON.stringify({ t: Date.now(), d: dirty.current })); } catch { /* */ }
+    setMsg({ t: 'Cambios sin guardar…', c: 'var(--ink-500)' });
+    programar(inmediato ? 300 : 1500);
+  }
+
+  const avance = EDITOR_HC.map((s) => ({ n: s.n, t: s.t, l: s.campos.filter((c) => lleno(val[c.k])).length, tot: s.campos.length }));
+  const totL = avance.reduce((a, x) => a + x.l, 0), totT = avance.reduce((a, x) => a + x.tot, 0);
+  const pct = totT ? Math.round((100 * totL) / totT) : 0;
+  const primeraVacia = avance.find((x) => x.l < x.tot);
+  const ir = (n: number, enfocar = false) => {
+    const el = document.getElementById('hce-sec-' + n);
+    el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (enfocar && el) setTimeout(() => {
+      const vacio = Array.from(el.querySelectorAll<HTMLInputElement>('input,textarea,select')).find((c) => !c.value.trim());
+      vacio?.focus();
+    }, 450);
+  };
+
+  return (
+    <div className="card">
+      <div className="card-header"><h3>Editar Historial Clínico</h3><span style={{ fontSize: 12, color: msg.c || 'var(--ink-400)', fontWeight: 600 }}>{msg.t}</span></div>
+      <div className="card-body">
+        <div className="hcx-barra">
+          <div className="hcx-top">
+            <div><b>Historial {pct}% lleno</b> <span className="hcx-mini">({totL} de {totT} campos)</span><div className="hcx-track"><i style={{ width: pct + '%' }} /></div></div>
+            {primeraVacia && <button className="boton sec chico" onClick={() => ir(primeraVacia.n, true)}>→ Siguiente sección incompleta</button>}
+          </div>
+          <div className="hcx-chips">
+            {avance.map((x) => (
+              <button key={x.n} className={'hcx-chip ' + (x.l === 0 ? '' : x.l === x.tot ? 'ok' : 'mid')} onClick={() => ir(x.n)}>
+                {x.n} · {x.t.slice(0, 24)} <b>{x.l}/{x.tot}</b>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {EDITOR_HC.map((s) => {
+          const a = avance.find((x) => x.n === s.n)!;
+          return (
+            <div key={s.n} id={'hce-sec-' + s.n} className="hc-edit-sec" style={s.color ? { borderColor: s.color } : undefined}>
+              <h4 className="hc-edit-sec-tit">{s.n}. {s.t} <span className={'hcx-badge ' + (a.l === 0 ? 'mty' : a.l === a.tot ? 'ok' : 'mid')}>{a.l}/{a.tot}</span></h4>
+              <div className="rejilla">
+                {s.campos.map((c) => (
+                  <div key={c.k} className={c.tipo === 'area' ? 'ancho' : ''}>
+                    <label>{c.t}</label>
+                    {c.ops ? (
+                      <select value={val[c.k] || ''} onChange={(e) => cambio(c.k, e.target.value, true)}>
+                        <option value="">-- Seleccionar --</option>
+                        {c.ops.map((o) => <option key={o}>{o}</option>)}
+                        {val[c.k] && !c.ops.includes(val[c.k]) && <option>{val[c.k]}</option>}
+                      </select>
+                    ) : c.tipo === 'area' ? (
+                      <textarea rows={3} value={val[c.k] || ''} placeholder={c.ph} onChange={(e) => cambio(c.k, e.target.value)} />
+                    ) : (
+                      <input value={val[c.k] || ''} placeholder={c.ph} onChange={(e) => cambio(c.k, e.target.value)} />
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+          );
+        })}
+
+        <div className="hcx-pie">
+          <button className="boton chico" style={{ fontSize: 15, padding: '12px 32px' }} onClick={async () => { if (await guardar()) onCerrar(); }}>Guardar Historial Clínico</button>
+          <button className="boton sec chico" onClick={async () => { await guardar(true); onCerrar(); }}>✕ Cerrar</button>
+          <span style={{ fontSize: 13, fontWeight: 600, color: msg.c }}>{msg.t}</span>
+        </div>
+      </div>
+    </div>
+  );
+}

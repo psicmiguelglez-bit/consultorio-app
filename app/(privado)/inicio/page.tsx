@@ -232,6 +232,7 @@ export default function Dashboard() {
               <div className="side-row"><span>Alumnos activos</span><strong>{k.alumnos116}</strong></div>
               <div className="side-row"><span>Sesiones realizadas</span><strong>{real116}</strong></div>
               <div className="side-row"><span>Citas pasadas sin marcar</span><strong>{k.pend116}</strong></div>
+              <Link href="/pacientes?lista=116" className="action-btn" style={{ marginTop: 10 }}>📋 Lista para la orientadora</Link>
             </div>
           </div>
         </div>
