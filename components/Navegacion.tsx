@@ -1,0 +1,21 @@
+'use client';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+
+const LINKS = [
+  { href: '/inicio', t: 'Inicio' },
+  { href: '/pacientes', t: 'Pacientes' },
+];
+
+export default function Navegacion() {
+  const ruta = usePathname();
+  return (
+    <nav className="nav">
+      {LINKS.map((l) => (
+        <Link key={l.href} href={l.href} className={ruta === l.href || ruta.startsWith(l.href + '/') ? 'activo' : ''}>
+          {l.t}
+        </Link>
+      ))}
+    </nav>
+  );
+}
