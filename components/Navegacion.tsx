@@ -1,15 +1,45 @@
 'use client';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
 const SECCIONES = [
-  { t: 'Hoy', links: [{ href: '/inicio', t: 'Dashboard', i: '📊' }, { href: '/agenda', t: 'Agenda', i: '📅' }] },
-  { t: 'Pacientes', links: [{ href: '/pacientes', t: 'Pacientes', i: '🔍' }, { href: '/pacientes/nuevo', t: 'Ingreso', i: '➕' }, { href: '/altas', t: 'Altas', i: '🏁' }, { href: '/documentos', t: 'Documentos', i: '📄' }] },
-  { t: 'Administración', links: [{ href: '/finanzas', t: 'Finanzas', i: '💰' }] },
+  { t: 'Hoy', links: [
+    { href: '/inicio', t: 'Dashboard', i: '📊' },
+    { href: '/agenda', t: 'Agenda', i: '📅' },
+    { href: '/proximamente/estatus', t: 'Estatus de citas', i: '⚙️' },
+    { href: '/proximamente/movil', t: 'Agenda móvil', i: '📱' },
+    { href: '/documentos', t: 'Documentos', i: '🖨' },
+  ] },
+  { t: 'Pacientes', links: [
+    { href: '/pacientes/nuevo', t: 'Ingreso / actualizar', i: '➕' },
+    { href: '/altas', t: 'Alta de paciente', i: '🏁' },
+    { href: '/pacientes', t: 'Pacientes', i: '🔍' },
+  ] },
+  { t: 'Administración', links: [{ href: '/finanzas', t: 'Finanzas y reportes', i: '💰' }] },
+  { t: 'Neuropsicología', links: [
+    { href: '/proximamente/pruebas', t: 'Pruebas del paciente', i: '✏️' },
+    { href: '/proximamente/ruta', t: 'Ruta clínica 6-18', i: '🧭' },
+    { href: '/proximamente/guia', t: 'Guía de sesiones', i: '📚' },
+    { href: '/proximamente/diagnostico', t: 'Diagnóstico neuropsicológico', i: '🩺' },
+  ] },
 ];
 
 export default function Navegacion({ nombre }: { nombre: string }) {
   const ruta = usePathname();
+  const [oscuro, setOscuro] = useState(false);
+  useEffect(() => {
+    let o = false;
+    try { o = localStorage.getItem('tema') === 'oscuro'; } catch {}
+    document.documentElement.classList.toggle('oscuro', o);
+    setOscuro(o);
+  }, []);
+  const cambiarTema = () => {
+    const o = !oscuro;
+    document.documentElement.classList.toggle('oscuro', o);
+    try { localStorage.setItem('tema', o ? 'oscuro' : 'claro'); } catch {}
+    setOscuro(o);
+  };
   const activo = (h: string) => (h === '/pacientes' ? ruta === h || (/^\/pacientes\/[^n]/.test(ruta)) : ruta === h || ruta.startsWith(h + '/'));
   const ini = nombre.replace(/^(Mtro|Mtra|Lic|Dr|Dra)\.?\s+/i, '').split(' ').filter(Boolean).slice(0, 2).map((x) => x[0]).join('').toUpperCase();
   return (
@@ -24,6 +54,9 @@ export default function Navegacion({ nombre }: { nombre: string }) {
           ))}
         </div>
       ))}
+      <button type="button" className="nav-btn nav-tema" onClick={cambiarTema}>
+        <span className="icono">{oscuro ? '☀️' : '🌙'}</span>{oscuro ? 'Modo claro' : 'Modo oscuro'}
+      </button>
       <div className="sidebar-usuario"><div className="avatar">{ini || '·'}</div><div>{nombre}</div></div>
     </aside>
   );

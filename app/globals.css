@@ -249,3 +249,26 @@ textarea { width: 100%; padding: 10px 12px; border: 1px solid var(--borde); bord
 .action-btn.primary { background: var(--mint-700); border-color: var(--mint-700); color: #fff; font-weight: 600; }
 .action-btn.primary:hover { background: var(--mint-800); border-color: var(--mint-800); color: #fff; }
 @media (max-width: 860px) { .quick-actions { grid-template-columns: repeat(2, 1fr); gap: 8px; } }
+
+/* Botón de tema en el menú */
+.nav-tema { margin-top: 12px; border: 0; background: transparent; font-family: inherit; cursor: pointer; text-align: left; width: 100%; }
+
+/* ===== Modo oscuro (como el original) ===== */
+html.oscuro {
+  --paper: #121821; --surface: #1b2330; --fondo: #121821;
+  --ink-50: #1f2835; --ink-100: #263142; --ink-200: #2e3b4f; --ink-300: #3d4b60;
+  --ink-400: #8592a8; --ink-500: #9aa6b8; --ink-600: #b8c2d0; --ink-700: #d1d8e2; --ink-800: #e4e9ef; --ink-900: #eef2f6;
+  --mint-50: #222c3b; --borde: #2e3b4f; --texto: #eef2f6;
+  color-scheme: dark;
+}
+html.oscuro body { background: var(--paper); color: var(--ink-900); }
+html.oscuro .app-header { background: var(--surface); }
+html.oscuro .sidebar { background: #10161f; }
+html.oscuro .nav-btn.activo { background: #2e3b52; color: #60a5fa; }
+html.oscuro .kpi, html.oscuro .tabla, html.oscuro .seccion, html.oscuro .modal, html.oscuro .tarjeta, html.oscuro .linea-cita,
+html.oscuro .doc-btn, html.oscuro .chip, html.oscuro .lc-bot button, html.oscuro .sugerencias button, html.oscuro .tipos button,
+html.oscuro input, html.oscuro select, html.oscuro textarea, html.oscuro .boton.sec { background: var(--surface); color: var(--ink-900); border-color: var(--borde); }
+html.oscuro .tabla th, html.oscuro .caja-gris, html.oscuro .ag-hora { background: var(--ink-50); color: var(--ink-500); }
+html.oscuro .linea-cita.REALIZADA { background: #16302a; } html.oscuro .linea-cita.FALTO { background: #3a1f24; }
+html.oscuro .ag-cita { filter: brightness(.85); }
+html.oscuro .aviso { background: #3a2f12; border-color: #6b5520; color: #f3d38a; }
