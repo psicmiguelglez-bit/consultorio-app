@@ -147,3 +147,5 @@ textarea { width: 100%; padding: 10px 12px; border: 1px solid var(--borde); bord
   .tabla { border-color: #999; } .tabla th { background: #eee; color: #000; }
   .b-total { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
+.alta-linea { padding: 6px 10px; background: #fef2f2; border: 1px solid #fecaca; border-radius: 10px; margin-bottom: 6px; font-size: 13.5px; }
+.caja-gris { background: #f8fafc; border: 1px solid var(--borde); border-radius: 10px; padding: 10px 12px; margin: 12px 0; }

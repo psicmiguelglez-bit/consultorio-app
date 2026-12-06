@@ -6,7 +6,7 @@
 | 2 | Pacientes: ingreso, actualizar y búsqueda | ✅ |
 | 3 | Agenda: día y semana, agendar, mover, estatus | ✅ primera versión |
 | 4 | Dashboard y finanzas | ✅ |
-| 5 | Documentos, historial clínico y alta de paciente | pendiente |
+| 5 | Documentos, historial clínico y alta de paciente | ✅ alta e historial · documentos pendiente |
 | 6 | Pasar los datos reales desde Google Sheets y usarlo en paralelo | pendiente |
 | 7 | WhatsApp, Google Calendar y módulos de neuropsicología | pendiente |
 

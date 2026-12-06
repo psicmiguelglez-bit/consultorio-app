@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { crearClienteNavegador } from '@/lib/supabase/client';
 import { miConsultorio, anotarBitacora } from '@/lib/consultorio';
+import HistorialPaciente from './HistorialPaciente';
 import { SERVICIOS, FUENTES, GENEROS, LATERALIDAD, TURNOS, ESCOLARIDAD, ESTADO_CIVIL, ESTATUS, edadDe, hoyISO, fechaCorta } from '@/lib/opciones';
 
 type Tipo = 'Menor' | 'Adulto' | 'Pareja';
@@ -42,6 +43,7 @@ export default function FichaPaciente({ id }: { id?: string }) {
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState('');
   const [ok, setOk] = useState('');
+  const [recarga, setRecarga] = useState(0);
 
   const set = (k: string, v: string) => setD((x) => ({ ...x, [k]: v }));
 
@@ -58,7 +60,7 @@ export default function FichaPaciente({ id }: { id?: string }) {
       setCargando(false);
     });
     if (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('nuevo')) setOk('Ingreso registrado.');
-  }, [id]);
+  }, [id, recarga]);
 
   // Tipo automático: pareja por servicio; menor/adulto por edad
   const edad = edadDe(d.fecha_nacimiento);
@@ -122,6 +124,11 @@ export default function FichaPaciente({ id }: { id?: string }) {
         <Link href="/pacientes" className="boton sec chico">← Pacientes</Link>
       </div>
       {ok && <div className="ok-msg">✅ {ok}</div>}
+
+      {!nuevo && id && (
+        <HistorialPaciente id={id} nombre={d.nombre_completo || ''} codigo={codigo} ingreso={d.fecha_ingreso || null} estatus={d.estatus || 'ACTIVO'}
+          onCambio={() => setRecarga((n) => n + 1)} />
+      )}
 
       <div className="seccion">
         <h2>Tipo de paciente</h2>
