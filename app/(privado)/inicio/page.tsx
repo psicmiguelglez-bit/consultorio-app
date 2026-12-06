@@ -94,7 +94,7 @@ export default function Dashboard() {
           <span>{k.menores} menores · {k.adultos} adultos · {k.parejas} parejas</span>
           {k.sinTel > 0 && <span className="alerta">{k.sinTel} sin teléfono</span>}</div>
         <div className="kpi"><small>📅 Citas de hoy</small><b>{k.hoy.length}</b><span>{k.hoyReal} realizadas · esperado {pesos(k.hoyEsperado)}</span></div>
-        <div className="kpi"><small>🗓 Esta semana</small><b>{k.semTotal}</b><span>{k.semReal} realizadas · {k.semFalta} faltas · {pesos(k.semCobrado)}</span></div>
+        <div className="kpi"><small>🗓 Esta semana</small><b>{k.semTotal}</b><span>{k.semReal} realizadas · {k.semFalta} faltas · {pesos(k.semCobrado)} generado</span></div>
         <div className="kpi"><small>🏫 Secundaria 116</small><b>{k.sec116}</b><span>pacientes activos</span></div>
         <div className="kpi"><small>🆕 Ingresos de la semana</small><b>{k.nuevosSemana}</b><span>pacientes nuevos</span></div>
       </div>
