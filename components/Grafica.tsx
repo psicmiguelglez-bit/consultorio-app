@@ -11,7 +11,11 @@ export default function Grafica({ config }: { config: ChartConfiguration<any> })
   useEffect(() => {
     if (!ref.current) return;
     const c = new Chart(ref.current, { ...config, options: { responsive: true, maintainAspectRatio: false, ...(config.options || {}) } });
-    return () => c.destroy();
+    // Al imprimir, la gráfica se redibuja al tamaño de la hoja
+    const antes = () => { try { c.resize(); } catch { /* */ } };
+    window.addEventListener('beforeprint', antes);
+    window.addEventListener('afterprint', antes);
+    return () => { window.removeEventListener('beforeprint', antes); window.removeEventListener('afterprint', antes); c.destroy(); };
   }, [config]);
   return <canvas ref={ref} />;
 }
