@@ -231,3 +231,13 @@ textarea { width: 100%; padding: 10px 12px; border: 1px solid var(--borde); bord
 @media (max-width: 1024px) { .dash-grid, .dash-charts { grid-template-columns: 1fr; } .dash-stats { grid-template-columns: repeat(2, 1fr); } }
 @media (max-width: 600px) { .dash-stats { grid-template-columns: 1fr; } }
 .app-header .marca { margin: 0; }
+
+/* Vista ejecutiva: tres indicadores con mini gráfica */
+.ejec { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 20px; }
+.ejec-item { background: var(--surface); border: 1px solid var(--ink-200); border-radius: var(--radius-lg); box-shadow: var(--shadow); padding: 14px 16px; display: flex; align-items: center; gap: 12px; }
+.ejec-txt { flex: 1; min-width: 0; }
+.ejec-num { font-family: var(--font-serif); font-size: 24px; font-weight: 600; line-height: 1.1; }
+.ejec-num small { font-family: var(--font-sans); font-size: 12px; font-weight: 400; color: var(--ink-500); }
+.ejec-graf { width: 46%; height: 64px; position: relative; }
+.ejec-graf.dona { width: 64px; flex: none; }
+@media (max-width: 1024px) { .ejec { grid-template-columns: 1fr; } }

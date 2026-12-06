@@ -82,30 +82,33 @@ export default function Dashboard() {
   const graficas = useMemo(() => {
     const ult = citas.filter((c) => c.fecha >= desde30 && c.fecha <= hoy);
     const dias = Array.from({ length: 30 }, (_, i) => sumarDias(desde30, i));
+    const agend = ult.filter((c) => c.estatus !== 'CANCELADA').length;
+    const real = ult.filter((c) => c.estatus === 'REALIZADA').length;
+    const faltas = ult.filter((c) => c.estatus === 'FALTO').length;
+    const asist = real + faltas ? Math.round((100 * real) / (real + faltas)) : 0;
+    const nombres = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
+    const porDia = [1, 2, 3, 4, 5, 6].map((w) => ult.filter((c) => c.estatus === 'REALIZADA' && new Date(c.fecha + 'T12:00:00').getDay() === w).length);
+    const top = porDia.indexOf(Math.max(...porDia));
+    const sinEjes = { x: { display: false }, y: { display: false, beginAtZero: true } };
     const linea: ChartConfiguration<'line'> = {
       type: 'line',
-      data: {
-        labels: dias.map((d) => d.slice(8) + '/' + d.slice(5, 7)),
-        datasets: [
-          { label: 'Agendadas', data: dias.map((d) => ult.filter((c) => c.fecha === d && c.estatus !== 'CANCELADA').length), borderColor: '#8b9bb1', backgroundColor: 'rgba(139,155,177,.15)', fill: true, tension: .25, pointRadius: 0 },
-          { label: 'Realizadas', data: dias.map((d) => ult.filter((c) => c.fecha === d && c.estatus === 'REALIZADA').length), borderColor: '#3d8e6e', backgroundColor: 'rgba(61,142,110,.12)', fill: true, tension: .25, pointRadius: 0 },
-        ],
-      },
-      options: { plugins: { legend: { position: 'bottom', labels: { boxWidth: 10 } } }, scales: { x: { grid: { display: false }, ticks: { maxTicksLimit: 8 } }, y: { beginAtZero: true, ticks: { precision: 0 } } } },
+      data: { labels: dias, datasets: [
+        { data: dias.map((d) => ult.filter((c) => c.fecha === d && c.estatus !== 'CANCELADA').length), borderColor: '#aebbcb', borderWidth: 1.5, pointRadius: 0, tension: .3 },
+        { data: dias.map((d) => ult.filter((c) => c.fecha === d && c.estatus === 'REALIZADA').length), borderColor: '#3d8e6e', backgroundColor: 'rgba(61,142,110,.10)', fill: true, borderWidth: 2, pointRadius: 0, tension: .3 },
+      ] },
+      options: { plugins: { legend: { display: false }, tooltip: { enabled: false } }, scales: sinEjes },
     };
-    const est = ['REALIZADA', 'PROGRAMADA', 'FALTO', 'CANCELADA'];
     const dona: ChartConfiguration<'doughnut'> = {
       type: 'doughnut',
-      data: { labels: est.map(etiquetaEstatus), datasets: [{ data: est.map((e) => ult.filter((c) => c.estatus === e).length), backgroundColor: ['#3d8e6e', '#4a7fa8', '#c98b2e', '#b04a4a'], borderWidth: 0 }] },
-      options: { cutout: '62%', plugins: { legend: { position: 'bottom', labels: { boxWidth: 10 } } } },
+      data: { labels: ['Realizadas', 'Faltas'], datasets: [{ data: [real, faltas], backgroundColor: ['#3d8e6e', '#e4e9f0'], borderWidth: 0 }] },
+      options: { cutout: '72%', plugins: { legend: { display: false }, tooltip: { enabled: false } } },
     };
-    const nombres = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
     const barras: ChartConfiguration<'bar'> = {
       type: 'bar',
-      data: { labels: nombres, datasets: [{ label: 'Realizadas por día', data: [1, 2, 3, 4, 5, 6].map((w) => ult.filter((c) => c.estatus === 'REALIZADA' && new Date(c.fecha + 'T12:00:00').getDay() === w).length), backgroundColor: '#7888a0', borderRadius: 6 }] },
-      options: { plugins: { legend: { position: 'bottom', labels: { boxWidth: 10 } } }, scales: { x: { grid: { display: false } }, y: { beginAtZero: true, ticks: { precision: 0 } } } },
+      data: { labels: nombres, datasets: [{ data: porDia, backgroundColor: porDia.map((_, i) => (i === top ? '#4f5f76' : '#cbd4df')), borderRadius: 4 }] },
+      options: { plugins: { legend: { display: false } }, scales: { x: { grid: { display: false }, border: { display: false }, ticks: { font: { size: 10 } } }, y: { display: false, beginAtZero: true } } },
     };
-    return { linea, dona, barras };
+    return { linea, dona, barras, agend, real, faltas, asist, topDia: porDia[top] ? nombres[top] : '—', topN: porDia[top] || 0 };
   }, [citas, desde30, hoy]);
 
   const h = new Date().getHours();
@@ -133,14 +136,18 @@ export default function Dashboard() {
         <div className="dash-stat"><div className="dash-stat-lbl">Ingresos semana</div><div className="dash-stat-val" style={{ fontSize: 28 }}>{pesos(cobradoSemana)}</div><div className="dash-stat-foot">Acumulado semanal (cobrado)</div></div>
       </div>
 
-      <div className="card">
-        <div className="card-header"><h3>📈 Actividad del centro — últimos 30 días</h3></div>
-        <div className="card-body">
-          <div className="dash-charts">
-            <div><Grafica config={graficas.linea} /></div>
-            <div><Grafica config={graficas.dona} /></div>
-            <div><Grafica config={graficas.barras} /></div>
-          </div>
+      <div className="ejec">
+        <div className="ejec-item">
+          <div className="ejec-txt"><div className="dash-stat-lbl">Citas · últimos 30 días</div><div className="ejec-num">{graficas.real}<small> de {graficas.agend} realizadas</small></div></div>
+          <div className="ejec-graf"><Grafica config={graficas.linea} /></div>
+        </div>
+        <div className="ejec-item">
+          <div className="ejec-txt"><div className="dash-stat-lbl">Asistencia</div><div className="ejec-num">{graficas.asist} %<small> · {graficas.faltas} faltas</small></div></div>
+          <div className="ejec-graf dona"><Grafica config={graficas.dona} /></div>
+        </div>
+        <div className="ejec-item">
+          <div className="ejec-txt"><div className="dash-stat-lbl">Día con más sesiones</div><div className="ejec-num">{graficas.topDia}<small> · {graficas.topN} sesiones</small></div></div>
+          <div className="ejec-graf"><Grafica config={graficas.barras} /></div>
         </div>
       </div>
 
