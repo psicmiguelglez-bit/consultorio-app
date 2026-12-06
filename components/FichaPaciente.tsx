@@ -121,7 +121,10 @@ export default function FichaPaciente({ id }: { id?: string }) {
           <h1>{nuevo ? 'Ingreso de paciente' : d.nombre_completo || 'Paciente'}</h1>
           {!nuevo && <div className="mutado">ID: <b>{codigo}</b> · Ingreso: {fechaCorta(d.fecha_ingreso)}{edad != null ? ' · ' + edad + ' años' : ''}</div>}
         </div>
-        <Link href="/pacientes" className="boton sec chico">← Pacientes</Link>
+        <div style={{ display: 'flex', gap: 8 }}>
+          {!nuevo && <Link href={'/documentos?p=' + id} className="boton sec chico">📄 Documentos</Link>}
+          <Link href="/pacientes" className="boton sec chico">← Pacientes</Link>
+        </div>
       </div>
       {ok && <div className="ok-msg">✅ {ok}</div>}
 

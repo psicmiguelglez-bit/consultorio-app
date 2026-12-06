@@ -6,6 +6,7 @@ const LINKS = [
   { href: '/inicio', t: 'Dashboard' },
   { href: '/agenda', t: 'Agenda' },
   { href: '/pacientes', t: 'Pacientes' },
+  { href: '/documentos', t: 'Documentos' },
   { href: '/finanzas', t: 'Finanzas' },
   { href: '/altas', t: 'Altas' },
 ];
