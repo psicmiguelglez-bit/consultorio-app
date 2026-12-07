@@ -31,7 +31,7 @@ export default function DriveConexion() {
       <div className="card-header"><h3>📁 Google Drive</h3>{e?.conectado && <span className="status-badge REALIZADA">Conectado</span>}</div>
       <div className="card-body">
         {aviso && <p className={aviso.ok ? 'ok-msg' : 'aviso'} style={{ marginTop: 0 }}>{aviso.ok ? '✅ ' : ''}{aviso.t}</p>}
-        <p style={{ marginTop: 0 }}>Los expedientes en PDF se guardan en <b>su propio Google Drive</b>, en una carpeta por paciente dentro de «Expedientes · Aquí y Ahora». Usted es el dueño de sus documentos.</p>
+        <p style={{ marginTop: 0 }}>Los expedientes en PDF se guardan en <b>su propio Google Drive</b>, en una carpeta por paciente dentro de su carpeta de expedientes. Usted es el dueño de sus documentos.</p>
         <p className="mutado">La plataforma solo puede ver los archivos que ella misma crea; el resto de su Drive no lo ve. Puede quitar el permiso cuando quiera.</p>
         {!e ? <p className="mutado">Revisando…</p> : e.faltaSQL ? (
           <p className="aviso">Falta ejecutar en Supabase el archivo «8 google drive.sql».</p>

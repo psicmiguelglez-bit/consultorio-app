@@ -6,10 +6,11 @@ export const runtime = 'nodejs';
 export const maxDuration = 26;
 
 /**
- * Crea (o actualiza) en el Drive del psicólogo la hoja de Google «Pacientes · Aquí y Ahora»
+ * Crea (o actualiza) en el Drive del psicólogo la hoja de Google «Pacientes del consultorio»
  * con los datos de ingreso de todos los pacientes. Siempre es la misma hoja: se reemplaza su contenido.
  */
-const NOMBRE_HOJA = 'Pacientes · Aquí y Ahora';
+const NOMBRE_HOJA = 'Pacientes del consultorio';
+const NOMBRES_ANTES = ['Pacientes · Aquí y Ahora'];
 const XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 const SHEET = 'application/vnd.google-apps.spreadsheet';
 
@@ -71,7 +72,7 @@ const COLUMNAS: Col[] = [
 
 async function armarExcel(pacs: Pac[], carpetas: Map<string, string>) {
   const wb = new ExcelJS.Workbook();
-  wb.creator = 'Centro Psicológico Aquí y Ahora';
+  wb.creator = 'Brújula Clínica';
   const ws = wb.addWorksheet('Pacientes', { views: [{ state: 'frozen', xSplit: 2, ySplit: 1 }] });
   const cols = [...COLUMNAS.map(([t, w]) => ({ header: t, width: w })), { header: 'Carpeta en Drive', width: 14 }];
   ws.columns = cols;
@@ -126,7 +127,7 @@ export async function POST() {
     const auth = { Authorization: 'Bearer ' + token };
 
     // ¿Ya existe la hoja en su carpeta? (con «drive.file» solo vemos lo que creó la plataforma)
-    const q = `name = '${NOMBRE_HOJA}' and '${raiz}' in parents and mimeType = '${SHEET}' and trashed = false`;
+    const q = `(${[NOMBRE_HOJA, ...NOMBRES_ANTES].map((n) => `name = '${n}'`).join(' or ')}) and '${raiz}' in parents and mimeType = '${SHEET}' and trashed = false`;
     const b = await fetch('https://www.googleapis.com/drive/v3/files?fields=files(id,webViewLink)&q=' + encodeURIComponent(q), { headers: auth });
     const bj = await b.json();
     if (!b.ok) throw new Error('Drive: ' + (bj.error?.message || b.status));

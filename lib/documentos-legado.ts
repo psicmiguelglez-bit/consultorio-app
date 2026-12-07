@@ -1,24 +1,22 @@
 // @ts-nocheck
+import { logoImg } from '@/lib/marca';
 /* Textos de documentos tomados TAL CUAL del sistema actual (MejorasUI v8.57):
  * documentos de inicio de evaluación (menor), constancia para la escuela, psicoterapia (menor/adulto)
  * y terapia de pareja. Solo se cambió de dónde se toma el logo. */
-var DOCS_CENTRO = {
-  nombre: 'Centro Psicológico Aquí y Ahora A.C.',
-  dom: 'C. 18 de Marzo 9502, Col. Mariano Matamoros, C.P. 22206, Tijuana, Baja California',
-  tel: '664 115 4901',
-  resp: 'Mtro. Miguel Ángel González Ruiz'
-};
+var DOCS_CENTRO = { nombre: 'Consultorio', dom: '', tel: '', resp: '' };
+/* Datos del consultorio que está usando la plataforma (los pone ConsDatos en la ventana) */
+function docsCentro() { return (typeof window !== 'undefined' && window.DOCS_CENTRO) || DOCS_CENTRO; }
 
 var DOCS_LOGO = '';
 
-function docsLogoInit() { DOCS_LOGO = '<img class="logo" src="' + (typeof location !== 'undefined' ? location.origin : '') + '/logo.png" alt="">'; }
+function docsLogoInit() { DOCS_LOGO = logoImg(); }
 
 function docsEsc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
 
 function docsHTML(d, solo) {
   d = d || {};
   var L = function (v, w) { return v ? '<b class="dato">' + docsEsc(v) + '</b>' : '<span class="linea" style="min-width:' + (w || 180) + 'px"></span>'; };
-  var C = DOCS_CENTRO;
+  var C = docsCentro();
   docsLogoInit();
   var enc = function (titulo, sub) {
     return '<div class="enc">' + DOCS_LOGO + '<div class="cen">' + docsEsc(C.nombre).toUpperCase() + '</div><div class="dir">' + docsEsc(C.dom) + ' · Cel. ' + docsEsc(C.tel) + '</div>' +
@@ -123,7 +121,7 @@ function dtEdad(fn) {
 
 function dtHTML(d, tipo) {
   d = d || {};
-  var C = (typeof DOCS_CENTRO !== 'undefined') ? DOCS_CENTRO : { nombre: 'Centro Psicológico Aquí y Ahora A.C.', dom: '', tel: '', resp: '' };
+  var C = docsCentro();
   var menor = tipo === 'menor';
   var L = function (v, w) { return v ? '<b class="dato">' + dtEsc(v) + '</b>' : '<span class="linea" style="min-width:' + (w || 180) + 'px"></span>'; };
   var B = function (w) { return '<span class="linea" style="min-width:' + w + 'px"></span>'; };
@@ -223,7 +221,7 @@ function dtHTML(d, tipo) {
 
 function dpHTML(d1, d2) {
   d1 = d1 || {}; d2 = d2 || {};
-  var C = (typeof DOCS_CENTRO !== 'undefined') ? DOCS_CENTRO : { nombre: 'Centro Psicológico Aquí y Ahora A.C.', dom: '', tel: '' };
+  var C = docsCentro();
   var L = function (v, w) { return v ? '<b class="dato">' + dtEsc(v) + '</b>' : '<span class="linea" style="min-width:' + (w || 180) + 'px"></span>'; };
   var chk = '<span class="chk"></span>';
   var fecha = d1.fecha || dtFecha(new Date());

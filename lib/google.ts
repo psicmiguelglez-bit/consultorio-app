@@ -4,7 +4,7 @@ import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'crypt
 import { crearClienteServidor } from '@/lib/supabase/server';
 
 export const ALCANCE = 'https://www.googleapis.com/auth/drive.file openid email';
-export const CARPETA_RAIZ = 'Expedientes · Aquí y Ahora';
+export const CARPETA_RAIZ = 'Expedientes del consultorio';
 
 export function googleConfigurado() {
   return !!(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET && process.env.GOOGLE_TOKEN_KEY);
@@ -82,7 +82,7 @@ export async function miDrive() {
   let refresh: string;
   try { refresh = descifrar(data.token_cifrado); } catch { throw new ErrorReconectar(); }
   const token = await tokenDeAcceso(refresh);
-  // Carpeta general «Expedientes · Aquí y Ahora»
+  // Carpeta general de expedientes (la plataforma guarda su id; si ya existía con otro nombre, se sigue usando)
   let raiz = data.carpeta_raiz_id ? await driveExiste(token, data.carpeta_raiz_id) : null;
   if (!raiz) {
     raiz = await driveCarpeta(token, CARPETA_RAIZ);

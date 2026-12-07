@@ -5,6 +5,7 @@ import { miConsultorio, anotarBitacora } from '@/lib/consultorio';
 import { hoyISO, sinAcentos, fechaCorta } from '@/lib/opciones';
 import { pesos } from '@/lib/fechas';
 import PestanasFinanzas from '@/components/PestanasFinanzas';
+import { LogoCons, NombreCons } from '@/components/ConsDatos';
 
 type Cita = { id: string; fecha: string; hora_inicio: string; estatus: string; costo: number | null; paciente_id: string; pacientes: { nombre_completo: string; fuente: string | null } | null };
 type Pago = { id: string; fecha: string; monto: number; metodo: string; concepto: string | null; cita_id: string | null; paciente_id: string; anulado: boolean; pacientes: { nombre_completo: string } | null };
@@ -115,8 +116,8 @@ export default function PagosAdeudos() {
       {error && <p className="error">{error}</p>}
 
       <div className="solo-imprimir rep-enc">
-        <img src="/logo.png" alt="" />
-        <div><b>CENTRO PSICOLÓGICO AQUÍ Y AHORA A.C.</b><br />Pagos y adeudos · {MESES[nmes - 1]} {anio}</div>
+        <LogoCons />
+        <div><b><NombreCons mayus /></b><br />Pagos y adeudos · {MESES[nmes - 1]} {anio}</div>
       </div>
 
       <div className="kpis" style={{ opacity: cargando ? 0.5 : 1 }}>

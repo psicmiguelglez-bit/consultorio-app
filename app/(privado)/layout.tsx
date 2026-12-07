@@ -4,23 +4,47 @@ import { configurado } from '@/lib/supabase/config';
 import Navegacion from '@/components/Navegacion';
 import BotonPresentacion from '@/components/BotonPresentacion';
 import SinConsultorio from '@/components/SinConsultorio';
+import ConsDatos from '@/components/ConsDatos';
+import Bienvenida from '@/components/Bienvenida';
+import { MARCA } from '@/lib/marca';
+
+type Cons = { id: string; nombre?: string; domicilio?: string | null; telefono?: string | null; responsable?: string | null; logo?: string | null; marca_plataforma?: boolean };
 
 export default async function LayoutPrivado({ children }: { children: React.ReactNode }) {
   if (!configurado) redirect('/entrar');
   const supabase = await crearClienteServidor();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect('/entrar');
-  const { data: miembro } = await supabase.from('miembros').select('nombre, rol, consultorios(nombre)').eq('user_id', user.id).eq('activo', true).limit(1).maybeSingle();
+  let { data: miembro, error } = await supabase.from('miembros')
+    .select('nombre, rol, consultorios(id, nombre, domicilio, telefono, responsable, logo, marca_plataforma)')
+    .eq('user_id', user.id).eq('activo', true).limit(1).maybeSingle();
+  // Si todavía no se corre el SQL 12 (columnas nuevas), seguir funcionando como antes
+  if (error) ({ data: miembro } = await supabase.from('miembros').select('nombre, rol, consultorios(id, nombre)').eq('user_id', user.id).eq('activo', true).limit(1).maybeSingle());
   if (!miembro) return <SinConsultorio correo={user.email || ''} />;
-  const consultorio = (miembro?.consultorios as { nombre?: string } | null)?.nombre;
-  const nombre = (miembro?.nombre as string) || user.email || '';
+  const c = (miembro.consultorios as unknown as Cons | null) || ({ id: '' } as Cons);
+  const plataforma = c.marca_plataforma !== false && c.marca_plataforma !== undefined;
+  const nombreCons = c.nombre || 'Consultorio';
+  const logo = c.logo || (plataforma ? MARCA.icono : '/logo.png');
+  const nombre = (miembro.nombre as string) || user.email || '';
+  const rol = (miembro.rol as string) || 'recepcion';
+  const datos = { nombre: nombreCons, domicilio: c.domicilio || '', telefono: c.telefono || '', responsable: c.responsable || '', logo: c.logo || (plataforma ? null : '/logo.png') };
+
+  if (!user.user_metadata?.bienvenida) {
+    return (
+      <>
+        <ConsDatos datos={datos} plataforma={plataforma} />
+        <Bienvenida plataforma={plataforma} esAdmin={rol === 'admin'} nombre={nombre} cons={{ id: c.id, ...datos, logo: c.logo || null }} />
+      </>
+    );
+  }
 
   return (
     <>
+      <ConsDatos datos={datos} plataforma={plataforma} />
       <header className="app-header">
         <div className="marca">
-          <img src="/logo.png" alt="" />
-          <div><b>{consultorio || 'Centro Psicológico Aquí y Ahora A.C.'}</b><small>Sistema de Gestión</small></div>
+          <img src={logo} alt="" />
+          <div><b>{nombreCons}</b><small>{plataforma ? MARCA.nombre : 'Sistema de Gestión'}</small></div>
         </div>
         <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
           <BotonPresentacion />
@@ -28,7 +52,7 @@ export default async function LayoutPrivado({ children }: { children: React.Reac
         </div>
       </header>
       <div className="layout">
-        <Navegacion nombre={nombre} rol={(miembro.rol as string) || 'recepcion'} />
+        <Navegacion nombre={nombre} rol={rol} />
         <main className="contenido">
           {children}
         </main>

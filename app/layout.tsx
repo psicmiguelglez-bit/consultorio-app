@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'Consultorio · Centro Psicológico Aquí y Ahora',
+  title: 'Consultorio',
   description: 'Sistema de gestión clínica',
   robots: { index: false, follow: false },
   icons: { icon: '/logo.png' },

@@ -138,7 +138,7 @@ export default function Dashboard() {
 
       <div className="card" style={{ marginBottom: 24 }}>
         <div className="card-header">
-          <h3>📈 Actividad del centro — últimos 30 días</h3>
+          <h3>📈 Actividad del consultorio — últimos 30 días</h3>
           <span style={{ fontSize: 11, color: 'var(--ink-400)' }}>{graficas.total} citas en el periodo</span>
         </div>
         <div className="card-body">

@@ -7,6 +7,7 @@ import { fechaCorta, sinAcentos, hoyISO } from '@/lib/opciones';
 import { es116 } from '@/lib/expediente';
 import PestanasPacientes from '@/components/PestanasPacientes';
 import { abrirCarpeta, mensajeDrive, hojaPacientes } from '@/lib/drive';
+import { cons, logoImg, lineaDir } from '@/lib/marca';
 
 type Fila = {
   id: string; codigo: string; nombre_completo: string; tipo_paciente: string | null; fuente: string | null;
@@ -54,7 +55,7 @@ export default function Pacientes() {
     setEnviando(true); setAvisoHoja('');
     try {
       const r = await hojaPacientes();
-      setAvisoHoja(`✅ ${r.nueva ? 'Hoja creada' : 'Hoja actualizada'} en su Drive (carpeta «Expedientes · Aquí y Ahora»): ${r.total} pacientes.`);
+      setAvisoHoja(`✅ ${r.nueva ? 'Hoja creada' : 'Hoja actualizada'} en su Drive (carpeta de expedientes): ${r.total} pacientes.`);
     } catch (e) {
       setAvisoHoja('No se pudo enviar a Google Sheets: ' + mensajeDrive(e));
     } finally { setEnviando(false); }
@@ -123,7 +124,7 @@ export default function Pacientes() {
 h1{font-size:12.5pt;margin:6px 0 2px}.sub{font-size:9pt}table{width:100%;border-collapse:collapse;margin-top:8px}th,td{border:1px solid #000;padding:4px 6px}th{background:#eee;font-size:9.5pt}
 td.c{text-align:center}.nota{font-size:8.5pt;margin-top:8px}.firma{width:260px;margin:46px auto 0;text-align:center;border-top:1px solid #000;padding-top:3px;font-size:9pt}
 tr{page-break-inside:avoid}thead{display:table-header-group}</style></head><body>
-<div class="enc"><img class="logo" src="${window.location.origin}/logo.png" alt=""><div class="cen">CENTRO PSICOLÓGICO AQUÍ Y AHORA A.C.</div><div class="dir">C. 18 de Marzo 9502, Mariano Matamoros, 22206 Tijuana, B.C.</div>
+<div class="enc">${logoImg()}<div class="cen">${esc(cons().nombre.toUpperCase())}</div><div class="dir">${esc(lineaDir())}</div>
 <h1>Relación de alumnos atendidos · Secundaria 116 «Siglo XXI»</h1><div class="sub">Para: Orientación educativa &nbsp;·&nbsp; Fecha: ${fechaCorta(hoyISO())}</div></div>
 <table><thead><tr><th style="width:28px">#</th><th>Nombre del alumno</th><th style="width:110px">Grado y grupo</th><th style="width:95px">Fecha de ingreso</th><th style="width:80px">Sesiones realizadas</th></tr></thead><tbody>${filasH}</tbody></table>
 <div class="nota">Total de alumnos: ${l116.length}. Información confidencial, para uso exclusivo de Orientación educativa.</div>
@@ -143,7 +144,7 @@ tr{page-break-inside:avoid}thead{display:table-header-group}</style></head><body
           <p>{destino ? <>Elija al paciente para abrir <b>{destino.t}</b></> : 'Encuentra pacientes por nombre, teléfono o ID'}</p>
         </div>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-          <button className="boton sec chico" onClick={enviarHoja} disabled={enviando} title="Crea o actualiza en su Google Drive la hoja «Pacientes · Aquí y Ahora» con los datos de ingreso">
+          <button className="boton sec chico" onClick={enviarHoja} disabled={enviando} title="Crea o actualiza en su Google Drive la hoja «Pacientes del consultorio» con los datos de ingreso">
             {enviando ? '⏳ Enviando…' : '📊 Enviar a Google Sheets'}
           </button>
           <Link href="/pacientes/nuevo" className="boton chico">➕ Nuevo ingreso</Link>

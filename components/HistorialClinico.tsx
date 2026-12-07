@@ -13,6 +13,8 @@ import PestanasPacientes from './PestanasPacientes';
 import NotaDetalle from './NotaDetalle';
 import { abrirCarpeta, mensajeDrive } from '@/lib/drive';
 import { pdfNota, nombreNota, aDriveSiConectado } from '@/lib/expedientePDF';
+import { LogoCons, NombreCons } from '@/components/ConsDatos';
+import { cons } from '@/lib/marca';
 
 type Pac = {
   id: string; codigo: string; nombre_completo: string; fecha_nacimiento: string | null; fecha_ingreso: string | null; tipo_paciente: string | null;
@@ -125,7 +127,7 @@ export default function HistorialClinico({ id }: { id: string }) {
   function whatsapp() {
     const t = telWhatsApp(p!.telefono);
     if (!t) { avisar('El paciente no tiene teléfono registrado'); return; }
-    const msj = `Hola ${p!.nombre_completo}, le escribimos del Centro Psicológico Aquí y Ahora A.C. para recordarle su próxima cita. ¿En qué podemos ayudarle?`;
+    const msj = `Hola ${p!.nombre_completo}, le escribimos de ${cons().nombre} para recordarle su próxima cita. ¿En qué podemos ayudarle?`;
     window.open('https://wa.me/' + t + '?text=' + encodeURIComponent(msj), '_blank');
   }
 
@@ -155,8 +157,8 @@ export default function HistorialClinico({ id }: { id: string }) {
 
       {/* Encabezado solo para imprimir */}
       <div className="solo-imprimir rep-enc">
-        <img src="/logo.png" alt="" />
-        <div><b>Centro Psicológico Aquí y Ahora A.C.</b><div>Expediente Clínico · {p.nombre_completo} · {p.codigo}</div></div>
+        <LogoCons />
+        <div><b><NombreCons /></b><div>Expediente Clínico · {p.nombre_completo} · {p.codigo}</div></div>
       </div>
 
       {/* ── Encabezado del paciente ── */}

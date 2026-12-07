@@ -41,7 +41,7 @@ function CopiaDrive() {
   return (
     <div className="card" style={{ marginBottom: 16 }}><div className="card-body">
       <h3 style={{ marginTop: 0 }}>Respaldo a Google Drive</h3>
-      <p style={{ marginTop: 0 }}>Guarda <b>todo</b> el consultorio (pacientes, citas, notas, pagos, altas, historial, Ruta…) en su Drive, carpeta <b>«Expedientes · Aquí y Ahora / Respaldos»</b>:</p>
+      <p style={{ marginTop: 0 }}>Guarda <b>todo</b> el consultorio (pacientes, citas, notas, pagos, altas, historial, Ruta…) en su Drive, carpeta de expedientes, subcarpeta <b>«Respaldos»</b>:</p>
       <ul style={{ marginTop: 0 }}>
         <li>una <b>hoja de Google</b> con una pestaña por tabla, para consultarla como su hoja actual;</li>
         <li>un archivo <b>.json</b> idéntico y completo, que sirve para restaurar.</li>

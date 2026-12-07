@@ -1,3 +1,4 @@
+import { cons } from '@/lib/marca';
 // Expediente clínico: mismas 18 secciones y campos del sistema de Google.
 // Las claves son los nombres de columna originales (Solicitante, MotivoConsulta…).
 
@@ -183,6 +184,6 @@ export function mensajeRecordatorioCita(nombreCompleto: string, fechaISO: string
   let h = '';
   const m = /^(\d{1,2}):(\d{2})/.exec(String(hora || ''));
   if (m) { const hh = parseInt(m[1], 10); h = (hh % 12 || 12) + ':' + m[2] + (hh < 12 ? ' a. m.' : ' p. m.'); }
-  return 'Hola' + (primer ? ' ' + primer : '') + ', le recordamos su cita en el Centro Psicológico Aquí y Ahora A.C. ' +
+  return 'Hola' + (primer ? ' ' + primer : '') + ', le recordamos su cita en ' + cons().nombre + ' ' +
     cuando + (h ? (/^1:/.test(h) ? ', a la ' : ', a las ') + h + ' ' : '. ') + 'Por favor confirme su asistencia.';
 }

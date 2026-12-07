@@ -6,6 +6,7 @@ import { miConsultorio } from '@/lib/consultorio';
 import { hoyISO } from '@/lib/opciones';
 import Grafica from '@/components/Grafica';
 import PestanasFinanzas from '@/components/PestanasFinanzas';
+import { LogoCons, NombreCons } from '@/components/ConsDatos';
 
 type Cita = { fecha: string; costo: number | null; pacientes: { costo_consulta: number | null } | null };
 type Mes = { mes: string; citas: number; total: number };
@@ -114,8 +115,8 @@ export default function ReporteFinanciero() {
 
       <div className="rep">
         <div className="rep-cab">
-          <img src="/logo.png" alt="" />
-          <div><div className="rep-org">Centro Psicológico Aquí y Ahora A.C.</div><h1>Reporte financiero</h1></div>
+          <LogoCons />
+          <div><div className="rep-org"><NombreCons /></div><h1>Reporte financiero</h1></div>
           <div className="rep-meta"><b>{MESES[m - 1]} {a}</b>Emitido: {new Date().toLocaleDateString('es-MX', { day: '2-digit', month: 'long', year: 'numeric' })}<br />{actualizado}</div>
         </div>
 

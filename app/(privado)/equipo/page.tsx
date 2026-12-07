@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { crearClienteNavegador } from '@/lib/supabase/client';
 import { miConsultorio, anotarBitacora, type Miembro } from '@/lib/consultorio';
+import DatosConsultorio, { type DatosForm } from '@/components/DatosConsultorio';
 
 type Mi = { user_id: string; nombre: string; correo: string | null; rol: string; activo: boolean };
 type Inv = { id: string; codigo: string; email: string; tipo: string; rol: string | null; nombre: string | null; nombre_consultorio: string | null; creada_en: string; vence: string; usada_en: string | null };
@@ -19,7 +20,7 @@ export default function Equipo() {
   const [plataforma, setPlataforma] = useState(false);
   const [miembros, setMiembros] = useState<Mi[]>([]);
   const [invs, setInvs] = useState<Inv[]>([]);
-  const [nomCons, setNomCons] = useState('');
+  const [cons, setCons] = useState<DatosForm | null>(null);
   const [aviso, setAviso] = useState('');
   const [error, setError] = useState('');
 
@@ -30,10 +31,10 @@ export default function Equipo() {
       sb.from('miembros').select('user_id, nombre, correo, rol, activo').eq('consultorio_id', m.consultorio_id).order('nombre'),
       sb.from('invitaciones').select('*').order('creada_en', { ascending: false }),
       sb.rpc('es_plataforma_admin'),
-      sb.from('consultorios').select('nombre').eq('id', m.consultorio_id).maybeSingle(),
+      sb.from('consultorios').select('*').eq('id', m.consultorio_id).maybeSingle(),
     ]);
     if (e1 && /does not exist|schema cache/i.test(e1.message)) setError('Falta correr «11 roles y permisos.sql» en Supabase.');
-    setMiembros((ms as Mi[]) || []); setInvs((iv as Inv[]) || []); setPlataforma(!!pa); setNomCons((c?.nombre as string) || '');
+    setMiembros((ms as Mi[]) || []); setInvs((iv as Inv[]) || []); setPlataforma(!!pa); setCons(c ? { id: c.id, nombre: c.nombre || '', domicilio: c.domicilio || '', telefono: c.telefono || '', responsable: c.responsable || '', logo: c.logo || null } : null);
   }, []);
   useEffect(() => { cargar().catch((e) => setError(e.message)); }, [cargar]);
 
@@ -45,10 +46,6 @@ export default function Equipo() {
     if (error) { setAviso('No se pudo cambiar: ' + error.message); return; }
     await anotarBitacora('PERMISOS', 'miembros', m.user_id, `${m.nombre}: ${JSON.stringify(cambios)}`);
     cargar();
-  }
-  async function guardarNombre() {
-    const { error } = await crearClienteNavegador().from('consultorios').update({ nombre: nomCons.trim() }).eq('id', yo!.consultorio_id);
-    setAviso(error ? 'No se pudo guardar: ' + error.message : '✅ Nombre guardado. Se verá al volver a entrar.');
   }
   async function borrarInv(i: Inv) {
     if (!confirm('¿Cancelar la invitación de ' + i.email + '?')) return;
@@ -66,10 +63,8 @@ export default function Equipo() {
 
       <div className="card" style={{ marginBottom: 14 }}><div className="card-body">
         <h3 style={{ marginTop: 0 }}>Mi consultorio</h3>
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-          <input value={nomCons} onChange={(e) => setNomCons(e.target.value)} style={{ flex: '1 1 320px' }} />
-          <button className="boton sec" onClick={guardarNombre}>Guardar nombre</button>
-        </div>
+        <p className="mutado" style={{ marginTop: 0 }}>Estos datos salen en recibos, constancias, documentos impresos y mensajes de WhatsApp.</p>
+        {cons && <DatosConsultorio key={cons.id} inicial={cons} alGuardar={() => setAviso('✅ Datos del consultorio guardados. Presione Ctrl + F5 para verlos en toda la plataforma.')} />}
       </div></div>
 
       <div className="card" style={{ marginBottom: 14 }}><div className="card-body">

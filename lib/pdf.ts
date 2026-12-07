@@ -1,6 +1,7 @@
 'use client';
-// PDF en blanco y negro, formato convencional (hoja carta), con el logo del centro.
+// PDF en blanco y negro, formato convencional (hoja carta), con el logo del consultorio.
 import { jsPDF } from 'jspdf';
+import { cons, logoAbs, lineaDir } from '@/lib/marca';
 
 export type SeccionPDF = { t: string; texto?: string | null };
 export type DocPDF = {
@@ -22,7 +23,8 @@ async function logoGris(): Promise<string | null> {
   if (logoCache !== undefined) return logoCache;
   try {
     const img = new Image();
-    img.src = '/logo.png';
+    const u = logoAbs(); if (!u) { logoCache = null; return null; }
+    img.src = u;
     await img.decode();
     const c = document.createElement('canvas');
     c.width = img.naturalWidth; c.height = img.naturalHeight;
@@ -49,9 +51,9 @@ export async function crearPDF(doc: DocPDF): Promise<Blob> {
   const logo = await logoGris();
   if (logo) { try { pdf.addImage(logo, 'JPEG', M, y - 2, 16, 16); } catch { /* */ } }
   pdf.setFont('helvetica', 'bold'); pdf.setFontSize(12.5);
-  pdf.text(limpio('CENTRO PSICOLÓGICO AQUÍ Y AHORA A.C.'), W / 2, y + 3, { align: 'center' });
+  pdf.text(limpio(cons().nombre.toUpperCase()), W / 2, y + 3, { align: 'center' });
   pdf.setFont('helvetica', 'normal'); pdf.setFontSize(8.5);
-  pdf.text(limpio('C. 18 de Marzo 9502, Mariano Matamoros, 22206 Tijuana, B.C.'), W / 2, y + 8, { align: 'center' });
+  pdf.text(limpio(lineaDir()), W / 2, y + 8, { align: 'center' });
   pdf.setFont('helvetica', 'bold'); pdf.setFontSize(13.5);
   pdf.text(limpio(doc.titulo.toUpperCase()), W / 2, y + 15, { align: 'center' });
   y += 18;

@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { crearClienteNavegador } from '@/lib/supabase/client';
 import { hora12 } from '@/lib/fechas';
 import PestanasFinanzas from '@/components/PestanasFinanzas';
+import { LogoCons, NombreCons } from '@/components/ConsDatos';
 
 type Cita = { fecha: string; hora_inicio: string; motivo: string | null; pacientes: { nombre_completo: string } | null };
 const DIAS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
@@ -49,8 +50,8 @@ export default function ComparativoDias() {
       </div></div>
 
       <div className="solo-imprimir rep-enc">
-        <img src="/logo.png" alt="" />
-        <div><b>CENTRO PSICOLÓGICO AQUÍ Y AHORA A.C.</b><br />Comparativo de días · {DIAS[dia]}s de {MESES[mes - 1]} {ano}</div>
+        <LogoCons />
+        <div><b><NombreCons mayus /></b><br />Comparativo de días · {DIAS[dia]}s de {MESES[mes - 1]} {ano}</div>
       </div>
 
       <div style={{ marginTop: 16 }}>

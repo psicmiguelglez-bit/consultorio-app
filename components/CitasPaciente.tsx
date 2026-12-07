@@ -11,6 +11,7 @@ import ProximaCita from './ProximaCita';
 import NotaDetalle from './NotaDetalle';
 import DocumentosDrive from './DocumentosDrive';
 import { pdfNota, nombreNota, aDriveSiConectado } from '@/lib/expedientePDF';
+import { cons } from '@/lib/marca';
 
 type Pac = {
   id: string; codigo: string; nombre_completo: string; fecha_nacimiento: string | null; fecha_ingreso: string | null; tipo_paciente: string | null;
@@ -66,7 +67,7 @@ export default function CitasPaciente({ id }: { id: string }) {
   function whatsapp() {
     const t = telWhatsApp(p!.telefono);
     if (!t) { avisar('El paciente no tiene teléfono registrado'); return; }
-    const msj = `Hola ${p!.nombre_completo}, le escribimos del Centro Psicológico Aquí y Ahora A.C. para recordarle su próxima cita. ¿En qué podemos ayudarle?`;
+    const msj = `Hola ${p!.nombre_completo}, le escribimos de ${cons().nombre} para recordarle su próxima cita. ¿En qué podemos ayudarle?`;
     window.open('https://wa.me/' + t + '?text=' + encodeURIComponent(msj), '_blank');
   }
 

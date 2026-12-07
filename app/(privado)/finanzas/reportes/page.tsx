@@ -4,6 +4,7 @@ import { crearClienteNavegador } from '@/lib/supabase/client';
 import { lunesDe, sumarDias, hora12 } from '@/lib/fechas';
 import { hoyISO } from '@/lib/opciones';
 import PestanasFinanzas from '@/components/PestanasFinanzas';
+import { LogoCons, NombreCons } from '@/components/ConsDatos';
 
 type Cita = { fecha: string; hora_inicio: string; estatus: string; motivo: string | null; pacientes: { nombre_completo: string } | null };
 const DIAS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
@@ -70,8 +71,8 @@ export default function Reportes() {
       </div>
 
       <div className="solo-imprimir rep-enc">
-        <img src="/logo.png" alt="" />
-        <div><b>CENTRO PSICOLÓGICO AQUÍ Y AHORA A.C.</b><br />{modo === 'ocupacion' ? 'Reporte de ocupación' : 'Comparativo por día de la semana'} · {desde.split('-').reverse().join('/')} al {hasta.split('-').reverse().join('/')}</div>
+        <LogoCons />
+        <div><b><NombreCons mayus /></b><br />{modo === 'ocupacion' ? 'Reporte de ocupación' : 'Comparativo por día de la semana'} · {desde.split('-').reverse().join('/')} al {hasta.split('-').reverse().join('/')}</div>
       </div>
 
       <div className="tabla-reporte-wrap">

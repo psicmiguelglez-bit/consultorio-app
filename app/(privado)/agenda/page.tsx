@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { crearClienteNavegador } from '@/lib/supabase/client';
 import { miConsultorio, anotarBitacora } from '@/lib/consultorio';
 import { hoyISO, sinAcentos } from '@/lib/opciones';
+import { cons } from '@/lib/marca';
 
 type Cita = {
   id: string; fecha: string; hora_inicio: string; hora_fin: string; estatus: string; motivo: string | null; costo: number | null;
@@ -227,6 +228,7 @@ export default function Agenda() {
           <button onClick={() => { estatusRapido(menu.cita, 'REALIZADA'); setMenu(null); }}>✓ Realizada</button>
           <button onClick={() => { estatusRapido(menu.cita, 'FALTO'); setMenu(null); }}>⚠️ Faltó</button>
           <button className="peligro" onClick={() => { estatusRapido(menu.cita, 'CANCELADA'); setMenu(null); }}>✕ Cancelar cita</button>
+          <button className="peligro" onClick={async () => { const c = menu.cita; setMenu(null); if (!confirm('¿Borrar por completo la cita de ' + (c.pacientes?.nombre_completo || '') + '? No se puede deshacer.\n\nSi solo no vino o la cancelaron, mejor márquela como Faltó o Cancelada.')) return; const e = await borrarCita(c); if (e) alert(e); cargar(); }}>🗑 Borrar cita</button>
           <hr />
           <button onClick={() => { whatsPaciente('recordatorio', menu.cita, menu.cita.fecha, menu.cita.hora_inicio); setMenu(null); }}>📱 Recordatorio por WhatsApp</button>
         </div>
@@ -376,6 +378,14 @@ function DetalleCita({ cita, onCerrar, onListo }: { cita: Cita; onCerrar: () => 
     onListo();
   }
   const tel = (cita.pacientes?.telefono || '').replace(/\D/g, '');
+  const [borrando, setBorrando] = useState(false);
+  async function borrar() {
+    setError(''); setOcupado(true);
+    const r = await borrarCita(cita);
+    setOcupado(false);
+    if (r) { setError(r); return; }
+    onListo();
+  }
 
   return (
     <Modal titulo={cita.pacientes?.nombre_completo || 'Cita'} onCerrar={onCerrar}>
@@ -402,10 +412,30 @@ function DetalleCita({ cita, onCerrar, onListo }: { cita: Cita; onCerrar: () => 
         <button className="boton chico" disabled={ocupado || (fecha === cita.fecha && hora === cita.hora_inicio.slice(0, 5))}
           onClick={() => cambiar({ fecha, hora_inicio: hora, hora_fin: masMin(hora, dur), estatus: 'PROGRAMADA' }, 'MOVER')}>🕐 Mover cita</button>
         {tel && <a className="boton sec chico" target="_blank" rel="noreferrer" href={`https://wa.me/${tel.length === 10 ? '52' + tel : tel}`}>WhatsApp</a>}
+        <button className="boton sec chico" style={{ color: '#b42318', marginLeft: 'auto' }} disabled={ocupado} onClick={() => setBorrando(true)}>🗑 Borrar cita</button>
         <span className="error" style={{ margin: 0 }}>{error}</span>
       </div>
+      {borrando && (
+        <div className="borrar-confirma">
+          <b>¿Borrar esta cita por completo?</b> Desaparece de la agenda y no se puede deshacer.
+          Si solo no vino o la cancelaron, mejor márquela como <b>Faltó</b> o <b>Cancelada</b>, así queda en su historial.
+          {' '}Los pagos que tenga se conservan.
+          <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
+            <button className="boton peligro chico" style={{ width: 'auto', margin: 0, padding: '8px 16px' }} disabled={ocupado} onClick={borrar}>Sí, borrar</button>
+            <button className="boton sec chico" onClick={() => setBorrando(false)}>No</button>
+          </div>
+        </div>
+      )}
     </Modal>
   );
+}
+
+/** Borra una cita (los pagos ligados se conservan sin cita). Devuelve el mensaje de error o '' */
+async function borrarCita(c: Cita): Promise<string> {
+  const { error } = await crearClienteNavegador().from('citas').delete().eq('id', c.id);
+  if (error) return 'No se pudo borrar: ' + error.message;
+  await anotarBitacora('BORRAR', 'citas', c.id, `${c.pacientes?.nombre_completo || ''}: ${c.fecha} ${c.hora_inicio.slice(0, 5)} (${c.estatus})`);
+  return '';
 }
 
 /* ── Mover / copiar: utilidades ── */
@@ -425,8 +455,8 @@ function whatsPaciente(modo: Modo | 'recordatorio', c: Cita, f: string, h: strin
   let primer = nombre.trim().split(/\s+/)[0] || '';
   primer = primer ? primer.charAt(0).toUpperCase() + primer.slice(1).toLowerCase() : '';
   const msj = modo === 'recordatorio'
-    ? `Hola${primer ? ' ' + primer : ''}, le recordamos su cita en el Centro Psicológico Aquí y Ahora A.C. ${cuandoTxt(f)}${aLas(h)}. Por favor confirme su asistencia.`
-    : `Hola${primer ? ' ' + primer : ''}, le confirmamos ${modo === 'mover' ? 'el cambio de su cita' : 'su próxima cita'} en el Centro Psicológico Aquí y Ahora A.C. para ${cuandoTxt(f)}${aLas(h)}. Por favor confirme su asistencia.`;
+    ? `Hola${primer ? ' ' + primer : ''}, le recordamos su cita en ${cons().nombre} ${cuandoTxt(f)}${aLas(h)}. Por favor confirme su asistencia.`
+    : `Hola${primer ? ' ' + primer : ''}, le confirmamos ${modo === 'mover' ? 'el cambio de su cita' : 'su próxima cita'} en ${cons().nombre} para ${cuandoTxt(f)}${aLas(h)}. Por favor confirme su asistencia.`;
   window.open('https://wa.me/' + telWA(c.pacientes?.telefono) + '?text=' + encodeURIComponent(msj), '_blank');
 }
 function whatsRecepcion(modo: Modo, c: Cita, f: string, h: string) {

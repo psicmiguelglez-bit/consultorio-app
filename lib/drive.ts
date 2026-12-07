@@ -63,7 +63,7 @@ export function mensajeDrive(e: unknown) {
   return x.message || String(e);
 }
 
-/** Crea o actualiza la hoja «Pacientes · Aquí y Ahora» (datos de ingreso) en el Drive del psicólogo y la abre */
+/** Crea o actualiza la hoja «Pacientes del consultorio» (datos de ingreso) en el Drive del psicólogo y la abre */
 export async function hojaPacientes() {
   if (presentacionActiva()) throw new ErrorDrive('Modo presentación activo: Drive está desactivado para no mostrar datos reales.');
   const w = window.open('about:blank', '_blank');

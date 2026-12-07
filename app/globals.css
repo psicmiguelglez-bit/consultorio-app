@@ -981,3 +981,28 @@ html.oscuro .esc-col { background: transparent; } html.oscuro .esc-tarjeta.alto 
 .legal { max-width: 780px; margin: 0 auto; padding: 36px 22px 60px; font-size: 15px; line-height: 1.6; color: #111827; background: #fff; }
 .legal h1 { font-family: var(--font-serif, Georgia, serif); margin: 0 0 4px; } .legal h2 { font-size: 17px; margin: 22px 0 6px; } .legal-m { color: #6b7280; font-size: 13px; }
 .legal a { color: #2e5c8a; }
+
+/* ── Bienvenida (primera entrada) y datos del consultorio ── */
+.caja.ancha { max-width: 640px; max-height: calc(100vh - 40px); overflow-y: auto; }
+.bienvenida h2 { font-family: var(--font-serif); font-size: 22px; margin: 6px 0 8px; }
+.bienvenida h3 { font-size: 15px; margin: 18px 0 6px; }
+.bv-pasos { display: flex; gap: 8px; margin: -8px 0 14px; }
+.bv-pasos span { font-size: 12px; padding: 3px 10px; border-radius: 99px; background: #eef2f6; color: var(--acero); }
+.bv-pasos span.on { background: var(--pizarra); color: #fff; }
+.bv-lista { margin: 0; padding-left: 20px; }
+.bv-lista li { margin: 6px 0; line-height: 1.5; }
+.bv-acepto { display: flex; gap: 10px; align-items: flex-start; font-weight: 600; margin-top: 16px; padding: 12px; background: #f4f7fa; border-radius: 10px; cursor: pointer; }
+.bv-acepto input, .datos-cons input[type=file] { width: auto; }
+.bv-acepto input { margin-top: 3px; transform: scale(1.2); }
+.bv-botones { display: flex; gap: 10px; justify-content: flex-end; align-items: center; margin-top: 14px; }
+.bv-botones .boton:not(.sec) { width: auto; padding: 12px 28px; }
+.datos-cons .rejilla { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; }
+@media (max-width: 600px) { .datos-cons .rejilla { grid-template-columns: 1fr; } }
+.datos-cons .boton { width: auto; margin-top: 0; padding: 10px 22px; }
+.logo-fila { display: flex; gap: 14px; align-items: center; }
+.logo-caja { width: 84px; height: 84px; border: 1px dashed var(--borde); border-radius: 10px; display: flex; align-items: center; justify-content: center; background: #fff; flex: none; }
+.logo-caja img { max-width: 76px; max-height: 76px; object-fit: contain; }
+.logo-caja span { font-size: 11px; color: var(--acero); }
+.boton.peligro { background: #b42318; }
+.boton.peligro:hover { background: #8f1c13; }
+.borrar-confirma { margin-top: 14px; padding: 12px; border: 1px solid #f1b5ae; background: #fff5f4; border-radius: 10px; font-size: 13.5px; }

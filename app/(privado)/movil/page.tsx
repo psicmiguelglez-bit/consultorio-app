@@ -129,6 +129,16 @@ function ListaDia({ titulo, fecha, wa, est, resumen, aviso, volver, avisar }: {
   }, [fecha, resumen, avisar]);
   useEffect(() => { cargar(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [fecha]);
 
+  async function borrar(c: Cita) {
+    if (!confirm('¿Borrar por completo la cita de ' + (c.pacientes?.nombre_completo || '') + '? No se puede deshacer.\n\nSi solo no vino o la cancelaron, mejor márquela como Faltó o Canceló.')) return;
+    setOcupado(c.id);
+    const { error } = await crearClienteNavegador().from('citas').delete().eq('id', c.id);
+    setOcupado('');
+    if (error) { avisar('No se pudo borrar: ' + error.message, false); return; }
+    await anotarBitacora('BORRAR', 'citas', c.id, (c.pacientes?.nombre_completo || '') + ': ' + c.fecha + ' ' + c.hora_inicio.slice(0, 5));
+    avisar('Cita borrada');
+    cargar();
+  }
   async function marcar(c: Cita, e: string) {
     setOcupado(c.id);
     const { error } = await crearClienteNavegador().from('citas').update({ estatus: e }).eq('id', c.id);
@@ -179,6 +189,7 @@ function ListaDia({ titulo, fecha, wa, est, resumen, aviso, volver, avisar }: {
                   <button className="table-btn" disabled={ocupado === c.id} style={{ background: '#dcfce7', color: '#15803d' }} onClick={() => marcar(c, 'REALIZADA')}>✓ Asistió</button>
                   <button className="table-btn" disabled={ocupado === c.id} style={{ background: '#fef3c7', color: '#b45309' }} onClick={() => marcar(c, 'FALTO')}>— No asistió</button>
                   <button className="table-btn" disabled={ocupado === c.id} style={{ background: '#fee2e2', color: '#b91c1c' }} onClick={() => marcar(c, 'CANCELADA')}>✗ Canceló</button>
+                  <button className="table-btn" disabled={ocupado === c.id} style={{ background: '#fff', color: '#b91c1c', border: '1px solid #f1b5ae' }} onClick={() => borrar(c)}>🗑 Borrar</button>
                 </>}
               </div>
             )}
