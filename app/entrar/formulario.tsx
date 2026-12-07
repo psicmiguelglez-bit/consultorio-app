@@ -29,6 +29,7 @@ export default function FormularioEntrada() {
       );
       return;
     }
+    // Si traía una invitación pendiente, el layout la aceptará al entrar
     router.replace('/inicio');
     router.refresh();
   }

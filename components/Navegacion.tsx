@@ -16,7 +16,11 @@ const SECCIONES = [
     { href: '/altas', t: 'Alta de paciente', i: '🏁' },
     { href: '/pacientes', t: 'Pacientes', i: '🔍' },
   ] },
-  { t: 'Administración', links: [{ href: '/finanzas', t: 'Finanzas y reportes', i: '💰' }] },
+  { t: 'Administración', links: [
+    { href: '/finanzas', t: 'Finanzas y reportes', i: '💰' },
+    { href: '/equipo', t: 'Equipo y permisos', i: '👥' },
+    { href: '/respaldo', t: 'Respaldo e importación', i: '💾' },
+  ] },
   { t: 'Neuropsicología', links: [
     { href: '/pruebas', t: 'Pruebas del paciente', i: '✏️' },
     { href: '/biblioteca', t: 'Biblioteca', i: '🏛️' },
@@ -30,7 +34,15 @@ const SECCIONES = [
   ] },
 ];
 
-export default function Navegacion({ nombre }: { nombre: string }) {
+// Qué ve cada rol en el menú (los datos además están protegidos en la base de datos)
+const OCULTO: Record<string, string[]> = {
+  recepcion: ['/altas', '/finanzas', '/equipo', '/respaldo', '/pruebas', '/biblioteca', '/ruta', '/documentos'],
+  psicologo: ['/equipo', '/respaldo'],
+  admin: [],
+};
+const oculto = (rol: string, href: string) => (OCULTO[rol] || OCULTO.recepcion).some((h) => href === h || href.startsWith(h + '?') || href.startsWith(h + '/'));
+
+export default function Navegacion({ nombre, rol = 'admin' }: { nombre: string; rol?: string }) {
   const ruta = usePathname();
   const [oscuro, setOscuro] = useState(false);
   useEffect(() => {
@@ -57,7 +69,7 @@ export default function Navegacion({ nombre }: { nombre: string }) {
   const ini = nombre.replace(/^(Mtro|Mtra|Lic|Dr|Dra)\.?\s+/i, '').split(' ').filter(Boolean).slice(0, 2).map((x) => x[0]).join('').toUpperCase();
   return (
     <aside className="sidebar">
-      {SECCIONES.map((s) => (
+      {SECCIONES.map((s) => ({ ...s, links: s.links.filter((l) => !oculto(rol, l.href)) })).filter((s) => s.links.length).map((s) => (
         <div key={s.t}>
           <div className="nav-sec">{s.t}</div>
           {s.links.map((l) => (
@@ -71,7 +83,7 @@ export default function Navegacion({ nombre }: { nombre: string }) {
         <span className="icono">{oscuro ? '☀️' : '🌙'}</span>{oscuro ? 'Modo claro' : 'Modo oscuro'}
       </button>
       <Link href="/configuracion" className="sidebar-usuario" title="Mi cuenta · Google Drive" style={{ textDecoration: 'none', color: 'inherit' }}>
-        <div className="avatar">{ini || '·'}</div><div>{nombre}<div style={{ fontSize: 11, opacity: .7 }}>Mi cuenta · Drive</div></div>
+        <div className="avatar">{ini || '·'}</div><div>{nombre}<div style={{ fontSize: 11, opacity: .7 }}>{{ admin: 'Administrador', psicologo: 'Psicólogo', recepcion: 'Recepción' }[rol] || ''} · Mi cuenta</div></div>
       </Link>
     </aside>
   );

@@ -90,3 +90,27 @@ export async function miDrive() {
   }
   return { sb, user, conectado: true as const, token, raiz: raiz.id, correo: data.correo as string | null };
 }
+
+/** Sube un archivo a Drive (opcionalmente convertido a un tipo de Google, p. ej. hoja de cálculo) */
+export async function driveSubir(token: string, opts: { nombre: string; tipo: string; contenido: Buffer; padre?: string | null; convertirA?: string }): Promise<Archivo> {
+  const limite = 'limite' + Date.now();
+  const meta = JSON.stringify({ name: opts.nombre, ...(opts.convertirA ? { mimeType: opts.convertirA } : {}), ...(opts.padre ? { parents: [opts.padre] } : {}) });
+  const cuerpo = Buffer.concat([
+    Buffer.from(`--${limite}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${meta}\r\n--${limite}\r\nContent-Type: ${opts.tipo}\r\n\r\n`),
+    opts.contenido, Buffer.from(`\r\n--${limite}--`),
+  ]);
+  const r = await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,webViewLink', {
+    method: 'POST', headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'multipart/related; boundary=' + limite }, body: new Uint8Array(cuerpo),
+  });
+  const j = await r.json();
+  if (!r.ok) throw new Error('Drive no aceptó «' + opts.nombre + '»: ' + (j.error?.message || r.status));
+  return j;
+}
+/** Busca una carpeta por nombre dentro de otra (solo las que creó la plataforma) o la crea */
+export async function driveSubcarpeta(token: string, nombre: string, padre: string): Promise<Archivo> {
+  const q = `name = '${nombre.replace(/'/g, "\\'")}' and '${padre}' in parents and mimeType = 'application/vnd.google-apps.folder' and trashed = false`;
+  const r = await fetch('https://www.googleapis.com/drive/v3/files?fields=files(id,webViewLink)&q=' + encodeURIComponent(q), { headers: { Authorization: 'Bearer ' + token } });
+  const j = await r.json();
+  if (r.ok && j.files?.[0]) return j.files[0];
+  return driveCarpeta(token, nombre, padre);
+}

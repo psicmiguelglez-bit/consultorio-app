@@ -1,7 +1,9 @@
 import { configurado } from '@/lib/supabase/config';
 import FormularioEntrada from './formulario';
+import Registro from './registro';
 
-export default function Entrar() {
+export default async function Entrar({ searchParams }: { searchParams: Promise<{ invitacion?: string }> }) {
+  const { invitacion } = await searchParams;
   return (
     <main className="entrada">
       <div className="caja">
@@ -13,7 +15,7 @@ export default function Entrar() {
           </div>
         </div>
         {configurado ? (
-          <FormularioEntrada />
+          invitacion ? <Registro codigo={invitacion} /> : <FormularioEntrada />
         ) : (
           <p className="aviso">
             Falta configurar la conexión con la base de datos (variables de Supabase en Netlify).
