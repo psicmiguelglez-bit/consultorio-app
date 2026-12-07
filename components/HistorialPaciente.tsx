@@ -6,6 +6,8 @@ import { hoyISO, fechaCorta } from '@/lib/opciones';
 import { hora12, pesos, etiquetaEstatus } from '@/lib/fechas';
 import { MOTIVOS_ALTA, ESTADOS_ALTA, TIPOS_SEGUIMIENTO, masMeses, type Alta } from '@/lib/altas';
 import { imprimirResumenAlta } from './ResumenAltaImprimir';
+import { pdfAlta, nombreAlta, aDriveSiConectado } from '@/lib/expedientePDF';
+import { subirArchivo, mensajeDrive } from '@/lib/drive';
 
 type Cita = { id: string; fecha: string; hora_inicio: string; estatus: string; costo: number | null };
 
@@ -67,6 +69,13 @@ export default function HistorialPaciente({ id, nombre, codigo, ingreso, estatus
               <b>🏁 Alta {fechaCorta(a.fecha_alta)}</b> · {a.motivo === 'Otro' ? a.motivo_otro : a.motivo}{a.estado_al_alta ? ' · ' + a.estado_al_alta : ''}
               {a.reingreso ? <span className="mutado"> · reingresó {fechaCorta(a.reingreso)}</span> : null}
               <button type="button" className="chip" style={{ marginLeft: 8 }} onClick={() => imprimirResumenAlta(a, nombre, codigo, ingreso, '')}>🖨 Resumen</button>
+              <button type="button" className="chip" style={{ marginLeft: 4 }} title="Guardar el resumen en PDF en su Google Drive" onClick={async () => {
+                try {
+                  const m = await miConsultorio().catch(() => null);
+                  await subirArchivo(id, await pdfAlta(a, { id, codigo, nombre_completo: nombre, fecha_ingreso: ingreso }, m?.nombre || ''), nombreAlta(a), 'Alta');
+                  alert('Resumen de alta guardado en su Drive.');
+                } catch (e) { alert(mensajeDrive(e)); }
+              }}>📁 A Drive</button>
             </div>
           ))}
         </div>
@@ -113,7 +122,13 @@ function ModalAlta({ id, nombre, codigo, ingreso, sesiones, futuras, onCerrar, o
     if (error) { setError(error.message.includes('dar_alta') ? 'Falta ejecutar en Supabase el archivo 6_altas.sql.' : error.message); setConfirmar(false); return; }
     const m = await miConsultorio().catch(() => null);
     const { data: a } = await sb.from('altas').select('*').eq('id', data as string).maybeSingle();
-    if (a && window.confirm('Alta registrada. ¿Imprimir el resumen de alta?')) imprimirResumenAlta(a as Alta, nombre, codigo, ingreso, m?.nombre || '');
+    let drive = '';
+    if (a) {
+      setGuardando(true);
+      drive = await aDriveSiConectado(id, () => pdfAlta(a as Alta, { id, codigo, nombre_completo: nombre, fecha_ingreso: ingreso }, m?.nombre || ''), nombreAlta(a as Alta), 'Alta');
+      setGuardando(false);
+    }
+    if (a && window.confirm('Alta registrada.' + (drive ? ' ' + drive + '.' : '') + ' ¿Imprimir el resumen de alta?')) imprimirResumenAlta(a as Alta, nombre, codigo, ingreso, m?.nombre || '');
     onListo();
   }
 

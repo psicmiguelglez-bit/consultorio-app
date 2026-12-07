@@ -10,6 +10,7 @@ import PestanasPacientes from './PestanasPacientes';
 import ProximaCita from './ProximaCita';
 import NotaDetalle from './NotaDetalle';
 import DocumentosDrive from './DocumentosDrive';
+import { pdfNota, nombreNota, aDriveSiConectado } from '@/lib/expedientePDF';
 
 type Pac = {
   id: string; codigo: string; nombre_completo: string; fecha_nacimiento: string | null; fecha_ingreso: string | null; tipo_paciente: string | null;
@@ -96,7 +97,7 @@ export default function CitasPaciente({ id }: { id: string }) {
 
       {verUpd && <ActualizarDatos p={p} onCerrar={() => setVerUpd(false)} onListo={() => { setVerUpd(false); avisar('Datos actualizados'); cargar(); }} />}
       {verProx && <ProximaCita paciente={{ id: p.id, nombre: p.nombre_completo, codigo: p.codigo }} onCerrar={() => setVerProx(false)} onListo={(m) => { setVerProx(false); avisar(m); cargar(); }} />}
-      {verNota && <NotaDetalle nota={verNota} onCerrar={() => setVerNota(null)} />}
+      {verNota && <NotaDetalle nota={verNota} paciente={p} onCerrar={() => setVerNota(null)} />}
 
       <div className="patient-info-grid">
         <div>
@@ -135,7 +136,7 @@ export default function CitasPaciente({ id }: { id: string }) {
             <button className={'tab-btn' + (tab === 'check' ? ' active' : '')} onClick={() => setTab('check')}>✓ Checklist</button>
           </div>
 
-          {tab === 'nota' && <NotaSOAP p={p} onListo={() => { avisar('Nota SOAP guardada'); cargar(); }} />}
+          {tab === 'nota' && <NotaSOAP p={p} onListo={(r) => { avisar('Nota SOAP guardada' + (r ? ' · ' + r : '')); cargar(); }} />}
 
           {tab === 'citas' && (
             <div className="card">
@@ -242,7 +243,7 @@ function ActualizarDatos({ p, onCerrar, onListo }: { p: Pac; onCerrar: () => voi
   );
 }
 
-function NotaSOAP({ p, onListo }: { p: Pac; onListo: () => void }) {
+function NotaSOAP({ p, onListo }: { p: Pac; onListo: (r?: string) => void }) {
   const vacio = { fecha: hoyISO(), plantilla: '', s: '', o: '', a: '', pl: '', pruebas: '' };
   const [f, setF] = useState(vacio);
   const [msg, setMsg] = useState('');
@@ -258,14 +259,17 @@ function NotaSOAP({ p, onListo }: { p: Pac; onListo: () => void }) {
       const m = await miConsultorio();
       const sb = crearClienteNavegador();
       const { count } = await sb.from('notas_sesion').select('id', { count: 'exact', head: true }).eq('paciente_id', p.id);
-      const { error } = await sb.from('notas_sesion').insert({
+      const { data: nota, error } = await sb.from('notas_sesion').insert({
         consultorio_id: m.consultorio_id, paciente_id: p.id, fecha: f.fecha || hoyISO(), numero: (count || 0) + 1, tipo: 'SOAP',
         subjetivo: f.s || null, objetivo: f.o || null, analisis: f.a || null, plan: f.pl || null, pruebas: f.pruebas || null,
         plantilla: PLANTILLAS_SOAP.find((x) => x.id === f.plantilla)?.nombre || null,
-      });
+      }).select('*').single();
       if (error) throw error;
       await anotarBitacora('NOTA', 'notas_sesion', p.codigo, 'Nota SOAP ' + f.fecha);
-      setF(vacio); setMsg(''); onListo();
+      setF(vacio);
+      setMsg('Guardando PDF en Drive…');
+      const r = await aDriveSiConectado(p.id, () => pdfNota(nota as Nota, p, m.nombre), nombreNota(nota as Nota), 'Nota de sesión');
+      setMsg(r); onListo(r);
     } catch (e) { const t = (e as Error).message; setMsg(faltaTabla(t) ? AVISO_SQL : 'No se pudo guardar: ' + t); }
   }
   return (

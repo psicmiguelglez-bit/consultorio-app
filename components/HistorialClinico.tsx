@@ -12,6 +12,7 @@ import {
 import PestanasPacientes from './PestanasPacientes';
 import NotaDetalle from './NotaDetalle';
 import { abrirCarpeta, mensajeDrive } from '@/lib/drive';
+import { pdfNota, nombreNota, aDriveSiConectado } from '@/lib/expedientePDF';
 
 type Pac = {
   id: string; codigo: string; nombre_completo: string; fecha_nacimiento: string | null; fecha_ingreso: string | null; tipo_paciente: string | null;
@@ -146,7 +147,7 @@ export default function HistorialClinico({ id }: { id: string }) {
       <PestanasPacientes activa="historial" id={id} />
       {aviso && <p className="aviso no-imprimir">{aviso}</p>}
       {toast && <div className="ok-msg no-imprimir">✅ {toast}</div>}
-      {verNota && <NotaDetalle nota={verNota} onCerrar={() => setVerNota(null)} />}
+      {verNota && <NotaDetalle nota={verNota} paciente={p} onCerrar={() => setVerNota(null)} />}
 
       {/* Encabezado solo para imprimir */}
       <div className="solo-imprimir rep-enc">
@@ -436,18 +437,21 @@ function NuevaNota({ p, numero, onListo }: { p: Pac; numero: number; onListo: (m
     setOcupado(true);
     try {
       const m = await miConsultorio();
-      const { error } = await crearClienteNavegador().from('notas_sesion').insert({
+      const { data: nota, error } = await crearClienteNavegador().from('notas_sesion').insert({
         consultorio_id: m.consultorio_id, paciente_id: p.id, fecha: f.fecha || hoyISO(), numero: f.numero ? Number(f.numero) : null, tipo: 'EVOLUCION',
         temas: f.temas || null, intervencion: f.intervencion || null, cambios: f.cambios || null, tareas: f.tareas || null, observaciones: f.observaciones || null,
-      });
+      }).select('*').single();
       if (error) throw error;
       await anotarBitacora('NOTA', 'notas_sesion', p.codigo, 'Sesión ' + f.numero + ' · ' + f.fecha);
+      setMsg('Guardando PDF en Drive…');
+      const r = await aDriveSiConectado(p.id, () => pdfNota(nota as Nota, p, m.nombre), nombreNota(nota as Nota), 'Nota de sesión');
+      const extra = r ? ' · ' + r : '';
       if (conCita) {
         try {
           await agendarCita({ paciente_id: p.id, codigo: p.codigo, fecha: sig.fecha, hora: sig.hora, duracion: sig.duracion, modalidad: sig.modalidad, motivo: 'Sesión de seguimiento' });
-          onListo('Nota guardada y cita agendada correctamente');
-        } catch (e) { setMsg('Nota guardada, pero no se pudo agendar la cita: ' + (e as Error).message); setOcupado(false); return; }
-      } else onListo('Nota guardada correctamente');
+          onListo('Nota guardada y cita agendada correctamente' + extra);
+        } catch (e) { setMsg('Nota guardada, pero no se pudo agendar la cita: ' + (e as Error).message + extra); setOcupado(false); return; }
+      } else onListo('Nota guardada correctamente' + extra);
     } catch (e) {
       const t = (e as Error).message; setMsg(faltaTabla(t) ? AVISO_SQL : 'No se pudo guardar: ' + t);
     }
