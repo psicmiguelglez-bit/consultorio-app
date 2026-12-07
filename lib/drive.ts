@@ -1,5 +1,6 @@
 'use client';
 import { crearClienteNavegador } from '@/lib/supabase/client';
+import { presentacionActiva } from '@/lib/presentacion';
 
 export type EstadoDrive = { configurado: boolean; conectado: boolean; correo?: string | null; desde?: string | null; faltaSQL?: boolean };
 export async function estadoDrive(): Promise<EstadoDrive> {
@@ -12,6 +13,7 @@ class ErrorDrive extends Error { constructor(m: string, public codigo?: string) 
 export { ErrorDrive };
 
 async function carpeta(paciente_id: string, subir = false) {
+  if (presentacionActiva()) throw new ErrorDrive('Modo presentación activo: Drive está desactivado para no mostrar archivos reales.');
   const r = await fetch('/api/drive/carpeta', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ paciente_id, subir }) });
   const j = await r.json().catch(() => ({ error: 'Respuesta inválida del servidor' }));
   if (!r.ok) throw new ErrorDrive(j.error || 'No se pudo abrir Drive', j.codigo);

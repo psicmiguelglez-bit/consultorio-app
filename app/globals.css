@@ -875,3 +875,11 @@ html.oscuro .rep { background: var(--surface); }
 .agm-barra { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 6500; background: #1f2a3a; color: #fff; padding: 10px 14px; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,.25); display: flex; gap: 10px; align-items: center; font-size: 13.5px; max-width: 94vw; flex-wrap: wrap; }
 .agm-barra button { background: #fff; color: #1f2a3a; border: 0; border-radius: 8px; padding: 5px 10px; font: inherit; font-size: 12.5px; cursor: pointer; }
 .agm-aviso { position: fixed; right: 18px; top: 74px; z-index: 6500; max-width: 420px; box-shadow: 0 8px 24px rgba(0,0,0,.12); }
+
+/* Modo presentación */
+.franja-presentacion { position: fixed; left: 0; right: 0; bottom: 0; z-index: 6000; background: #b45309; color: #fff; text-align: center; font-size: 12.5px; padding: 6px 10px; }
+html.presentacion .contenido { padding-bottom: 44px; }
+html.presentacion .vista-fin .rep-kpi .v, html.presentacion .vista-fin .rep td.num, html.presentacion .vista-fin .rep-graf,
+html.presentacion .fin .kpi b, html.presentacion .fin td.num, html.presentacion .hc-admin4 .hc-aval { filter: blur(7px); user-select: none; }
+@media print { .franja-presentacion { display: none; } }
+@media (max-width: 760px) { .app-header .boton.chico { padding: 6px 9px; font-size: 12px; } }

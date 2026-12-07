@@ -2,6 +2,7 @@ import { redirect } from 'next/navigation';
 import { crearClienteServidor } from '@/lib/supabase/server';
 import { configurado } from '@/lib/supabase/config';
 import Navegacion from '@/components/Navegacion';
+import BotonPresentacion from '@/components/BotonPresentacion';
 
 export default async function LayoutPrivado({ children }: { children: React.ReactNode }) {
   if (!configurado) redirect('/entrar');
@@ -19,7 +20,10 @@ export default async function LayoutPrivado({ children }: { children: React.Reac
           <img src="/logo.png" alt="" />
           <div><b>{consultorio || 'Centro Psicológico Aquí y Ahora A.C.'}</b><small>Sistema de Gestión</small></div>
         </div>
-        <form action="/salir" method="post"><button className="boton sec chico" type="submit">Cerrar sesión</button></form>
+        <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+          <BotonPresentacion />
+          <form action="/salir" method="post"><button className="boton sec chico" type="submit">Cerrar sesión</button></form>
+        </div>
       </header>
       <div className="layout">
         <Navegacion nombre={nombre + (miembro?.rol ? '' : '')} />
