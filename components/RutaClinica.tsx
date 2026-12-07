@@ -15,7 +15,7 @@ function cargarRuta(): Promise<void> {
     }
     const css2 = 'ruta-mod-css';
     if (!document.getElementById(css2)) {
-      const l = document.createElement('link'); l.id = css2; l.rel = 'stylesheet'; l.href = '/ruta/modulos.css?v=1'; document.head.appendChild(l);
+      const l = document.createElement('link'); l.id = css2; l.rel = 'stylesheet'; l.href = '/ruta/modulos.css?v=2'; document.head.appendChild(l);
     }
     // Primero la Ruta y después los módulos (TDAH, TEA, DI, Lenguaje, Guía y Diagnóstico), como en el original
     const cargar = (src: string) => new Promise<void>((bien, malo) => {
@@ -23,7 +23,7 @@ function cargarRuta(): Promise<void> {
       s.onload = () => bien(); s.onerror = () => malo(new Error('No se pudo cargar la Ruta'));
       document.body.appendChild(s);
     });
-    cargar('/ruta/ruta.js?v=1').then(() => cargar('/ruta/modulos.js?v=2')).then(ok, (e) => { w.__rutaCargada = undefined; mal(e); });
+    cargar('/ruta/ruta.js?v=1').then(() => cargar('/ruta/modulos.js?v=2')).then(() => cargar('/ruta/joya.js?v=2')).then(ok, (e) => { w.__rutaCargada = undefined; mal(e); });
   });
   return w.__rutaCargada;
 }
