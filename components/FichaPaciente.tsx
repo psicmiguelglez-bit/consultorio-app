@@ -97,6 +97,8 @@ export default function FichaPaciente({ id }: { id?: string }) {
         const { data, error } = await sb.from('pacientes').insert({ ...fila, consultorio_id: m.consultorio_id, codigo: '' }).select('id, codigo').single();
         if (error) throw error;
         await anotarBitacora('INGRESO', 'pacientes', data.codigo, nombre);
+        // Si su Drive está conectado, se crea de una vez la carpeta del paciente (sin esperar)
+        fetch('/api/drive/carpeta', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ paciente_id: data.id }) }).catch(() => {});
         router.replace('/pacientes/' + data.id + '/datos?nuevo=1');
       } else {
         const { error } = await sb.from('pacientes').update(fila).eq('id', id!);

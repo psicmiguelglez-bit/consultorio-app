@@ -6,6 +6,7 @@ import { crearClienteNavegador } from '@/lib/supabase/client';
 import { fechaCorta, sinAcentos, hoyISO } from '@/lib/opciones';
 import { es116 } from '@/lib/expediente';
 import PestanasPacientes from '@/components/PestanasPacientes';
+import { abrirCarpeta, mensajeDrive } from '@/lib/drive';
 
 type Fila = {
   id: string; codigo: string; nombre_completo: string; tipo_paciente: string | null; fuente: string | null;
@@ -164,6 +165,7 @@ tr{page-break-inside:avoid}thead{display:table-header-group}</style></head><body
                     <td>{contacto(f) ? <span className="status-badge REALIZADA">✓</span> : <span className="status-badge CANCELADA">✗</span>}</td>
                     <td style={{ whiteSpace: 'nowrap' }} onClick={(e) => e.stopPropagation()}>
                       <Link className="table-btn" href={'/pacientes/' + f.id}>Ver</Link>{' '}
+                      <button className="table-btn" title="Carpeta en mi Google Drive" onClick={() => abrirCarpeta(f.id).catch((e) => alert(mensajeDrive(e)))}>📁</button>{' '}
                       <Link className="table-btn" href={'/pacientes/' + f.id + '/historial'} title="Historial clínico">🏥</Link>{' '}
                       <Link className="table-btn" href={'/pacientes/' + f.id + '/datos'} title="Ficha completa (datos de ingreso)">✏️</Link>
                     </td>

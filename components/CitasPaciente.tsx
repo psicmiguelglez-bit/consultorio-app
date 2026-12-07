@@ -9,6 +9,7 @@ import { PLANTILLAS_SOAP, checklistBase, telWhatsApp, faltaTabla, AVISO_SQL, typ
 import PestanasPacientes from './PestanasPacientes';
 import ProximaCita from './ProximaCita';
 import NotaDetalle from './NotaDetalle';
+import DocumentosDrive from './DocumentosDrive';
 
 type Pac = {
   id: string; codigo: string; nombre_completo: string; fecha_nacimiento: string | null; fecha_ingreso: string | null; tipo_paciente: string | null;
@@ -122,6 +123,7 @@ export default function CitasPaciente({ id }: { id: string }) {
             <Fila l="Sesiones" v={realizadas + ' sesiones'} />
             <div className="info-row"><span className="label">Estatus</span><span className="value"><span className={'status-badge ' + p.estatus}>{p.estatus}</span></span></div>
           </div>
+<DocumentosDrive pacienteId={id} />
           <Link href={'/pacientes/' + id + '/historial'} className="boton sec chico" style={{ display: 'block', textAlign: 'center' }}>🏥 Abrir historial clínico</Link>
         </div>
 

@@ -57,7 +57,9 @@ export default function Navegacion({ nombre }: { nombre: string }) {
       <button type="button" className="nav-btn nav-tema" onClick={cambiarTema}>
         <span className="icono">{oscuro ? '☀️' : '🌙'}</span>{oscuro ? 'Modo claro' : 'Modo oscuro'}
       </button>
-      <div className="sidebar-usuario"><div className="avatar">{ini || '·'}</div><div>{nombre}</div></div>
+      <Link href="/configuracion" className="sidebar-usuario" title="Mi cuenta · Google Drive" style={{ textDecoration: 'none', color: 'inherit' }}>
+        <div className="avatar">{ini || '·'}</div><div>{nombre}<div style={{ fontSize: 11, opacity: .7 }}>Mi cuenta · Drive</div></div>
+      </Link>
     </aside>
   );
 }
