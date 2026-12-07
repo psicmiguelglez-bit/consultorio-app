@@ -319,3 +319,17 @@ function jyFamilia() {
     cuerpo + '</body></html>');
   w.document.close(); setTimeout(function () { try { w.print(); } catch (e) {} }, 400);
 }
+
+/* Sin casos abiertos: decirlo claro y ofrecer abrir uno */
+(function () {
+  var orig = dxSelector;
+  dxSelector = function () {
+    orig.apply(this, arguments);
+    var s = document.getElementById('dx-caso'), b = document.getElementById('dx-body');
+    if (!s || DX.casos === null || DX.casos.length || DX.caso) return;
+    s.innerHTML = '<option value="">No hay casos abiertos en la Ruta</option>';
+    if (b && !DX.casoId) b.innerHTML = '<div class="ru-al info"><b>Todavía no hay pacientes con caso abierto en la Ruta clínica.</b><br>' +
+      'El diagnóstico se arma con lo que se captura en la Ruta (entrevista, escalas, WISC, NEUROPSI, Gabinete). Abra primero el caso del paciente:' +
+      '<div style="margin-top:10px"><button class="ru-btn sm pri" onclick="goToView(\'ruta\');setTimeout(function(){ruNuevoCaso()},300)">🧭 Abrir un caso nuevo en la Ruta</button></div></div>';
+  };
+})();
