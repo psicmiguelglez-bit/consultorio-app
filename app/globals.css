@@ -978,3 +978,6 @@ html.oscuro .esc-col { background: transparent; } html.oscuro .esc-tarjeta.alto 
 .imp-resumen { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; }
 .imp-resumen > div { border: 1px solid var(--ink-200, #e2e8f0); border-radius: 10px; padding: 10px; display: flex; flex-direction: column; }
 .imp-resumen b { font-size: 22px; font-family: var(--font-serif); } .imp-resumen span { font-size: 12px; color: var(--ink-500, #64748b); }
+.legal { max-width: 780px; margin: 0 auto; padding: 36px 22px 60px; font-size: 15px; line-height: 1.6; color: #111827; background: #fff; }
+.legal h1 { font-family: var(--font-serif, Georgia, serif); margin: 0 0 4px; } .legal h2 { font-size: 17px; margin: 22px 0 6px; } .legal-m { color: #6b7280; font-size: 13px; }
+.legal a { color: #2e5c8a; }

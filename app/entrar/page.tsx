@@ -21,7 +21,7 @@ export default async function Entrar({ searchParams }: { searchParams: Promise<{
             Falta configurar la conexión con la base de datos (variables de Supabase en Netlify).
           </p>
         )}
-        <p className="pie">Acceso solo para personal autorizado</p>
+        <p className="pie">Acceso solo para personal autorizado · <a href="/privacidad">Aviso de privacidad</a> · <a href="/terminos">Condiciones</a></p>
       </div>
     </main>
   );

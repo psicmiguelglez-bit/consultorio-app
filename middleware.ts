@@ -20,6 +20,8 @@ export async function middleware(request: NextRequest) {
 
   const { data: { user } } = await supabase.auth.getUser();
   const ruta = request.nextUrl.pathname;
+  const legal = ruta === '/privacidad' || ruta === '/terminos';
+  if (legal) return respuesta;   // páginas públicas (Google las pide)
   const publica = ruta === '/entrar';
 
   if (!user && !publica) {
