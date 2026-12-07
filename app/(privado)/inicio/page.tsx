@@ -5,7 +5,7 @@ import type { ChartConfiguration } from 'chart.js';
 import { crearClienteNavegador } from '@/lib/supabase/client';
 import { miConsultorio, anotarBitacora } from '@/lib/consultorio';
 import { hoyISO } from '@/lib/opciones';
-import { sumarDias, lunesDe, hora12, fechaLarga, pesos, COLOR_SERVICIO, etiquetaEstatus } from '@/lib/fechas';
+import { sumarDias, lunesDe, hora12, fechaLarga, COLOR_SERVICIO, etiquetaEstatus } from '@/lib/fechas';
 import Grafica from '@/components/Grafica';
 import AgendaRecepcion from '@/components/AgendaRecepcion';
 
@@ -26,7 +26,6 @@ export default function Dashboard() {
   const [citas, setCitas] = useState<Cita[]>([]);
   const [pend, setPend] = useState<Cita[]>([]);
   const [real116, setReal116] = useState(0);
-  const [cobradoSemana, setCobradoSemana] = useState(0);
   const [filtro, setFiltro] = useState('todos');
   const [verAlertas, setVerAlertas] = useState(true);
   const [recepcion, setRecepcion] = useState(false);
@@ -35,17 +34,15 @@ export default function Dashboard() {
   const cargar = useCallback(async () => {
     const sb = crearClienteNavegador();
     miConsultorio().then((m) => setNombre(m.nombre)).catch(() => {});
-    const [p, c, x, pg] = await Promise.all([
+    const [p, c, x] = await Promise.all([
       sb.from('pacientes').select('id, estatus, tipo_paciente, fuente, datos'),
       sb.from('citas').select(SEL).gte('fecha', desde30).lte('fecha', sumarDias(lunes, 6)).order('fecha').order('hora_inicio'),
       sb.from('citas').select(SEL).lt('fecha', hoy).eq('estatus', 'PROGRAMADA').order('fecha', { ascending: false }).limit(50),
-      sb.from('pagos').select('monto').eq('anulado', false).gte('fecha', lunes).lte('fecha', sumarDias(lunes, 6)),
     ]);
     const err = p.error || c.error || x.error;
     if (err) setError(err.message);
     const P = (p.data as Pac[]) || [];
     setPacs(P); setCitas((c.data as unknown as Cita[]) || []); setPend((x.data as unknown as Cita[]) || []);
-    setCobradoSemana(((pg.data as { monto: number }[]) || []).reduce((s, r) => s + Number(r.monto), 0));
     const ids116 = P.filter((q) => q.estatus === 'ACTIVO' && es116(q)).map((q) => q.id);
     if (ids116.length) {
       const { count } = await sb.from('citas').select('id', { count: 'exact', head: true }).in('paciente_id', ids116).eq('estatus', 'REALIZADA');
@@ -75,8 +72,9 @@ export default function Dashboard() {
       alumnos116: ids116.size,
       pend116: pend.filter((c) => ids116.has(c.paciente_id)).length,
       hoy: citas.filter((c) => c.fecha === hoy && c.estatus !== 'CANCELADA'),
+      semana: citas.filter((c) => c.fecha >= lunes && c.fecha <= sumarDias(lunes, 6) && c.estatus !== 'CANCELADA'),
     };
-  }, [pacs, citas, pend, hoy]);
+  }, [pacs, citas, pend, hoy, lunes]);
   const tablaHoy = k.hoy.filter((c) => filtro === 'todos' || c.estatus === filtro);
 
   const graficas = useMemo(() => {
@@ -133,7 +131,8 @@ export default function Dashboard() {
         <div className="dash-stat"><div className="dash-stat-lbl">Citas hoy</div><div className="dash-stat-val">{k.hoy.length}</div><div className="dash-stat-foot">Programadas para hoy</div></div>
         <div className="dash-stat"><div className="dash-stat-lbl">Pacientes activos</div><div className="dash-stat-val">{k.activos}</div><div className="dash-stat-foot">En tratamiento</div></div>
         <div className="dash-stat"><div className="dash-stat-lbl">Inactivos / Baja</div><div className="dash-stat-val">{k.inactivos} <small>/ {k.bajas}</small></div><div className="dash-stat-foot" style={{ color: 'var(--ink-400)' }}>Inactivos · Alta o baja</div></div>
-        <div className="dash-stat"><div className="dash-stat-lbl">Ingresos semana</div><div className="dash-stat-val" style={{ fontSize: 28 }}>{pesos(cobradoSemana)}</div><div className="dash-stat-foot">Acumulado semanal (cobrado)</div></div>
+        <div className="dash-stat"><div className="dash-stat-lbl">Citas esta semana</div><div className="dash-stat-val">{k.semana.length}</div>
+          <div className="dash-stat-foot">{k.semana.filter((c) => c.estatus === 'REALIZADA').length} realizadas · {k.semana.filter((c) => c.estatus === 'PROGRAMADA' && c.fecha >= hoy).length} por venir</div></div>
       </div>
 
       <div className="ejec">
