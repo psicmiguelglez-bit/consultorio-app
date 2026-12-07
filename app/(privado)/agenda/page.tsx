@@ -1,13 +1,15 @@
 'use client';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { crearClienteNavegador } from '@/lib/supabase/client';
 import { miConsultorio, anotarBitacora } from '@/lib/consultorio';
 import { hoyISO, sinAcentos } from '@/lib/opciones';
 
 type Cita = {
   id: string; fecha: string; hora_inicio: string; hora_fin: string; estatus: string; motivo: string | null; costo: number | null;
-  paciente_id: string; pacientes: { nombre_completo: string; tipo_servicio: string | null; telefono: string | null } | null;
+  paciente_id: string; sala: string | null; modalidad: string | null;
+  pacientes: { nombre_completo: string; tipo_servicio: string | null; telefono: string | null } | null;
 };
+type Modo = 'mover' | 'copiar';
 type Pac = { id: string; nombre_completo: string; codigo: string; costo_consulta: number | null };
 
 const HORAS = Array.from({ length: 12 }, (_, i) => String(8 + i).padStart(2, '0') + ':00'); // 8:00 a 19:00
@@ -44,6 +46,64 @@ export default function Agenda() {
   const [error, setError] = useState('');
   const [nueva, setNueva] = useState<{ fecha: string; hora: string } | null>(null);
   const [sel, setSel] = useState<Cita | null>(null);
+  // Mover / copiar (arrastrar y soltar, o menú del clic derecho)
+  const arrastre = useRef<Cita | null>(null);
+  const [arrastrando, setArrastrando] = useState<string | null>(null);
+  const [destino, setDestino] = useState('');
+  const [pend, setPend] = useState<{ modo: Modo; cita: Cita } | null>(null);
+  const [menu, setMenu] = useState<{ x: number; y: number; cita: Cita } | null>(null);
+  const [confirmar, setConfirmar] = useState<{ cita: Cita; fecha: string; hora: string } | null>(null);
+  const [resultado, setResultado] = useState<{ modo: Modo; cita: Cita; fecha: string; hora: string } | null>(null);
+  const [aviso, setAviso] = useState<{ t: string; ok?: boolean } | null>(null);
+  const avisar = (t: string, ok = false) => { setAviso({ t, ok }); setTimeout(() => setAviso(null), 4500); };
+
+  useEffect(() => {
+    const tecla = (e: KeyboardEvent) => { if (e.key === 'Escape') { setMenu(null); setPend(null); } };
+    const fuera = () => setMenu(null);
+    window.addEventListener('keydown', tecla); window.addEventListener('click', fuera); window.addEventListener('scroll', fuera, true);
+    return () => { window.removeEventListener('keydown', tecla); window.removeEventListener('click', fuera); window.removeEventListener('scroll', fuera, true); };
+  }, []);
+
+  async function ejecutar(modo: Modo, c: Cita, f: string, h: string) {
+    setPend(null); setConfirmar(null);
+    const dur = minutos(c.hora_fin) - minutos(c.hora_inicio) || 50;
+    const sb = crearClienteNavegador();
+    if (modo === 'mover') {
+      const { data: actual } = await sb.from('citas').select('historial').eq('id', c.id).maybeSingle();
+      const hist = Array.isArray(actual?.historial) ? actual!.historial : [];
+      const { error } = await sb.from('citas').update({
+        fecha: f, hora_inicio: h, hora_fin: masMin(h, dur),
+        historial: [...hist, { t: new Date().toISOString(), accion: 'mover', de: c.fecha + ' ' + c.hora_inicio.slice(0, 5), a: f + ' ' + h }],
+      }).eq('id', c.id);
+      if (error) { avisar('No se pudo mover: ' + error.message.replace(/^.*?(Ese horario)/, '$1')); return; }
+      await anotarBitacora('MOVER', 'citas', c.id, `${c.pacientes?.nombre_completo}: ${c.fecha} ${c.hora_inicio.slice(0, 5)} → ${f} ${h}`);
+    } else {
+      const m = await miConsultorio();
+      const { error } = await sb.from('citas').insert({
+        consultorio_id: m.consultorio_id, paciente_id: c.paciente_id, fecha: f, hora_inicio: h, hora_fin: masMin(h, dur),
+        motivo: c.motivo, sala: c.sala, modalidad: c.modalidad || 'Presencial', estatus: 'PROGRAMADA',
+      });
+      if (error) { avisar('No se pudo copiar: ' + error.message.replace(/^.*?(Ese horario)/, '$1')); return; }
+      await anotarBitacora('AGENDAR', 'citas', c.paciente_id, `${c.pacientes?.nombre_completo}: copia a ${f} ${h}`);
+    }
+    setResultado({ modo, cita: c, fecha: f, hora: h });
+    cargar();
+  }
+  async function estatusRapido(c: Cita, estatus: string) {
+    if (estatus === 'CANCELADA' && !confirm('¿Cancelar la cita de ' + (c.pacientes?.nombre_completo || '') + '?')) return;
+    const { error } = await crearClienteNavegador().from('citas').update({ estatus }).eq('id', c.id);
+    if (error) { avisar('No se pudo: ' + error.message); return; }
+    await anotarBitacora('ESTATUS', 'citas', c.id, (c.pacientes?.nombre_completo || '') + ' → ' + estatus);
+    avisar('Estatus: ' + etiqueta(estatus), true);
+    cargar();
+  }
+  function soltar(f: string, h: string) {
+    setDestino('');
+    const c = arrastre.current; arrastre.current = null; setArrastrando(null);
+    if (!c) return;
+    if (c.fecha === f && c.hora_inicio.slice(0, 2) === h.slice(0, 2)) return;
+    setConfirmar({ cita: c, fecha: f, hora: h });
+  }
 
   const rango = useMemo(() => (vista === 'dia' ? [fecha, fecha] : [lunesDe(fecha), sumarDias(lunesDe(fecha), 6)]), [fecha, vista]);
 
@@ -51,7 +111,7 @@ export default function Agenda() {
     setCargando(true); setError('');
     const { data, error } = await crearClienteNavegador()
       .from('citas')
-      .select('id, fecha, hora_inicio, hora_fin, estatus, motivo, costo, paciente_id, pacientes(nombre_completo, tipo_servicio, telefono)')
+      .select('id, fecha, hora_inicio, hora_fin, estatus, motivo, costo, paciente_id, sala, modalidad, pacientes(nombre_completo, tipo_servicio, telefono)')
       .gte('fecha', rango[0]).lte('fecha', rango[1])
       .order('fecha').order('hora_inicio');
     if (error) setError(error.message);
@@ -110,15 +170,26 @@ export default function Agenda() {
             {dias.map((f) => {
               const cs = enHora(f, h);
               return (
-                <div key={f + h} className="ag-celda">
+                <div key={f + h} className={'ag-celda' + (destino === f + h ? ' ag-destino' : '')}
+                  onDragOver={(e) => { if (arrastre.current) { e.preventDefault(); if (destino !== f + h) setDestino(f + h); } }}
+                  onDragLeave={() => setDestino((d) => (d === f + h ? '' : d))}
+                  onDrop={(e) => { e.preventDefault(); soltar(f, h); }}>
                   {cs.map((c) => (
-                    <button key={c.id} className={'ag-cita ' + c.estatus} style={{ borderLeftColor: COLOR[c.pacientes?.tipo_servicio || ''] || '#64748b' }} onClick={() => setSel(c)}>
+                    <button key={c.id} className={'ag-cita ' + c.estatus + (arrastrando === c.id ? ' ag-origen' : '')} style={{ borderLeftColor: COLOR[c.pacientes?.tipo_servicio || ''] || '#64748b' }}
+                      draggable={c.estatus !== 'CANCELADA'}
+                      onDragStart={(e) => { arrastre.current = c; setArrastrando(c.id); setMenu(null); try { e.dataTransfer.setData('text/plain', c.id); e.dataTransfer.effectAllowed = 'move'; } catch { /* */ } }}
+                      onDragEnd={() => { setArrastrando(null); setDestino(''); setTimeout(() => { arrastre.current = null; }, 50); }}
+                      onContextMenu={(e) => { if (c.estatus === 'CANCELADA') return; e.preventDefault(); e.stopPropagation(); setMenu({ x: e.clientX, y: e.clientY, cita: c }); }}
+                      title="Arrastre para mover · clic derecho para más opciones"
+                      onClick={() => setSel(c)}>
                       <b>{c.pacientes?.nombre_completo || 'Paciente'}</b>
                       <span>{hora12(c.hora_inicio)} · {etiqueta(c.estatus)}</span>
                     </button>
                   ))}
                   {cs.filter((c) => c.estatus !== 'CANCELADA').length === 0 && (
-                    <button className="ag-libre" onClick={() => setNueva({ fecha: f, hora: h })}>{vista === 'dia' ? 'Libre · clic para agendar' : '+'}</button>
+                    <button className={'ag-libre' + (pend ? ' ag-pegar' : '')} onClick={() => (pend ? ejecutar(pend.modo, pend.cita, f, h) : setNueva({ fecha: f, hora: h }))}>
+                      {pend ? (pend.modo === 'mover' ? 'Mover aquí' : 'Copiar aquí') : vista === 'dia' ? 'Libre · clic para agendar' : '+'}
+                    </button>
                   )}
                 </div>
               );
@@ -127,6 +198,55 @@ export default function Agenda() {
         ))}
       </div>
 
+      {aviso && <div className={aviso.ok ? 'ok-msg agm-aviso' : 'aviso agm-aviso'}>{aviso.ok ? '✅ ' : '⚠ '}{aviso.t}</div>}
+      {pend && (
+        <div className="agm-barra">
+          {pend.modo === 'mover' ? '🕐 Moviendo' : '📋 Copiando'}: <b>{pend.cita.pacientes?.nombre_completo}</b> ({hora12(pend.cita.hora_inicio)}) — haga clic en un espacio <b>Libre</b> de cualquier día
+          <button onClick={() => setPend(null)}>Cancelar (Esc)</button>
+        </div>
+      )}
+      {menu && (
+        <div className="agm-menu" style={{ left: Math.min(menu.x, (typeof window !== 'undefined' ? window.innerWidth : 1200) - 250), top: Math.min(menu.y, (typeof window !== 'undefined' ? window.innerHeight : 800) - 330) }} onClick={(e) => e.stopPropagation()}>
+          <div className="agm-menu-tit">{menu.cita.pacientes?.nombre_completo}<small>{fechaCorta2(menu.cita.fecha)} · {hora12(menu.cita.hora_inicio)}</small></div>
+          <button onClick={() => { setPend({ modo: 'mover', cita: menu.cita }); setMenu(null); }}>🕐 Mover a otro horario</button>
+          <button onClick={() => { setPend({ modo: 'copiar', cita: menu.cita }); setMenu(null); }}>📋 Copiar (siguiente sesión)</button>
+          <hr />
+          <button onClick={() => { estatusRapido(menu.cita, 'REALIZADA'); setMenu(null); }}>✓ Realizada</button>
+          <button onClick={() => { estatusRapido(menu.cita, 'FALTO'); setMenu(null); }}>⚠️ Faltó</button>
+          <button className="peligro" onClick={() => { estatusRapido(menu.cita, 'CANCELADA'); setMenu(null); }}>✕ Cancelar cita</button>
+          <hr />
+          <button onClick={() => { whatsPaciente('recordatorio', menu.cita, menu.cita.fecha, menu.cita.hora_inicio); setMenu(null); }}>📱 Recordatorio por WhatsApp</button>
+        </div>
+      )}
+      {confirmar && (
+        <Modal titulo="¿Mover la cita?" onCerrar={() => setConfirmar(null)}>
+          <p style={{ marginTop: 0, lineHeight: 1.6 }}>
+            <b>{confirmar.cita.pacientes?.nombre_completo}</b><br />
+            <span className="mutado">De {fechaCorta2(confirmar.cita.fecha)}, {hora12(confirmar.cita.hora_inicio)}</span><br />
+            A <b>{fechaCorta2(confirmar.fecha)}, {hora12(confirmar.hora)}</b>
+          </p>
+          <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', flexWrap: 'wrap' }}>
+            <button className="boton sec chico" onClick={() => setConfirmar(null)}>Cancelar</button>
+            <button className="boton sec chico" onClick={() => ejecutar('copiar', confirmar.cita, confirmar.fecha, confirmar.hora)}>📋 Copiar ahí</button>
+            <button className="boton chico" onClick={() => ejecutar('mover', confirmar.cita, confirmar.fecha, confirmar.hora)}>🕐 Mover</button>
+          </div>
+        </Modal>
+      )}
+      {resultado && (
+        <Modal titulo={resultado.modo === 'mover' ? '✅ Cita movida' : '✅ Cita copiada'} onCerrar={() => setResultado(null)}>
+          <p style={{ marginTop: 0, lineHeight: 1.6 }}>
+            <b>{resultado.cita.pacientes?.nombre_completo}</b><br />
+            {resultado.modo === 'mover' && <span className="mutado">Antes: {fechaCorta2(resultado.cita.fecha)}, {hora12(resultado.cita.hora_inicio)}<br /></span>}
+            Ahora: <b>{fechaCorta2(resultado.fecha)}, {hora12(resultado.hora)}</b>
+          </p>
+          <p className="mutado" style={{ fontSize: 13 }}>¿Avisar por WhatsApp?</p>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            <button className="boton chico btn-wa" onClick={() => whatsPaciente(resultado.modo, resultado.cita, resultado.fecha, resultado.hora)}>📱 Al paciente</button>
+            <button className="boton sec chico" onClick={() => whatsRecepcion(resultado.modo, resultado.cita, resultado.fecha, resultado.hora)}>🏢 A recepción (consultorio)</button>
+            <button className="boton sec chico" onClick={() => setResultado(null)}>Listo</button>
+          </div>
+        </Modal>
+      )}
       {nueva && <NuevaCita inicial={nueva} onCerrar={() => setNueva(null)} onListo={() => { setNueva(null); cargar(); }} />}
       {sel && <DetalleCita cita={sel} onCerrar={() => setSel(null)} onListo={() => { setSel(null); cargar(); }} />}
     </>
@@ -273,4 +393,34 @@ function DetalleCita({ cita, onCerrar, onListo }: { cita: Cita; onCerrar: () => 
       </div>
     </Modal>
   );
+}
+
+/* ── Mover / copiar: utilidades ── */
+function minutos(h: string) { return Number(h.slice(0, 2)) * 60 + Number(h.slice(3, 5)); }
+function fechaCorta2(iso: string) {
+  return new Date(iso + 'T12:00:00').toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long' }).replace(',', '');
+}
+function telWA(t?: string | null) { let d = String(t || '').replace(/\D/g, ''); if (d.length === 10) d = '52' + d; return d; }
+function cuandoTxt(f: string) {
+  const loc = (x: Date) => new Date(x.getTime() - x.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  const hoy = loc(new Date()), man = loc(new Date(Date.now() + 86400000));
+  return (f === hoy ? 'el día de hoy, ' : f === man ? 'el día de mañana, ' : 'el día ') + fechaCorta2(f);
+}
+function aLas(h: string) { const t = hora12(h); return (/^1:/.test(t) ? ', a la ' : ', a las ') + t; }
+function whatsPaciente(modo: Modo | 'recordatorio', c: Cita, f: string, h: string) {
+  const nombre = c.pacientes?.nombre_completo || '';
+  let primer = nombre.trim().split(/\s+/)[0] || '';
+  primer = primer ? primer.charAt(0).toUpperCase() + primer.slice(1).toLowerCase() : '';
+  const msj = modo === 'recordatorio'
+    ? `Hola${primer ? ' ' + primer : ''}, le recordamos su cita en el Centro Psicológico Aquí y Ahora A.C. ${cuandoTxt(f)}${aLas(h)}. Por favor confirme su asistencia.`
+    : `Hola${primer ? ' ' + primer : ''}, le confirmamos ${modo === 'mover' ? 'el cambio de su cita' : 'su próxima cita'} en el Centro Psicológico Aquí y Ahora A.C. para ${cuandoTxt(f)}${aLas(h)}. Por favor confirme su asistencia.`;
+  window.open('https://wa.me/' + telWA(c.pacientes?.telefono) + '?text=' + encodeURIComponent(msj), '_blank');
+}
+function whatsRecepcion(modo: Modo, c: Cita, f: string, h: string) {
+  let t = ''; try { t = telWA(localStorage.getItem('tel_recepcion')); } catch { /* */ }
+  const n = c.pacientes?.nombre_completo || '';
+  const msj = modo === 'mover'
+    ? `Cambio de horario: ${n} pasa del ${fechaCorta2(c.fecha)}, ${hora12(c.hora_inicio)}, al ${fechaCorta2(f)}, ${hora12(h)}. ¿Me aparta consultorio, por favor? Gracias.`
+    : `Nueva cita: ${n} el ${fechaCorta2(f)}, ${hora12(h)}. ¿Me aparta consultorio, por favor? Gracias.`;
+  window.open('https://wa.me/' + t + '?text=' + encodeURIComponent(msj), '_blank');
 }
