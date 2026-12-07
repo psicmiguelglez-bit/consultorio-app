@@ -62,3 +62,19 @@ export function mensajeDrive(e: unknown) {
   if (x.codigo === 'sin-claves') return 'Falta terminar la configuración de Google en Netlify.';
   return x.message || String(e);
 }
+
+/** Crea o actualiza la hoja «Pacientes · Aquí y Ahora» (datos de ingreso) en el Drive del psicólogo y la abre */
+export async function hojaPacientes() {
+  if (presentacionActiva()) throw new ErrorDrive('Modo presentación activo: Drive está desactivado para no mostrar datos reales.');
+  const w = window.open('about:blank', '_blank');
+  try {
+    const r = await fetch('/api/drive/hoja-pacientes', { method: 'POST' });
+    const j = await r.json().catch(() => ({ error: 'Respuesta inválida del servidor' }));
+    if (!r.ok) throw new ErrorDrive(j.error || 'No se pudo crear la hoja', j.codigo);
+    if (w) w.location.href = j.url; else window.open(j.url, '_blank');
+    return j as { url: string; total: number; nueva: boolean };
+  } catch (e) {
+    try { w?.close(); } catch { /* */ }
+    throw e;
+  }
+}

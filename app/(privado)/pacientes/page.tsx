@@ -6,7 +6,7 @@ import { crearClienteNavegador } from '@/lib/supabase/client';
 import { fechaCorta, sinAcentos, hoyISO } from '@/lib/opciones';
 import { es116 } from '@/lib/expediente';
 import PestanasPacientes from '@/components/PestanasPacientes';
-import { abrirCarpeta, mensajeDrive } from '@/lib/drive';
+import { abrirCarpeta, mensajeDrive, hojaPacientes } from '@/lib/drive';
 
 type Fila = {
   id: string; codigo: string; nombre_completo: string; tipo_paciente: string | null; fuente: string | null;
@@ -47,6 +47,18 @@ export default function Pacientes() {
       });
   }, []);
   const [auto116, setAuto116] = useState(false);
+  // Hoja de Google con los datos de ingreso
+  const [enviando, setEnviando] = useState(false);
+  const [avisoHoja, setAvisoHoja] = useState('');
+  async function enviarHoja() {
+    setEnviando(true); setAvisoHoja('');
+    try {
+      const r = await hojaPacientes();
+      setAvisoHoja(`✅ ${r.nueva ? 'Hoja creada' : 'Hoja actualizada'} en su Drive (carpeta «Expedientes · Aquí y Ahora»): ${r.total} pacientes.`);
+    } catch (e) {
+      setAvisoHoja('No se pudo enviar a Google Sheets: ' + mensajeDrive(e));
+    } finally { setEnviando(false); }
+  }
   useEffect(() => {
     if (!auto116 || cargando) return;
     setAuto116(false);
@@ -130,8 +142,14 @@ tr{page-break-inside:avoid}thead{display:table-header-group}</style></head><body
           <h2>Buscar Paciente</h2>
           <p>{destino ? <>Elija al paciente para abrir <b>{destino.t}</b></> : 'Encuentra pacientes por nombre, teléfono o ID'}</p>
         </div>
-        <Link href="/pacientes/nuevo" className="boton chico">➕ Nuevo ingreso</Link>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+          <button className="boton sec chico" onClick={enviarHoja} disabled={enviando} title="Crea o actualiza en su Google Drive la hoja «Pacientes · Aquí y Ahora» con los datos de ingreso">
+            {enviando ? '⏳ Enviando…' : '📊 Enviar a Google Sheets'}
+          </button>
+          <Link href="/pacientes/nuevo" className="boton chico">➕ Nuevo ingreso</Link>
+        </div>
       </div>
+      {avisoHoja && <div className={avisoHoja.startsWith('✅') ? 'ok-msg' : 'error'} style={{ marginBottom: 12 }}>{avisoHoja}</div>}
 
       <div className="card">
         <div className="card-body">
