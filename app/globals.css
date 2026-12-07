@@ -944,3 +944,34 @@ html.presentacion .fin .kpi b, html.presentacion .fin td.num, html.presentacion 
 @media (max-width: 400px) { .rec-tiles { grid-template-columns: 1fr; } }
 .layout .contenido { min-width: 0; }
 .rec-subheader h3 { flex: 1; text-align: center; font-size: 15px; }
+
+/* ===== Biblioteca ===== */
+.bib-tengo { width: 26px; height: 26px; border-radius: 6px; border: 2px solid var(--ink-300, #cbd5e1); background: #fff; cursor: pointer; font-weight: 800; color: #fff; flex-shrink: 0; margin-top: 2px; }
+.bib-tengo.si { background: var(--mint-600, #2f6f5e); border-color: var(--mint-600, #2f6f5e); }
+.bib-meta { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--ink-500, #64748b); margin-top: 6px; }
+.bib-tag { font-size: 11px; background: var(--mint-100, #e6f2ee); color: var(--mint-800, #1d4b3f); border-radius: 10px; padding: 1px 8px; }
+.bib-ficha { border-top: 1px solid var(--ink-200, #e2e8f0); margin-top: 12px; padding-top: 10px; font-size: 14px; }
+.bib-ficha p { margin: 0 0 8px; }
+.bib-aviso { background: #fff7e6; border: 1px solid #f3d9a4; color: #7a5200; border-radius: 8px; padding: 8px 10px; font-size: 13px; margin-top: 8px !important; }
+.bib-credito { font-size: 12.5px; color: var(--ink-600, #475569); margin-top: 2px; }
+html.oscuro .bib-tengo { background: transparent; }
+html.oscuro .bib-aviso { background: #3a2f12; color: #f3d9a4; border-color: #6b5520; }
+
+/* ===== Pruebas del paciente (escalonadas) ===== */
+.linea-pac { display: block; width: 100%; text-align: left; padding: 10px 12px; border: 1px solid var(--ink-200, #e2e8f0); border-radius: 8px; margin-bottom: 6px; background: var(--surface, #fff); cursor: pointer; font-family: inherit; font-size: 14px; color: inherit; }
+.linea-pac:hover { background: var(--mint-50, #f2f8f6); }
+.esc-columnas { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 1100px) { .esc-columnas { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) { .esc-columnas { grid-template-columns: 1fr; } }
+.esc-col { background: var(--ink-50, #f8fafc); border: 1px solid var(--ink-200, #e2e8f0); border-radius: 12px; padding: 10px; }
+.esc-col-cab { display: flex; flex-direction: column; margin-bottom: 8px; } .esc-col-cab span { font-size: 12px; }
+.esc-tarjeta { background: var(--surface, #fff); border: 1px solid var(--ink-200, #e2e8f0); border-left: 4px solid #64748b; border-radius: 8px; padding: 9px 10px; margin-bottom: 8px; font-size: 13px; }
+.esc-tarjeta.nivel1 { border-left-color: #3b82f6; } .esc-tarjeta.nivel2 { border-left-color: #f59e0b; } .esc-tarjeta.nivel3 { border-left-color: #8b5cf6; }
+.esc-tarjeta.alto { background: #fff5f5; }
+.esc-tarjeta a { color: inherit; text-decoration: underline dotted; }
+.esc-nivel { font-size: 10.5px; color: var(--ink-500, #64748b); white-space: nowrap; }
+.esc-porque { color: var(--ink-600, #475569); margin-top: 3px; }
+.esc-sus { font-size: 11.5px; color: #7a5200; background: #fff7e6; border-radius: 6px; padding: 2px 6px; margin-top: 4px; display: inline-block; }
+.esc-estado { font-size: 12px; border-radius: 10px; padding: 2px 8px; background: #e0ecff; color: #1e40af; }
+.esc-estado.alto { background: #fee2e2; color: #b91c1c; } .esc-estado.normal { background: #dcfce7; color: #15803d; }
+html.oscuro .esc-col { background: transparent; } html.oscuro .esc-tarjeta.alto { background: #3b1d1d; }

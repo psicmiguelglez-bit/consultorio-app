@@ -18,7 +18,8 @@ const SECCIONES = [
   ] },
   { t: 'Administración', links: [{ href: '/finanzas', t: 'Finanzas y reportes', i: '💰' }] },
   { t: 'Neuropsicología', links: [
-    { href: '/proximamente/pruebas', t: 'Pruebas del paciente', i: '✏️' },
+    { href: '/pruebas', t: 'Pruebas del paciente', i: '✏️' },
+    { href: '/biblioteca', t: 'Biblioteca', i: '🏛️' },
     { href: '/ruta', t: 'Ruta clínica 6-18', i: '🧭' },
     { href: '/ruta?tablero=TDAH', t: 'TDAH · seguimiento', i: '⚡' },
     { href: '/ruta?tablero=TEA', t: 'TEA · casos', i: '🧩' },
