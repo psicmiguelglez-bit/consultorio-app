@@ -33,7 +33,7 @@ export default async function LayoutPrivado({ children }: { children: React.Reac
     return (
       <>
         <ConsDatos datos={datos} plataforma={plataforma} />
-        <Bienvenida plataforma={plataforma} esAdmin={rol === 'admin'} nombre={nombre} cons={{ id: c.id, ...datos, logo: c.logo || null }} />
+        <Bienvenida plataforma={plataforma} esAdmin={rol === 'admin'} nombre={nombre} cons={plataforma ? { id: c.id, nombre: '', domicilio: '', telefono: '', responsable: '', logo: null } : { id: c.id, ...datos, logo: c.logo || null }} />
       </>
     );
   }
