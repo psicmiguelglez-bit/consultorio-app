@@ -7,8 +7,8 @@ const SECCIONES = [
   { t: 'Hoy', links: [
     { href: '/inicio', t: 'Dashboard', i: '📊' },
     { href: '/agenda', t: 'Agenda', i: '📅' },
-    { href: '/proximamente/estatus', t: 'Estatus de citas', i: '⚙️' },
-    { href: '/proximamente/movil', t: 'Agenda móvil', i: '📱' },
+    { href: '/estatus', t: 'Estatus de citas', i: '⚙️' },
+    { href: '/movil', t: 'Agenda móvil', i: '📱' },
     { href: '/documentos', t: 'Documentos', i: '🖨' },
   ] },
   { t: 'Pacientes', links: [
@@ -20,8 +20,12 @@ const SECCIONES = [
   { t: 'Neuropsicología', links: [
     { href: '/proximamente/pruebas', t: 'Pruebas del paciente', i: '✏️' },
     { href: '/ruta', t: 'Ruta clínica 6-18', i: '🧭' },
-    { href: '/proximamente/guia', t: 'Guía de sesiones', i: '📚' },
-    { href: '/proximamente/diagnostico', t: 'Diagnóstico neuropsicológico', i: '🩺' },
+    { href: '/ruta?tablero=TDAH', t: 'TDAH · seguimiento', i: '⚡' },
+    { href: '/ruta?tablero=TEA', t: 'TEA · casos', i: '🧩' },
+    { href: '/ruta?tablero=DI', t: 'DI · casos', i: '📐' },
+    { href: '/ruta?tablero=LEN', t: 'Lenguaje · casos', i: '📖' },
+    { href: '/ruta?vista=guia', t: 'Guía de sesiones', i: '📚' },
+    { href: '/ruta?vista=dxnp', t: 'Diagnóstico neuropsicológico', i: '🩺' },
   ] },
 ];
 
@@ -40,7 +44,15 @@ export default function Navegacion({ nombre }: { nombre: string }) {
     try { localStorage.setItem('tema', o ? 'oscuro' : 'claro'); } catch {}
     setOscuro(o);
   };
-  const activo = (h: string) => (h === '/pacientes' ? ruta === h || (/^\/pacientes\/[^n]/.test(ruta)) : ruta === h || ruta.startsWith(h + '/'));
+  // En la Ruta las vistas viven en la misma página (?vista=guia|dxnp)
+  const [vistaRuta, setVistaRuta] = useState('');
+  useEffect(() => {
+    const leer = () => setVistaRuta(new URLSearchParams(window.location.search).get('vista') || '');
+    leer();
+    window.addEventListener('ruta-vista', leer); window.addEventListener('popstate', leer);
+    return () => { window.removeEventListener('ruta-vista', leer); window.removeEventListener('popstate', leer); };
+  }, [ruta]);
+  const activo = (h: string) => (h.startsWith('/ruta') ? ruta === '/ruta' && (h === '/ruta' ? !vistaRuta : h === '/ruta?vista=' + vistaRuta) : h === '/pacientes' ? ruta === h || (/^\/pacientes\/[^n]/.test(ruta)) : ruta === h || ruta.startsWith(h + '/'));
   const ini = nombre.replace(/^(Mtro|Mtra|Lic|Dr|Dra)\.?\s+/i, '').split(' ').filter(Boolean).slice(0, 2).map((x) => x[0]).join('').toUpperCase();
   return (
     <aside className="sidebar">

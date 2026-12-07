@@ -432,15 +432,35 @@ function crearRunner(ok?: (r: unknown) => void, fail?: (e: unknown) => void): Ru
   });
 }
 
+const VISTAS_LOCALES = ['ruta', 'guia', 'dxnp'];
+
 export function instalarPuente(nav: (ruta: string) => void) {
   const w = window as unknown as Record<string, unknown>;
   w.google = { script: { run: crearRunner() } };
   w.currentToken = 'plataforma';
-  w.goToView = (v: string) => {
-    const destino: Record<string, string> = { alta: '/pacientes/nuevo', agendar: '/agenda', ruta: '/ruta', pacientes: '/pacientes', buscar: '/pacientes', agenda: '/agenda', dashboard: '/inicio' };
-    if (v === 'ruta') return;
-    nav(destino[v] || '/inicio');
-  };
+  // goToView se define una sola vez: los módulos (TDAH, TEA, Guía, Diagnóstico…) lo envuelven al cargar
+  // y esas envolturas deben sobrevivir cuando se vuelve a entrar a la página.
+  w.__rutaNav = nav;
+  if (!w.__goToViewBase) {
+    const base = (v: string) => {
+      if (VISTAS_LOCALES.includes(v)) {
+        document.querySelectorAll('.ruta-host .view').forEach((s) => s.classList.toggle('active', s.id === 'view-' + v));
+        try {
+          const u = new URL(window.location.href);
+          if (v === 'ruta') u.searchParams.delete('vista'); else { u.searchParams.set('vista', v); u.searchParams.delete('caso'); u.searchParams.delete('tab'); }
+          u.searchParams.delete('tablero');
+          window.history.replaceState(window.history.state, '', u.pathname + u.search);
+        } catch { /* */ }
+        window.dispatchEvent(new Event('ruta-vista'));
+        window.scrollTo(0, 0);
+        return;
+      }
+      const destino: Record<string, string> = { alta: '/pacientes/nuevo', agendar: '/agenda', pacientes: '/pacientes', buscar: '/pacientes', agenda: '/agenda', dashboard: '/inicio' };
+      (w.__rutaNav as (r: string) => void)(destino[v] || '/inicio');
+    };
+    w.__goToViewBase = base;
+    w.goToView = base;
+  }
   w.showToast = (m: string, tipo?: string) => {
     let caja = document.getElementById('ru-toasts');
     if (!caja) { caja = document.createElement('div'); caja.id = 'ru-toasts'; document.body.appendChild(caja); }

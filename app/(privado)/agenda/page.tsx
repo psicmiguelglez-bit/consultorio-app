@@ -120,6 +120,19 @@ export default function Agenda() {
   }, [rango]);
   useEffect(() => { cargar(); }, [cargar]);
 
+  // Enlace desde «Estatus de citas»: /agenda?fecha=AAAA-MM-DD&cita=ID abre esa cita para moverla
+  const abrirCita = useRef('');
+  useEffect(() => {
+    const p = new URLSearchParams(window.location.search);
+    const f = p.get('fecha'); if (f && /^\d{4}-\d{2}-\d{2}$/.test(f)) setFecha(f);
+    abrirCita.current = p.get('cita') || '';
+  }, []);
+  useEffect(() => {
+    if (!abrirCita.current || cargando) return;
+    const c = citas.find((x) => x.id === abrirCita.current);
+    if (c) { abrirCita.current = ''; setSel(c); }
+  }, [citas, cargando]);
+
   const dias = vista === 'dia' ? [fecha] : Array.from({ length: 7 }, (_, i) => sumarDias(rango[0], i));
   const enHora = (f: string, h: string) => citas.filter((c) => c.fecha === f && c.hora_inicio.slice(0, 2) === h.slice(0, 2));
   const resumen = useMemo(() => {

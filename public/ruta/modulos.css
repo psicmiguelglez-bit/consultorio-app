@@ -1,0 +1,44 @@
+/* GuiaUI */
+
+/* Guía de sesiones */
+.gu-prots { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:4px; }
+.gu-prot { border:1px solid var(--border); background:var(--surface); border-radius:20px; padding:7px 14px; font:inherit; font-size:13px; cursor:pointer; color:var(--ink-700); display:inline-flex; gap:6px; align-items:center; }
+.gu-prot:hover { border-color:var(--mint-400); }
+.gu-prot.on { background:var(--mint-700); border-color:var(--mint-700); color:#fff; }
+.gu-cnt { font-size:11px; background:rgba(0,0,0,.08); border-radius:10px; padding:1px 6px; }
+.gu-prot.on .gu-cnt { background:rgba(255,255,255,.25); }
+.gu-panel { padding:18px 20px; }
+.gu-tit { font-size:17px; font-weight:600; color:var(--ink-900); }
+.gu-obj { margin:10px 0 4px; font-size:14px; color:var(--ink-700); background:var(--mint-50); border-radius:8px; padding:8px 12px; }
+.gu-h { font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:.03em; color:var(--ink-500); margin:16px 0 6px; }
+.gu-ck { display:flex; gap:8px; align-items:flex-start; font-size:14px; padding:4px 0; cursor:pointer; color:var(--ink-800); }
+.gu-ck input { margin-top:3px; }
+.gu-ck input:checked + span { color:var(--ink-400); text-decoration:line-through; }
+.gu-ojo { margin-top:14px; background:var(--warning-bg); border-radius:8px; padding:8px 12px; font-size:13px; color:#6b4512; }
+.gu-ojo ul { margin:4px 0 0 18px; }
+.gu-dec { margin-top:16px; border:1px solid var(--border); border-radius:10px; padding:12px 14px; background:var(--paper); }
+.gu-opts { display:flex; flex-direction:column; gap:6px; }
+.gu-opt { text-align:left; border:1px solid var(--border); background:var(--surface); border-radius:8px; padding:8px 12px; font:inherit; font-size:13px; cursor:pointer; color:var(--ink-800); }
+.gu-opt:hover { border-color:var(--mint-400); }
+.gu-opt.on { border-color:var(--mint-700); background:var(--mint-50); color:var(--mint-700); font-weight:600; }
+.gu-opt.on.auto { border-style:dashed; }
+.gu-sig { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-top:8px; font-size:13px; background:var(--info-bg); color:#24496a; border-radius:8px; padding:8px 12px; }
+.gu-ul { margin:2px 0 4px 20px; font-size:14px; color:var(--ink-800); }
+.gu-ul li { padding:2px 0; }
+.gu-ruta { border:1px solid var(--mint-400); background:var(--mint-50); border-radius:10px; margin:0 0 14px; }
+.gu-ruta > summary { cursor:pointer; padding:9px 14px; font-weight:600; color:var(--mint-700); list-style:none; }
+.gu-ruta > summary::-webkit-details-marker { display:none; }
+.gu-ruta > summary::before { content:'▸ '; }
+.gu-ruta[open] > summary::before { content:'▾ '; }
+.gu-ruta-body { background:var(--surface); border-top:1px solid var(--border); padding:6px 16px 14px; border-radius:0 0 10px 10px; }
+/* Diagnóstico neuropsicológico */
+.dx-campo { margin-bottom:14px; }
+.dx-campo textarea { width:100%; margin-top:4px; }
+.dx-lab { display:flex; gap:8px; align-items:center; }
+.dx-lab .ru-btn { margin-left:auto; }
+.dx-man { font-size:11px; background:var(--warning-bg); color:#6b4512; border-radius:8px; padding:1px 7px; }
+.dx-cuatro { background:var(--mint-50); border-radius:8px; padding:8px 12px; font-size:13px; margin-bottom:10px; color:var(--ink-700); }
+.dx-chk { border:1px solid var(--border); border-radius:10px; background:var(--surface); margin-bottom:12px; padding:8px 14px; font-size:13px; }
+.dx-chk summary { cursor:pointer; }
+.dx-chk > div { margin-top:6px; display:grid; gap:3px; }
+
