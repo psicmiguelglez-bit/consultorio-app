@@ -1,9 +1,9 @@
 'use client';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { crearClienteNavegador } from '@/lib/supabase/client';
 import { miConsultorio, anotarBitacora } from '@/lib/consultorio';
-import { hoyISO, fechaCorta, edadDe } from '@/lib/opciones';
+import { hoyISO, fechaCorta, edadDe, ESTADO_CIVIL } from '@/lib/opciones';
 import { hora12, pesos, etiquetaEstatus } from '@/lib/fechas';
 import { espaciosLibres, agendarCita } from '@/lib/agenda';
 import {
@@ -23,6 +23,7 @@ type H = Record<string, string>;
 type Tab = 'notas' | 'citas' | 'adeudos' | 'nueva' | 'editar';
 
 const v = (x?: string | null) => (x && String(x).trim() ? String(x) : '--');
+const TIPOS_FAMILIA = ['Familia Unida', 'Familia Separada', 'Padre Ausente', 'Madre Ausente', 'Viven solos', 'Viven con los Abuelos'];
 const lleno = (x?: string | null) => !!(x && String(x).trim() && String(x).trim() !== '--');
 
 /** Historial clínico: las 18 secciones, notas, citas, adeudos y editor con guardado automático */
@@ -128,22 +129,25 @@ export default function HistorialClinico({ id }: { id: string }) {
     window.open('https://wa.me/' + t + '?text=' + encodeURIComponent(msj), '_blank');
   }
 
-  const Sec = ({ n, children }: { n: number; children: React.ReactNode }) => (
-    <div className="hc-sec" id={'hc-s' + n}>
-      <div className="hc-sec-hdr">
-        <div className="hc-secnum">{String(n).padStart(2, '0')}</div>
-        <div className="hc-sec-titblk"><div className="hc-sec-tit">{SECCIONES_HC[n - 1][1]}</div><div className="hc-sec-sub">{SECCIONES_HC[n - 1][2]}</div></div>
-        <div className="hc-sec-prog no-imprimir"><span>{pct[n - 1]}%</span><div className="hc-prog-track"><div className="hc-prog-fill" style={{ width: pct[n - 1] + '%' }} /></div></div>
-      </div>
-      <div className="hc-sec-body">{children}</div>
-    </div>
-  );
-  const F = ({ l, x, req }: { l: string; x?: string | null; req?: boolean }) => (
-    <div><div className="hc-field-lbl">{l}{req && <span className="req"> *</span>}</div><div className="hc-field-val" style={{ whiteSpace: 'pre-wrap' }}>{v(x)}</div></div>
-  );
+  async function guardarHC(k: string, valor: string) {
+    const { data, error } = await crearClienteNavegador().rpc('hc_guardar', { p_paciente: id, p_cambios: { [k]: valor } });
+    if (error) throw new Error(faltaTabla(error.message) ? AVISO_SQL : error.message);
+    setH((x) => ({ ...x, [k]: valor }));
+    if (typeof data === 'string') setActualizado(data);
+  }
+  async function guardarPac(k: string, valor: string) {
+    const actual = p!;
+    const cambio: Record<string, unknown> = {};
+    if (k === 'telefono' || k === 'correo') cambio[k] = valor || null;
+    else { const datos = { ...(actual.datos || {}), [k]: valor }; if (!valor) delete datos[k]; cambio.datos = datos; }
+    const { error } = await crearClienteNavegador().from('pacientes').update(cambio).eq('id', id);
+    if (error) throw new Error(error.message);
+    setP({ ...actual, ...(cambio as Partial<Pac>) });
+  }
+  const ctx: EdCtx = { pct, guardarHC, guardarPac, avisar };
 
   return (
-    <>
+    <Ctx.Provider value={ctx}>
       <PestanasPacientes activa="historial" id={id} />
       {aviso && <p className="aviso no-imprimir">{aviso}</p>}
       {toast && <div className="ok-msg no-imprimir">✅ {toast}</div>}
@@ -284,95 +288,95 @@ export default function HistorialClinico({ id }: { id: string }) {
               <F l="Fecha de nacimiento" x={p.fecha_nacimiento ? fechaCorta(p.fecha_nacimiento) : ''} />
               <F l="Edad" x={edad != null ? edad + ' años' : ''} />
               <F l="Sexo / Género" x={d.genero} />
-              <F l="Estado civil" x={d.estado_civil} />
+              <F l="Estado civil" x={d.estado_civil} pk="estado_civil" />
               <F l="Escolaridad" x={escolaridad} />
-              <F l="Ocupación" x={d.ocupacion} />
-              <F l="Teléfono" x={p.telefono} />
-              <F l="Correo" x={p.correo} />
+              <F l="Ocupación" x={d.ocupacion} pk="ocupacion" />
+              <F l="Teléfono" x={p.telefono} pk="telefono" />
+              <F l="Correo" x={p.correo} pk="correo" />
               <F l="Primera consulta" x={p.fecha_ingreso ? fechaCorta(p.fecha_ingreso) : ''} />
-              <F l="Terapeuta responsable" x={h.TerapeutaAsignado || terapeuta} />
+              <F l="Terapeuta responsable" x={h.TerapeutaAsignado || terapeuta} k="TerapeutaAsignado" />
             </div>
-            <div className="hc-grid g1" style={{ marginTop: 16 }}><F l="Dirección" x={d.domicilio} /></div>
+            <div className="hc-grid g1" style={{ marginTop: 16 }}><F l="Dirección" x={d.domicilio} pk="domicilio" /></div>
             {esMenor && (
               <div style={{ marginTop: 16, paddingTop: 14, borderTop: '1px solid var(--ink-100)' }}>
                 <div className="hc-field-lbl" style={{ marginBottom: 10 }}>Datos del padre / tutor</div>
                 <div className="hc-grid">
                   <F l="Madre" x={[d.madre_nombre, d.madre_telefono].filter(Boolean).join(' · ')} />
                   <F l="Padre" x={[d.padre_nombre, d.padre_telefono].filter(Boolean).join(' · ')} />
-                  <F l="Tutor legal" x={d.tutor_legal} />
+                  <F l="Tutor legal" x={d.tutor_legal} pk="tutor_legal" />
                   <F l="Contacto de emergencia" x={[d.emergencia_nombre, d.emergencia_tel].filter(Boolean).join(' · ')} />
-                  <F l="Parentesco" x={d.emergencia_parentesco} />
-                  <F l="Vive con" x={d.vive_con} />
+                  <F l="Parentesco" x={d.emergencia_parentesco} pk="emergencia_parentesco" />
+                  <F l="Vive con" x={d.vive_con} pk="vive_con" />
                 </div>
               </div>
             )}
           </Sec>
           <Sec n={2}>
-            <div className="hc-grid"><F l="Quién solicita" x={h.Solicitante} /><F l="Inicio del problema" x={h.InicioProblema} /></div>
-            <div className="hc-grid g1" style={{ marginTop: 14 }}><F l="Motivo principal" x={motivo} /></div>
+            <div className="hc-grid"><F l="Quién solicita" x={h.Solicitante} k="Solicitante" /><F l="Inicio del problema" x={h.InicioProblema} k="InicioProblema" /></div>
+            <div className="hc-grid g1" style={{ marginTop: 14 }}><F l="Motivo principal" x={motivo} k="MotivoConsulta" /></div>
           </Sec>
           <Sec n={3}>
             <div className="hc-grid g1">
-              <F l="Evolución temporal" x={h.Evolucion} /><F l="Frecuencia e intensidad" x={h.FrecuenciaIntensidad} />
-              <F l="Factores desencadenantes" x={h.FactoresDesencadenantes} /><F l="Intentos previos de solución" x={h.IntentosSolucion} />
-              <F l="Tratamientos anteriores" x={h.TratamientosAnteriores} />
+              <F l="Evolución temporal" x={h.Evolucion} k="Evolucion" /><F l="Frecuencia e intensidad" x={h.FrecuenciaIntensidad} k="FrecuenciaIntensidad" />
+              <F l="Factores desencadenantes" x={h.FactoresDesencadenantes} k="FactoresDesencadenantes" /><F l="Intentos previos de solución" x={h.IntentosSolucion} k="IntentosSolucion" />
+              <F l="Tratamientos anteriores" x={h.TratamientosAnteriores} k="TratamientosAnteriores" />
             </div>
           </Sec>
           <Sec n={4}>
-            <div className="hc-grid g1"><F l="Antecedentes prenatales" x={h.AntecedentesPrenatales} /><F l="Antecedentes perinatales" x={h.AntecedentesPerinatales} /><F l="Desarrollo psicomotor" x={h.DesarrolloPsicomotor} /></div>
+            <div className="hc-grid g1"><F l="Antecedentes prenatales" x={h.AntecedentesPrenatales} k="AntecedentesPrenatales" /><F l="Antecedentes perinatales" x={h.AntecedentesPerinatales} k="AntecedentesPerinatales" /><F l="Desarrollo psicomotor" x={h.DesarrolloPsicomotor} k="DesarrolloPsicomotor" /></div>
           </Sec>
           <Sec n={5}>
             <div className="hc-grid">
-              <F l="Enfermedades relevantes" x={h.Enfermedades} /><F l="Traumatismos craneoencefálicos" x={h.Traumatismos} /><F l="Hospitalizaciones" x={h.Hospitalizaciones} />
-              <F l="Cirugías" x={h.Cirugias} /><F l="Epilepsia / Neurológicas" x={h.Neurologicas} /><F l="Medicación actual" x={h.MedicamentosActuales} /><F l="Alergias" x={h.Alergias} />
+              <F l="Enfermedades relevantes" x={h.Enfermedades} k="Enfermedades" /><F l="Traumatismos craneoencefálicos" x={h.Traumatismos} k="Traumatismos" /><F l="Hospitalizaciones" x={h.Hospitalizaciones} k="Hospitalizaciones" />
+              <F l="Cirugías" x={h.Cirugias} k="Cirugias" /><F l="Epilepsia / Neurológicas" x={h.Neurologicas} k="Neurologicas" /><F l="Medicación actual" x={h.MedicamentosActuales} k="MedicamentosActuales" /><F l="Alergias" x={h.Alergias} k="Alergias" />
             </div>
           </Sec>
           <Sec n={6}>
             <div className="hc-grid">
-              <F l="Diagnósticos previos" x={h.DiagnosticosPrevios} /><F l="Psicoterapia anterior" x={h.PsicoterapiaAnterior} /><F l="Hospitalizaciones psiquiátricas" x={h.HospitalizacionesPsiquiatricas} />
-              <F l="Uso de psicofármacos" x={h.Psicofarmacos} /><F l="Intentos suicidas" x={h.IntentosSuicidas} /><F l="Autolesiones" x={h.Autolesiones} />
+              <F l="Diagnósticos previos" x={h.DiagnosticosPrevios} k="DiagnosticosPrevios" /><F l="Psicoterapia anterior" x={h.PsicoterapiaAnterior} k="PsicoterapiaAnterior" /><F l="Hospitalizaciones psiquiátricas" x={h.HospitalizacionesPsiquiatricas} k="HospitalizacionesPsiquiatricas" />
+              <F l="Uso de psicofármacos" x={h.Psicofarmacos} k="Psicofarmacos" /><F l="Intentos suicidas" x={h.IntentosSuicidas} k="IntentosSuicidas" /><F l="Autolesiones" x={h.Autolesiones} k="Autolesiones" />
             </div>
           </Sec>
           <Sec n={7}>
-            <div className="hc-grid g1"><F l="Estructura familiar" x={d.tipo_familia || d.vive_con} /><F l="Relación entre miembros" x={h.RelacionFamiliar} /><F l="Antecedentes psiquiátricos familiares" x={h.AntecedentesFamiliares} /></div>
+            <div className="hc-grid g1"><F l="Estructura familiar" x={d.tipo_familia || d.vive_con} pk="tipo_familia" /><F l="Relación entre miembros" x={h.RelacionFamiliar} k="RelacionFamiliar" /><F l="Antecedentes psiquiátricos familiares" x={h.AntecedentesFamiliares} k="AntecedentesFamiliares" /></div>
           </Sec>
           <Sec n={8}>
             <div className="hc-grid">
               <F l="Escuela actual" x={[d.escuela, [d.grado, d.grupo].filter(Boolean).join(' '), d.turno].filter(Boolean).join(' · ')} />
-              <F l="Rendimiento académico" x={h.Rendimiento} /><F l="Materias con dificultad" x={h.Dificultades} />
-              <F l="Conducta en clase" x={h.ConductaEscolar} /><F l="Repitencia" x={h.Repitencia} /><F l="Bullying" x={h.Bullying} />
+              <F l="Rendimiento académico" x={h.Rendimiento} k="Rendimiento" /><F l="Materias con dificultad" x={h.Dificultades} k="Dificultades" />
+              <F l="Conducta en clase" x={h.ConductaEscolar} k="ConductaEscolar" /><F l="Repitencia" x={h.Repitencia} k="Repitencia" /><F l="Bullying" x={h.Bullying} k="Bullying" />
             </div>
           </Sec>
           <Sec n={9}>
-            <div className="hc-grid"><F l="Ocupación actual" x={d.ocupacion} /><F l="Estabilidad laboral" x={h.EstabilidadLaboral} /><F l="Estrés laboral" x={h.EstresLaboral} /></div>
+            <div className="hc-grid"><F l="Ocupación actual" x={d.ocupacion} pk="ocupacion" /><F l="Estabilidad laboral" x={h.EstabilidadLaboral} k="EstabilidadLaboral" /><F l="Estrés laboral" x={h.EstresLaboral} k="EstresLaboral" /></div>
           </Sec>
           <Sec n={10}>
-            <div className="hc-grid g1"><F l="Amigos / Relaciones" x={h.RelacionesSociales} /><F l="Actividades recreativas" x={h.ActividadesRecreativas} /><F l="Apoyo social" x={h.ApoyoSocial} /></div>
+            <div className="hc-grid g1"><F l="Amigos / Relaciones" x={h.RelacionesSociales} k="RelacionesSociales" /><F l="Actividades recreativas" x={h.ActividadesRecreativas} k="ActividadesRecreativas" /><F l="Apoyo social" x={h.ApoyoSocial} k="ApoyoSocial" /></div>
           </Sec>
           <Sec n={11}>
-            <div className="hc-grid"><F l="Orientación" x={h.Orientacion} /><F l="Atención" x={h.Atencion} /><F l="Memoria" x={h.Memoria} /><F l="Lenguaje" x={h.Lenguaje} /><F l="Juicio e Insight" x={h.JuicioInsight} /></div>
-            <div className="hc-grid g1" style={{ marginTop: 14 }}><F l="Apariencia y conducta" x={h.AparienciaConducta} /><F l="Pensamiento" x={h.Pensamiento} /><F l="Afecto y estado de ánimo" x={h.AfectoEstadoAnimo} /></div>
+            <div className="hc-grid"><F l="Orientación" x={h.Orientacion} k="Orientacion" /><F l="Atención" x={h.Atencion} k="Atencion" /><F l="Memoria" x={h.Memoria} k="Memoria" /><F l="Lenguaje" x={h.Lenguaje} k="Lenguaje" /><F l="Juicio e Insight" x={h.JuicioInsight} k="JuicioInsight" /></div>
+            <div className="hc-grid g1" style={{ marginTop: 14 }}><F l="Apariencia y conducta" x={h.AparienciaConducta} k="AparienciaConducta" /><F l="Pensamiento" x={h.Pensamiento} k="Pensamiento" /><F l="Afecto y estado de ánimo" x={h.AfectoEstadoAnimo} k="AfectoEstadoAnimo" /></div>
           </Sec>
           <Sec n={12}>
-            <div className="hc-grid g1"><F l="Pruebas aplicadas" x={h.PruebasAplicadas} /><F l="Puntuaciones" x={h.Puntuaciones} /><F l="Interpretación clínica" x={h.Interpretacion} /></div>
+            <div className="hc-grid g1"><F l="Pruebas aplicadas" x={h.PruebasAplicadas} k="PruebasAplicadas" /><F l="Puntuaciones" x={h.Puntuaciones} k="Puntuaciones" /><F l="Interpretación clínica" x={h.Interpretacion} k="Interpretacion" /></div>
           </Sec>
           <Sec n={13}>
             <div className="hc-form3">
-              <div className="hc-fcol"><div className="hc-fcol-tit">¿Qué pasa?</div><div className="hc-fcol-val">{v(h.FormulacionQue)}</div></div>
-              <div className="hc-fcol"><div className="hc-fcol-tit">¿Por qué?</div><div className="hc-fcol-val">{v(h.FormulacionPorque)}</div></div>
-              <div className="hc-fcol"><div className="hc-fcol-tit">¿Qué lo mantiene?</div><div className="hc-fcol-val">{v(h.FormulacionFactores)}</div></div>
+              <div className="hc-fcol"><div className="hc-fcol-tit">¿Qué pasa?</div><Editable className="hc-fcol-val" valor={h.FormulacionQue} k="FormulacionQue" /></div>
+              <div className="hc-fcol"><div className="hc-fcol-tit">¿Por qué?</div><Editable className="hc-fcol-val" valor={h.FormulacionPorque} k="FormulacionPorque" /></div>
+              <div className="hc-fcol"><div className="hc-fcol-tit">¿Qué lo mantiene?</div><Editable className="hc-fcol-val" valor={h.FormulacionFactores} k="FormulacionFactores" /></div>
             </div>
           </Sec>
           <Sec n={14}>
             <div className="hc-diag">
               <div className="hc-diag-code">{dx ? dx[1] : '—'}</div>
-              <div className="hc-diag-name">{dx ? dx[2] || '--' : v(h.DiagnosticoPrincipal)}</div>
-              <div style={{ marginTop: 12 }}><div className="hc-field-lbl">Diagnósticos secundarios</div><div className="hc-field-val" style={{ marginTop: 3, whiteSpace: 'pre-wrap' }}>{v(h.DiagnosticosSecundarios)}</div></div>
+              <Editable className="hc-diag-name" valor={h.DiagnosticoPrincipal} k="DiagnosticoPrincipal" mostrar={dx ? dx[2] || '--' : undefined} />
+              <div style={{ marginTop: 12 }}><div className="hc-field-lbl">Diagnósticos secundarios</div><Editable className="hc-field-val" valor={h.DiagnosticosSecundarios} k="DiagnosticosSecundarios" /></div>
             </div>
           </Sec>
           <Sec n={15}>
-            <div className="hc-grid g1"><F l="Objetivos terapéuticos" x={h.ObjetivosTerapeuticos} /><F l="Técnicas a utilizar" x={h.Tecnicas} /></div>
-            <div className="hc-grid g2" style={{ marginTop: 14 }}><F l="Frecuencia de sesiones" x={h.FrecuenciaTratamiento} /><F l="Duración estimada" x={h.DuracionTratamiento} /></div>
+            <div className="hc-grid g1"><F l="Objetivos terapéuticos" x={h.ObjetivosTerapeuticos} k="ObjetivosTerapeuticos" /><F l="Técnicas a utilizar" x={h.Tecnicas} k="Tecnicas" /></div>
+            <div className="hc-grid g2" style={{ marginTop: 14 }}><F l="Frecuencia de sesiones" x={h.FrecuenciaTratamiento} k="FrecuenciaTratamiento" /><F l="Duración estimada" x={h.DuracionTratamiento} k="DuracionTratamiento" /></div>
           </Sec>
           <Sec n={16}>
             {notas.length === 0 ? <p className="mutado">Sin notas de evolución registradas</p> : notas.map((n, i) => (
@@ -393,8 +397,9 @@ export default function HistorialClinico({ id }: { id: string }) {
           </Sec>
           <Sec n={17}>
             <div className="hc-consent3">
-              {[['📄', 'Consentimiento informado', h.ConsentimientoInformado], ['🔒', 'Aviso de privacidad', h.AvisoPrivacidad], ['🤝', 'Contrato terapéutico', h.ContratoTerapeutico]].map(([i, l, x]) => (
-                <div key={l} className={'hc-ccard' + (/firmado/i.test(x || '') ? ' ok' : '')}><div className="hc-cicon">{i}</div><div className="hc-clbl">{l}</div><div className="hc-cval">{x || 'Pendiente'}</div></div>
+              {([['📄', 'Consentimiento informado', 'ConsentimientoInformado'], ['🔒', 'Aviso de privacidad', 'AvisoPrivacidad'], ['🤝', 'Contrato terapéutico', 'ContratoTerapeutico']] as const).map(([i, l, k]) => (
+                <div key={l} className={'hc-ccard' + (/firmado/i.test(h[k] || '') ? ' ok' : '')}><div className="hc-cicon">{i}</div><div className="hc-clbl">{l}</div>
+                  <Editable className="hc-cval" valor={h[k]} k={k} mostrar={h[k] || 'Pendiente'} /></div>
               ))}
             </div>
             <p className="mutado no-imprimir" style={{ marginBottom: 0 }}>Para imprimir los formatos: <Link href={'/documentos?p=' + id}>📄 Documentos del paciente</Link></p>
@@ -409,7 +414,7 @@ export default function HistorialClinico({ id }: { id: string }) {
           </Sec>
         </div>
       </div>
-    </>
+    </Ctx.Provider>
   );
 }
 
@@ -633,6 +638,83 @@ function EditorHC({ id, inicial, motivoFicha, onGuardado, onCerrar }: {
           <span style={{ fontSize: 13, fontWeight: 600, color: msg.c }}>{msg.t}</span>
         </div>
       </div>
+    </div>
+  );
+}
+
+/* ───────── Edición en el lugar: clic en un dato → se corrige ahí mismo ───────── */
+type EdCtx = { pct: number[]; guardarHC: (k: string, v: string) => Promise<void>; guardarPac: (k: string, v: string) => Promise<void>; avisar: (t: string) => void };
+const Ctx = createContext<EdCtx | null>(null);
+const OPS: Record<string, readonly string[]> = Object.fromEntries(EDITOR_HC.flatMap((s) => s.campos.filter((c) => c.ops).map((c) => [c.k, c.ops!])));
+const OPS_PAC: Record<string, readonly string[]> = { estado_civil: ESTADO_CIVIL, tipo_familia: TIPOS_FAMILIA };
+
+function Sec({ n, children }: { n: number; children: React.ReactNode }) {
+  const c = useContext(Ctx)!;
+  return (
+    <div className="hc-sec" id={'hc-s' + n}>
+      <div className="hc-sec-hdr">
+        <div className="hc-secnum">{String(n).padStart(2, '0')}</div>
+        <div className="hc-sec-titblk"><div className="hc-sec-tit">{SECCIONES_HC[n - 1][1]}</div><div className="hc-sec-sub">{SECCIONES_HC[n - 1][2]}</div></div>
+        <div className="hc-sec-prog no-imprimir"><span>{c.pct[n - 1]}%</span><div className="hc-prog-track"><div className="hc-prog-fill" style={{ width: c.pct[n - 1] + '%' }} /></div></div>
+      </div>
+      <div className="hc-sec-body">{children}</div>
+    </div>
+  );
+}
+
+function F({ l, x, req, k, pk }: { l: string; x?: string | null; req?: boolean; k?: string; pk?: string }) {
+  const c = useContext(Ctx)!;
+  return (
+    <div>
+      <div className="hc-field-lbl">{l}{req && <span className="req"> *</span>}</div>
+      {k || pk ? <Editable className="hc-field-val" valor={x} k={k} pk={pk} />
+        : <div className="hc-field-val hci-alta" style={{ whiteSpace: 'pre-wrap' }} title="Este dato se cambia en «Ingreso / actualizar»"
+            onClick={() => c.avisar('Ese dato se cambia en «Ingreso / actualizar» (ficha completa del paciente)')}>{v(x)}</div>}
+    </div>
+  );
+}
+
+function Editable({ valor, k, pk, className, mostrar }: { valor?: string | null; k?: string; pk?: string; className?: string; mostrar?: string }) {
+  const c = useContext(Ctx)!;
+  const [editando, setEditando] = useState(false);
+  const [txt, setTxt] = useState('');
+  const [ocupado, setOcupado] = useState(false);
+  const [err, setErr] = useState('');
+  const ops = k ? OPS[k] : pk ? OPS_PAC[pk] : undefined;
+  const actual = lleno(valor) ? String(valor) : '';
+
+  function abrir() { if (editando) return; setTxt(actual); setErr(''); setEditando(true); }
+  async function guardar() {
+    setOcupado(true); setErr('');
+    try {
+      const nuevo = txt.trim();
+      if (k) await c.guardarHC(k, nuevo); else if (pk) await c.guardarPac(pk, nuevo);
+      setEditando(false); c.avisar('Guardado');
+    } catch (e) { setErr((e as Error).message); } finally { setOcupado(false); }
+  }
+
+  if (!editando) {
+    return <div className={(className || '') + ' hci-ed'} style={{ whiteSpace: 'pre-wrap' }} title="Clic para corregir" onClick={abrir}>{mostrar ?? v(valor)}</div>;
+  }
+  return (
+    <div className={(className || '') + ' hci-editando'}>
+      {ops ? (
+        <select className="hci-ta" value={txt} autoFocus onChange={(e) => setTxt(e.target.value)} onKeyDown={(e) => { if (e.key === 'Escape') setEditando(false); }}>
+          <option value="">-- Sin dato --</option>
+          {ops.map((o) => <option key={o}>{o}</option>)}
+          {txt && !ops.includes(txt) && <option>{txt}</option>}
+        </select>
+      ) : (
+        <textarea className="hci-ta" autoFocus rows={Math.min(8, Math.max(2, Math.ceil(txt.length / 70)))} value={txt} onChange={(e) => setTxt(e.target.value)}
+          onFocus={(e) => e.currentTarget.setSelectionRange(e.currentTarget.value.length, e.currentTarget.value.length)}
+          onKeyDown={(e) => { if (e.key === 'Escape') setEditando(false); if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) guardar(); }} />
+      )}
+      <div className="hci-bts">
+        <button className="boton chico" disabled={ocupado} onClick={guardar}>{ocupado ? 'Guardando…' : 'Guardar'}</button>
+        <button className="boton sec chico" disabled={ocupado} onClick={() => setEditando(false)}>Cancelar</button>
+        {!ops && <span className="mutado" style={{ fontSize: 11, alignSelf: 'center' }}>Ctrl + Enter guarda · Esc cancela</span>}
+      </div>
+      {err && <div className="error" style={{ fontSize: 12, marginTop: 4 }}>{err}</div>}
     </div>
   );
 }
