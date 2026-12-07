@@ -883,3 +883,7 @@ html.presentacion .vista-fin .rep-kpi .v, html.presentacion .vista-fin .rep td.n
 html.presentacion .fin .kpi b, html.presentacion .fin td.num, html.presentacion .hc-admin4 .hc-aval { filter: blur(7px); user-select: none; }
 @media print { .franja-presentacion { display: none; } }
 @media (max-width: 760px) { .app-header .boton.chico { padding: 6px 9px; font-size: 12px; } }
+
+/* Gráficas del Dashboard (igual al original) */
+.dash-charts-grid { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 20px; align-items: center; }
+@media (max-width: 1024px) { .dash-charts-grid { grid-template-columns: 1fr; } }

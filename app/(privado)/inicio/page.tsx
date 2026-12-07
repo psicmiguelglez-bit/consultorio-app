@@ -77,36 +77,37 @@ export default function Dashboard() {
   }, [pacs, citas, pend, hoy, lunes]);
   const tablaHoy = k.hoy.filter((c) => filtro === 'todos' || c.estatus === filtro);
 
+  // Gráficas igual al sistema original: últimos 30 días (de hoy hacia atrás)
   const graficas = useMemo(() => {
+    const css = (v: string, d: string) => { try { return getComputedStyle(document.documentElement).getPropertyValue(v).trim() || d; } catch { return d; } };
     const ult = citas.filter((c) => c.fecha >= desde30 && c.fecha <= hoy);
     const dias = Array.from({ length: 30 }, (_, i) => sumarDias(desde30, i));
-    const agend = ult.filter((c) => c.estatus !== 'CANCELADA').length;
-    const real = ult.filter((c) => c.estatus === 'REALIZADA').length;
-    const faltas = ult.filter((c) => c.estatus === 'FALTO').length;
-    const asist = real + faltas ? Math.round((100 * real) / (real + faltas)) : 0;
-    const nombres = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
-    const porDia = [1, 2, 3, 4, 5, 6].map((w) => ult.filter((c) => c.estatus === 'REALIZADA' && new Date(c.fecha + 'T12:00:00').getDay() === w).length);
-    const top = porDia.indexOf(Math.max(...porDia));
-    const sinEjes = { x: { display: false }, y: { display: false, beginAtZero: true } };
     const linea: ChartConfiguration<'line'> = {
       type: 'line',
-      data: { labels: dias, datasets: [
-        { data: dias.map((d) => ult.filter((c) => c.fecha === d && c.estatus !== 'CANCELADA').length), borderColor: '#aebbcb', borderWidth: 1.5, pointRadius: 0, tension: .3 },
-        { data: dias.map((d) => ult.filter((c) => c.fecha === d && c.estatus === 'REALIZADA').length), borderColor: '#3d8e6e', backgroundColor: 'rgba(61,142,110,.10)', fill: true, borderWidth: 2, pointRadius: 0, tension: .3 },
-      ] },
-      options: { plugins: { legend: { display: false }, tooltip: { enabled: false } }, scales: sinEjes },
+      data: {
+        labels: dias.map((d) => d.slice(8, 10) + '/' + d.slice(5, 7)),
+        datasets: [{ label: 'Citas por día', data: dias.map((d) => ult.filter((c) => c.fecha === d).length), borderColor: css('--mint-500', '#7888a0'), backgroundColor: css('--mint-100', '#e4e9f0'), fill: true, tension: 0.3, pointRadius: 2, borderWidth: 2 }],
+      },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false }, title: { display: true, text: 'Citas por día' } },
+        scales: { y: { beginAtZero: true, ticks: { precision: 0 } }, x: { ticks: { maxTicksLimit: 10, font: { size: 10 } } } } },
     };
+    const conteo: Record<string, number> = {};
+    ult.forEach((c) => { conteo[c.estatus] = (conteo[c.estatus] || 0) + 1; });
+    const colores: Record<string, string> = { REALIZADA: css('--mint-500', '#7888a0'), PROGRAMADA: css('--info', '#4a7fa8'), CANCELADA: css('--danger', '#b04a4a'), FALTO: css('--ink-300', '#c2cbc5') };
+    const etiquetas = Object.keys(conteo);
     const dona: ChartConfiguration<'doughnut'> = {
       type: 'doughnut',
-      data: { labels: ['Realizadas', 'Faltas'], datasets: [{ data: [real, faltas], backgroundColor: ['#3d8e6e', '#e4e9f0'], borderWidth: 0 }] },
-      options: { cutout: '72%', plugins: { legend: { display: false }, tooltip: { enabled: false } } },
+      data: { labels: etiquetas.map((e) => (e === 'FALTO' ? 'FALTÓ' : e)), datasets: [{ data: etiquetas.map((e) => conteo[e]), backgroundColor: etiquetas.map((e) => colores[e] || css('--ink-300', '#c2cbc5')), borderWidth: 1 }] },
+      options: { responsive: true, maintainAspectRatio: false, cutout: '60%', plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 10 } } }, title: { display: true, text: 'Estatus de citas' } } },
     };
+    const porDia = [0, 0, 0, 0, 0, 0, 0];
+    ult.forEach((c) => { if (c.estatus !== 'REALIZADA') return; const js = new Date(c.fecha + 'T12:00:00').getDay(); porDia[js === 0 ? 6 : js - 1]++; });
     const barras: ChartConfiguration<'bar'> = {
       type: 'bar',
-      data: { labels: nombres, datasets: [{ data: porDia, backgroundColor: porDia.map((_, i) => (i === top ? '#4f5f76' : '#cbd4df')), borderRadius: 4 }] },
-      options: { plugins: { legend: { display: false } }, scales: { x: { grid: { display: false }, border: { display: false }, ticks: { font: { size: 10 } } }, y: { display: false, beginAtZero: true } } },
+      data: { labels: ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'], datasets: [{ label: 'Realizadas', data: porDia, backgroundColor: css('--mint-400', '#8b9bb1'), borderRadius: 4 }] },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false }, title: { display: true, text: 'Ocupación por día' } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } },
     };
-    return { linea, dona, barras, agend, real, faltas, asist, topDia: porDia[top] ? nombres[top] : '—', topN: porDia[top] || 0 };
+    return { linea, dona, barras, total: ult.length };
   }, [citas, desde30, hoy]);
 
   const h = new Date().getHours();
@@ -135,18 +136,17 @@ export default function Dashboard() {
           <div className="dash-stat-foot">{k.semana.filter((c) => c.estatus === 'REALIZADA').length} realizadas · {k.semana.filter((c) => c.estatus === 'PROGRAMADA' && c.fecha >= hoy).length} por venir</div></div>
       </div>
 
-      <div className="ejec">
-        <div className="ejec-item">
-          <div className="ejec-txt"><div className="dash-stat-lbl">Citas · últimos 30 días</div><div className="ejec-num">{graficas.real}<small> de {graficas.agend} realizadas</small></div></div>
-          <div className="ejec-graf"><Grafica config={graficas.linea} /></div>
+      <div className="card" style={{ marginBottom: 24 }}>
+        <div className="card-header">
+          <h3>📈 Actividad del centro — últimos 30 días</h3>
+          <span style={{ fontSize: 11, color: 'var(--ink-400)' }}>{graficas.total} citas en el periodo</span>
         </div>
-        <div className="ejec-item">
-          <div className="ejec-txt"><div className="dash-stat-lbl">Asistencia</div><div className="ejec-num">{graficas.asist} %<small> · {graficas.faltas} faltas</small></div></div>
-          <div className="ejec-graf dona"><Grafica config={graficas.dona} /></div>
-        </div>
-        <div className="ejec-item">
-          <div className="ejec-txt"><div className="dash-stat-lbl">Día con más sesiones</div><div className="ejec-num">{graficas.topDia}<small> · {graficas.topN} sesiones</small></div></div>
-          <div className="ejec-graf"><Grafica config={graficas.barras} /></div>
+        <div className="card-body">
+          <div className="dash-charts-grid">
+            <div style={{ position: 'relative', height: 200 }}><Grafica config={graficas.linea} /></div>
+            <div style={{ position: 'relative', height: 200 }}><Grafica config={graficas.dona} /></div>
+            <div style={{ position: 'relative', height: 200 }}><Grafica config={graficas.barras} /></div>
+          </div>
         </div>
       </div>
 
