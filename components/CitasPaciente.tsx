@@ -92,6 +92,7 @@ export default function CitasPaciente({ id }: { id: string }) {
         <Link href="/pacientes?ir=citas" className="boton sec chico">← Buscar otro</Link>
         <button className="boton chico btn-wa" onClick={whatsapp}>📱 WhatsApp</button>
         <button className="boton chico" style={{ background: '#f59e0b' }} onClick={() => setVerProx(true)}>📅 Próxima Cita</button>
+        <Link href={'/ruta?paciente=' + encodeURIComponent(p.codigo)} className="boton sec chico">🧭 Ruta clínica</Link>
         <button className="boton chico" onClick={() => setVerUpd((v) => !v)}>✏️ Actualizar Datos</button>
       </div>
 

@@ -6,6 +6,8 @@ export type Miembro = { user_id: string; consultorio_id: string; rol: string; no
 let cache: Miembro | null = null;
 export async function miConsultorio(): Promise<Miembro> {
   if (cache) return cache;
+  // Solo para pruebas locales (nunca en producción)
+  if (process.env.NODE_ENV !== 'production') { const w = window as unknown as { __miembroPrueba?: Miembro }; if (w.__miembroPrueba) return w.__miembroPrueba; }
   const sb = crearClienteNavegador();
   const { data: { user } } = await sb.auth.getUser();
   if (!user) throw new Error('Sesión terminada; vuelva a entrar.');

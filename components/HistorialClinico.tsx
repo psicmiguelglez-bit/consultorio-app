@@ -190,6 +190,7 @@ export default function HistorialClinico({ id }: { id: string }) {
             <button className="hc-icon-btn" title="Llamar" onClick={() => p.telefono && window.open('tel:' + p.telefono)}>📞</button>
             <button className="hc-icon-btn" title="Correo" onClick={() => p.correo && window.open('mailto:' + p.correo)}>✉</button>
             <button className="hc-icon-btn" title="Carpeta en mi Google Drive" onClick={() => abrirCarpeta(id).catch((e) => avisar('⚠ ' + mensajeDrive(e)))}>📁</button>
+            <Link href={'/ruta?paciente=' + encodeURIComponent(p.codigo)} className="boton sec chico">🧭 Ruta</Link>
             <button className="boton sec chico" onClick={() => window.print()}>🖨 Imprimir</button>
             <button className="boton sec chico" style={{ borderColor: '#25d366', color: '#1a9e4b' }} onClick={whatsapp}>📱 WhatsApp</button>
             <button className="boton chico" onClick={() => abrirTab('nueva')}>+ Nueva nota de sesión</button>

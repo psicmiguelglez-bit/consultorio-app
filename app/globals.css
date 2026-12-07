@@ -887,3 +887,12 @@ html.presentacion .fin .kpi b, html.presentacion .fin td.num, html.presentacion 
 /* Gráficas del Dashboard (igual al original) */
 .dash-charts-grid { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 20px; align-items: center; }
 @media (max-width: 1024px) { .dash-charts-grid { grid-template-columns: 1fr; } }
+
+/* Ruta clínica: variables del sistema original y avisos */
+:root { --accent: var(--mint-500); --accent-bg: var(--mint-50); --border: var(--ink-200); --border-light: var(--ink-100); --text-secondary: var(--ink-600); }
+#ru-toasts { position: fixed; right: 18px; bottom: 18px; z-index: 9000; display: flex; flex-direction: column; gap: 8px; max-width: 420px; }
+.ru-toast { background: #1f2a3a; color: #fff; padding: 10px 14px; border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,.2); font-size: 13.5px; transition: opacity .4s; }
+.ru-toast.error { background: #b04a4a; } .ru-toast.warning { background: #b45309; } .ru-toast.info { background: #4a5d78; }
+.ruta-host #view-ruta { display: block; }
+.ruta-host label.ru-mini { display: inline-flex; align-items: center; gap: 5px; margin: 0; font-weight: 400; }
+.ruta-host input[type=checkbox], .ruta-host input[type=radio] { width: auto; min-height: 0; }

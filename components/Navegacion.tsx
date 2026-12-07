@@ -19,7 +19,7 @@ const SECCIONES = [
   { t: 'Administración', links: [{ href: '/finanzas', t: 'Finanzas y reportes', i: '💰' }] },
   { t: 'Neuropsicología', links: [
     { href: '/proximamente/pruebas', t: 'Pruebas del paciente', i: '✏️' },
-    { href: '/proximamente/ruta', t: 'Ruta clínica 6-18', i: '🧭' },
+    { href: '/ruta', t: 'Ruta clínica 6-18', i: '🧭' },
     { href: '/proximamente/guia', t: 'Guía de sesiones', i: '📚' },
     { href: '/proximamente/diagnostico', t: 'Diagnóstico neuropsicológico', i: '🩺' },
   ] },
