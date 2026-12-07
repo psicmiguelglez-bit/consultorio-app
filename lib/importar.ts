@@ -179,13 +179,14 @@ export async function importar(L: Libro, consultorio_id: string, avance: Avance)
   // 3) Notas de sesión
   avance('Revisando notas…');
   const { data: n0 } = await sb.from('notas_sesion').select('paciente_id, fecha, numero').eq('consultorio_id', consultorio_id);
-  const notasYa = new Set(((n0 as { paciente_id: string; fecha: string; numero: number | null }[]) || []).map((x) => `${x.paciente_id}|${x.fecha}|${x.numero ?? ''}`));
+  // Cuántas hay ya en la plataforma con la misma clave: así dos notas del mismo día no se pierden y al repetir no se duplican
+  const notasYa = new Map<string, number>(); ((n0 as { paciente_id: string; fecha: string; numero: number | null }[]) || []).forEach((x) => { const k = `${x.paciente_id}|${x.fecha}|${x.numero ?? ''}`; notasYa.set(k, (notasYa.get(k) || 0) + 1); });
   const notas: Fila[] = [];
   hoja(L, 'SESIONES_NOTAS').forEach((f) => {
     const p = pid(f); if (!p) { falta('Notas', f); return; }
     const fe = fecha(f.FechaSesion) || fecha(f.Fecha); if (!fe) return;
     const num = n(f.NumeroSesion);
-    const k = `${p}|${fe}|${num ?? ''}`; if (notasYa.has(k)) { (res.Notas ||= { nuevos: 0, ya: 0, errores: [] }).ya++; return; } notasYa.add(k);
+    const k = `${p}|${fe}|${num ?? ''}`; const q = notasYa.get(k) || 0; if (q > 0) { notasYa.set(k, q - 1); (res.Notas ||= { nuevos: 0, ya: 0, errores: [] }).ya++; return; }
     const soap = ['SOAP_Subjetivo', 'SOAP_Objetivo', 'SOAP_Analisis', 'SOAP_Plan'].some((c) => t(f[c]));
     const extra = [t(f.Diagnostico) && 'Diagnóstico: ' + t(f.Diagnostico), t(f.ProximaSesion) && 'Próxima sesión: ' + t(f.ProximaSesion)].filter(Boolean).join('\n');
     notas.push({
@@ -200,13 +201,13 @@ export async function importar(L: Libro, consultorio_id: string, avance: Avance)
   // 4) Pagos
   avance('Revisando pagos…');
   const { data: g0 } = await sb.from('pagos').select('paciente_id, fecha, monto, concepto').eq('consultorio_id', consultorio_id);
-  const pagosYa = new Set(((g0 as Fila[]) || []).map((x) => `${x.paciente_id}|${x.fecha}|${Number(x.monto)}|${t(x.concepto)}`));
+  const pagosYa = new Map<string, number>(); ((g0 as Fila[]) || []).forEach((x) => { const k = `${x.paciente_id}|${x.fecha}|${Number(x.monto)}|${t(x.concepto)}`; pagosYa.set(k, (pagosYa.get(k) || 0) + 1); });
   const pagos: Fila[] = [];
   hoja(L, 'FINANZAS').forEach((f) => {
     const p = pid(f); if (!p) { falta('Pagos', f); return; }
     const monto = n(f.Monto), fe = fecha(f.Fecha); if (!monto || monto <= 0 || !fe) return;
     const concepto = [t(f.Concepto), t(f.MetodoPagoEspecifico)].filter(Boolean).join(' · ') || null;
-    const k = `${p}|${fe}|${monto}|${concepto || ''}`; if (pagosYa.has(k)) { (res.Pagos ||= { nuevos: 0, ya: 0, errores: [] }).ya++; return; } pagosYa.add(k);
+    const k = `${p}|${fe}|${monto}|${concepto || ''}`; const q = pagosYa.get(k) || 0; if (q > 0) { pagosYa.set(k, q - 1); (res.Pagos ||= { nuevos: 0, ya: 0, errores: [] }).ya++; return; }
     pagos.push({ __ref: t(f.RegistroID), consultorio_id, paciente_id: p, fecha: fe, monto, metodo: metodo(f.MetodoPago), concepto });
   });
   await insertar('pagos', pagos.map(sinRef), res, 'Pagos', avance);
