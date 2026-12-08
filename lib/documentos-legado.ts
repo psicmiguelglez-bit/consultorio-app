@@ -92,7 +92,7 @@ function docsHTML(d, solo) {
     '<p>La evaluación consta de <b>entre 8 y 10 sesiones, con una frecuencia de una sesión por semana</b>. Al concluir, y solo con la autorización por escrito de los padres o tutores, se podrá entregar a la escuela un informe con las recomendaciones y los ajustes razonables sugeridos para apoyar al alumno.</p>' +
     '<p>Agradecemos las facilidades que puedan otorgarse para que el alumno asista a sus sesiones. Se extiende la presente a petición de los padres o tutores, para los fines que a ellos convengan.</p>' +
     '<p style="margin-top:10px">Atentamente</p>' +
-    '<div class="firmas dos">' + firma(C.resp ? docsEsc(C.resp) : 'Psicólogo(a) responsable', 'Neuropsicólogo · Cédula profesional: ____________') + firma('Enterado(a): madre, padre o tutor', tutor.indexOf('linea') < 0 ? docsEsc(d.tutor) : 'Nombre y firma') + '</div>' +
+    '<div class="firmas dos">' + firma(C.resp ? docsEsc(C.resp) : 'Psicólogo(a) responsable', 'Cédula profesional: ____________') + firma('Enterado(a): madre, padre o tutor', tutor.indexOf('linea') < 0 ? docsEsc(d.tutor) : 'Nombre y firma') + '</div>' +
     '<div class="sello">Sello del centro</div></section>';
   h = solo === 'constancia' ? cons : h + cons;
 

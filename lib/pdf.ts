@@ -10,6 +10,7 @@ export type DocPDF = {
   filas: [string, string | number | null | undefined][];
   secciones: SeccionPDF[];
   firma?: string;          // nombre del psicólogo
+  cedula?: string | null;  // cédula profesional (opcional; si no hay, queda la línea para escribirla a mano)
   pie?: string;
 };
 
@@ -108,6 +109,7 @@ export async function crearPDF(doc: DocPDF): Promise<Blob> {
     if (doc.firma) pdf.text(limpio(doc.firma), W / 2, y + 5, { align: 'center' });
     pdf.setFont('helvetica', 'normal'); pdf.setFontSize(9);
     pdf.text('Psicólogo tratante', W / 2, y + (doc.firma ? 9.5 : 5), { align: 'center' });
+    pdf.text(doc.cedula ? limpio('Cédula profesional: ' + doc.cedula) : 'Cédula profesional: ____________________', W / 2, y + (doc.firma ? 14 : 9.5), { align: 'center' });
   }
 
   // Pie con número de hoja

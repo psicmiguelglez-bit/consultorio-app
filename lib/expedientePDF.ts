@@ -3,7 +3,7 @@
 import { crearPDF } from './pdf';
 import { fechaCorta, edadDe } from './opciones';
 import { estadoDrive, subirArchivo, nombreArchivo, mensajeDrive } from './drive';
-import type { Nota } from './expediente';
+import { fechaHoraDe, type Nota, type Adenda } from './expediente';
 import type { Alta } from './altas';
 
 export type PacPDF = { id: string; codigo: string; nombre_completo: string; fecha_nacimiento?: string | null; fecha_ingreso?: string | null };
@@ -12,7 +12,7 @@ const num2 = (n: number | null | undefined) => (n == null ? '' : String(n).padSt
 export function nombreNota(n: Nota) {
   return nombreArchivo(n.fecha, 'Sesión ' + (num2(n.numero) || 's-n'), n.tipo === 'SOAP' ? 'Nota SOAP' : 'Nota de evolución');
 }
-export function pdfNota(n: Nota, p: PacPDF, psicologo: string) {
+export function pdfNota(n: Nota, p: PacPDF, psicologo: string, cedula?: string | null, adendas: Adenda[] = []) {
   const edad = edadDe(p.fecha_nacimiento || null);
   const soap = n.tipo === 'SOAP';
   return crearPDF({
@@ -20,18 +20,21 @@ export function pdfNota(n: Nota, p: PacPDF, psicologo: string) {
     filas: [
       ['Paciente', p.nombre_completo], ['ID', p.codigo], ['Edad', edad != null ? edad + ' años' : ''],
       ['Fecha de sesión', fechaCorta(n.fecha)], ['Número de sesión', n.numero ?? ''],
+      ['Registrada', fechaHoraDe(n.creado_en)], ['Elaboró', n.autor || psicologo],
       ...(n.pruebas ? [['Pruebas aplicadas', n.pruebas] as [string, string]] : []),
     ],
-    secciones: soap
+    secciones: (soap
       ? [{ t: 'S - Subjetivo', texto: n.subjetivo }, { t: 'O - Objetivo', texto: n.objetivo }, { t: 'A - Análisis', texto: n.analisis }, { t: 'P - Plan', texto: n.plan }]
       : [{ t: 'Temas tratados', texto: n.temas }, { t: 'Intervención realizada', texto: n.intervencion }, { t: 'Cambios observados', texto: n.cambios }, { t: 'Tareas asignadas', texto: n.tareas },
-        ...(n.observaciones ? [{ t: 'Observaciones adicionales', texto: n.observaciones }] : [])],
-    firma: psicologo,
+        ...(n.observaciones ? [{ t: 'Observaciones adicionales', texto: n.observaciones }] : [])]).concat(
+        adendas.map((a) => ({ t: 'Adenda · ' + fechaHoraDe(a.creado_en) + ' · ' + (a.autor || ''), texto: a.texto }))),
+    firma: n.autor || psicologo,
+    cedula: n.autor_cedula ?? cedula ?? null,
   });
 }
 
 export function nombreAlta(a: Alta) { return nombreArchivo(a.fecha_alta, 'Alta', 'Resumen'); }
-export function pdfAlta(a: Alta, p: PacPDF, psicologo: string) {
+export function pdfAlta(a: Alta, p: PacPDF, psicologo: string, cedula?: string | null) {
   return crearPDF({
     titulo: 'Resumen de alta',
     filas: [
@@ -42,6 +45,7 @@ export function pdfAlta(a: Alta, p: PacPDF, psicologo: string) {
     ],
     secciones: [{ t: 'Comentarios del psicólogo', texto: a.comentarios }, ...(a.recomendaciones ? [{ t: 'Recomendaciones', texto: a.recomendaciones }] : [])],
     firma: psicologo,
+    cedula: cedula ?? null,
   });
 }
 

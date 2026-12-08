@@ -148,8 +148,12 @@ export type Nota = {
   id: string; paciente_id: string; fecha: string; numero: number | null; tipo: 'EVOLUCION' | 'SOAP';
   temas: string | null; intervencion: string | null; cambios: string | null; tareas: string | null; observaciones: string | null;
   subjetivo: string | null; objetivo: string | null; analisis: string | null; plan: string | null; pruebas: string | null; plantilla: string | null;
-  creado_en: string;
+  creado_en: string; autor?: string | null; autor_cedula?: string | null;
 };
+export type Adenda = { id: string; nota_id: string; texto: string; autor: string | null; autor_cedula: string | null; creado_en: string };
+/** Hora local (12 h) de una marca de tiempo */
+export const horaDe = (ts?: string | null) => (ts ? new Date(ts).toLocaleTimeString('es-MX', { hour: 'numeric', minute: '2-digit' }) : '');
+export const fechaHoraDe = (ts?: string | null) => (ts ? new Date(ts).toLocaleDateString('es-MX', { day: 'numeric', month: 'short', year: 'numeric' }) + ' · ' + horaDe(ts) : '');
 
 /** Secundaria 116 «Siglo XXI»: por escuela o por fuente */
 export const es116 = (escuela?: string | null, fuente?: string | null) =>

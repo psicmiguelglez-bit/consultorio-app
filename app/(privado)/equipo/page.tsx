@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { crearClienteNavegador } from '@/lib/supabase/client';
 import { miConsultorio, anotarBitacora, type Miembro } from '@/lib/consultorio';
 import DatosConsultorio, { type DatosForm } from '@/components/DatosConsultorio';
+import Bitacora from '@/components/Bitacora';
 
 type Mi = { user_id: string; nombre: string; correo: string | null; rol: string; activo: boolean };
 type Inv = { id: string; codigo: string; email: string; tipo: string; rol: string | null; nombre: string | null; nombre_consultorio: string | null; creada_en: string; vence: string; usada_en: string | null };
@@ -92,6 +93,8 @@ export default function Equipo() {
 
       <Invitar titulo="Invitar a alguien a mi consultorio" tipo="equipo" yo={yo} listo={(t) => { setAviso(t); cargar(); }} />
       {equipo.length > 0 && <ListaInv titulo="Invitaciones a mi equipo" lista={equipo} borrar={borrarInv} />}
+
+      {yo?.rol === 'admin' && <Bitacora nombres={Object.fromEntries(miembros.map((x) => [x.user_id, x.nombre]))} />}
 
       {plataforma && <>
         <div style={{ marginTop: 26, paddingTop: 16, borderTop: '2px dashed var(--ink-200, #e2e8f0)' }}>

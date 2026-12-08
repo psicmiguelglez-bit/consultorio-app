@@ -15,6 +15,10 @@ import { abrirCarpeta, mensajeDrive } from '@/lib/drive';
 import { pdfNota, nombreNota, aDriveSiConectado } from '@/lib/expedientePDF';
 import { LogoCons, NombreCons } from '@/components/ConsDatos';
 import { cons } from '@/lib/marca';
+import Referencias from './Referencias';
+import VersionesHC from './VersionesHC';
+import { horaDe } from '@/lib/expediente';
+import { verExpediente } from '@/lib/consultorio';
 
 type Pac = {
   id: string; codigo: string; nombre_completo: string; fecha_nacimiento: string | null; fecha_ingreso: string | null; tipo_paciente: string | null;
@@ -22,7 +26,7 @@ type Pac = {
 };
 type Cita = { id: string; fecha: string; hora_inicio: string; estatus: string; motivo: string | null; costo: number | null };
 type H = Record<string, string>;
-type Tab = 'notas' | 'citas' | 'adeudos' | 'nueva' | 'editar';
+type Tab = 'notas' | 'citas' | 'adeudos' | 'nueva' | 'editar' | 'referencias' | 'versiones';
 
 const v = (x?: string | null) => (x && String(x).trim() ? String(x) : '--');
 const TIPOS_FAMILIA = ['Familia Unida', 'Familia Separada', 'Padre Ausente', 'Madre Ausente', 'Viven solos', 'Viven con los Abuelos'];
@@ -68,6 +72,7 @@ export default function HistorialClinico({ id }: { id: string }) {
     setActualizado(hd?.actualizado_en || '');
     setPagado(((e.data as { monto: number }[]) || []).reduce((s, x) => s + Number(x.monto), 0));
     setTerapeuta(m?.nombre || '');
+    verExpediente(id, (a.data as Pac).codigo);
   }, [id]);
   useEffect(() => { cargar(); }, [cargar]);
 
@@ -221,7 +226,9 @@ export default function HistorialClinico({ id }: { id: string }) {
             <button className={'hc-tabbtn' + (tab === 'citas' ? ' active' : '')} onClick={() => abrirTab('citas')}>Citas</button>
             <button className={'hc-tabbtn' + (tab === 'adeudos' ? ' active' : '')} onClick={() => abrirTab('adeudos')}>Adeudos</button>
             <button className={'hc-tabbtn add' + (tab === 'nueva' ? ' active' : '')} onClick={() => abrirTab('nueva')}>+ Nueva Nota</button>
+            <button className={'hc-tabbtn' + (tab === 'referencias' ? ' active' : '')} onClick={() => abrirTab('referencias')}>Referencias</button>
             <button className={'hc-tabbtn edit' + (tab === 'editar' ? ' active' : '')} onClick={() => abrirTab('editar')}>✏ Editar HC</button>
+            <button className={'hc-tabbtn' + (tab === 'versiones' ? ' active' : '')} onClick={() => abrirTab('versiones')}>🕘 Versiones</button>
           </div>
 
           <div className="no-imprimir">
@@ -229,14 +236,14 @@ export default function HistorialClinico({ id }: { id: string }) {
               <div className="card">
                 <div className="card-header"><h3>Notas de Sesión</h3></div>
                 <table className="data-table">
-                  <thead><tr><th>Fecha</th><th>Núm. Sesión</th><th>Resumen</th><th>Acciones</th></tr></thead>
+                  <thead><tr><th>Fecha</th><th>Núm. Sesión</th><th>Resumen</th><th>Elaboró</th><th>Acciones</th></tr></thead>
                   <tbody>
-                    {notas.length === 0 ? <tr><td colSpan={4} className="mutado" style={{ textAlign: 'center' }}>Sin notas registradas</td></tr> : notas.map((n, i) => {
+                    {notas.length === 0 ? <tr><td colSpan={5} className="mutado" style={{ textAlign: 'center' }}>Sin notas registradas</td></tr> : notas.map((n, i) => {
                       const r = n.observaciones || n.temas || n.subjetivo || '--';
                       return (
                         <tr key={n.id}>
-                          <td style={{ whiteSpace: 'nowrap' }}>{fechaCorta(n.fecha)}</td><td>{n.numero ?? notas.length - i}</td>
-                          <td>{r.slice(0, 60)}{r.length > 60 ? '…' : ''}</td>
+                          <td style={{ whiteSpace: 'nowrap' }}>{fechaCorta(n.fecha)}<br /><small className="mutado">{horaDe(n.creado_en)}</small></td><td>{n.numero ?? notas.length - i}</td>
+                          <td>{r.slice(0, 60)}{r.length > 60 ? '…' : ''}</td><td style={{ fontSize: 12.5 }}>{n.autor || ''}</td>
                           <td><button className="table-btn" onClick={() => setVerNota(n)}>Ver</button></td>
                         </tr>
                       );
@@ -276,6 +283,9 @@ export default function HistorialClinico({ id }: { id: string }) {
             {tab === 'nueva' && (
               <NuevaNota p={p} numero={notas.length + 1} onListo={(m) => { avisar(m); setTab('notas'); cargar(); }} />
             )}
+
+            {tab === 'referencias' && <Referencias p={p} />}
+            {tab === 'versiones' && <VersionesHC pacienteId={id} />}
 
             {tab === 'editar' && (
               <EditorHC id={id} inicial={h} motivoFicha={d.motivo_consulta || ''} onGuardado={(nuevo, t) => { setH(nuevo); if (t) setActualizado(t); }}
@@ -452,7 +462,7 @@ function NuevaNota({ p, numero, onListo }: { p: Pac; numero: number; onListo: (m
       if (error) throw error;
       await anotarBitacora('NOTA', 'notas_sesion', p.codigo, 'Sesión ' + f.numero + ' · ' + f.fecha);
       setMsg('Guardando PDF en Drive…');
-      const r = await aDriveSiConectado(p.id, () => pdfNota(nota as Nota, p, m.nombre), nombreNota(nota as Nota), 'Nota de sesión');
+      const r = await aDriveSiConectado(p.id, () => pdfNota(nota as Nota, p, m.nombre, m.cedula), nombreNota(nota as Nota), 'Nota de sesión');
       const extra = r ? ' · ' + r : '';
       if (conCita) {
         try {

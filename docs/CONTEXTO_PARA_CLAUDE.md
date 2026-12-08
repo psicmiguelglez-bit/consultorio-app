@@ -134,7 +134,7 @@ Probado localmente en Postgres 16 (consultorios aislados, recepción sin notas, 
 
 ## 6. Base de datos: migraciones
 
-Las migraciones están en `supabase/migrations/`. A Miguel se le entregan como `.sql.txt` numerados para pegar en **Supabase → SQL Editor → Run**. **Todas las del 1 al 12 ya están corridas.**
+Las migraciones están en `supabase/migrations/`. A Miguel se le entregan como `.sql.txt` numerados para pegar en **Supabase → SQL Editor → Run**. Corridas por Miguel: 1 a 13 (verificar la 14). El siguiente archivo es el **15**.
 
 | Archivo | SQL para Miguel | Contiene |
 | --- | --- | --- |
@@ -150,6 +150,8 @@ Las migraciones están en `supabase/migrations/`. A Miguel se le entregan como `
 | 0009_biblioteca | 10 | biblioteca_docs, ajustes, bucket privado `biblioteca` |
 | 0010_roles | 11 | roles, RLS por rol, psicologo_id, plataforma_admins, invitaciones; citas pasadas no validan choque |
 | 0011_identidad_consultorio | 12 | consultorios.domicilio, telefono, responsable, logo (data URL o ruta), marca_plataforma (false = Centro) |
+| 0012_paciente_demo | 13 | borrar_paciente_demo (paciente de prueba con datos->>'demo'='true') |
+| 0013_nom004 | 14 | NOM-004: notas fijas (trigger registro_fijo) + notas_adendas; autor/autor_cedula por trigger poner_autor; referencias (referencia/interconsulta); historial_versiones (versión por sesión de edición, 30 min); HC y altas sin borrado; pacientes con expediente no se borran (conservar_expediente); bitácora fija; miembros.cedula + guardar_mi_cedula; flag app.borrando_demo |
 
 Tabla `ajustes` (consultorio_id, clave, valor jsonb): guarda p. ej. `pruebas_disponibles`.
 
@@ -293,6 +295,18 @@ e9d49ac Google Drive por psicólogo (drive.file)
 
 1. Miguel sube este PDF y dice qué quiere hacer.
 2. Claude: si hay terminal, `git clone https://github.com/psicmiguelglez-bit/consultorio-app` (pedir acceso al repo si hace falta) y revisar `git log`.
-3. Los archivos SQL para Miguel se guardan como `.sql.txt` numerados (el siguiente es el **13**) y se le mandan para pegar en Supabase. Cada uno termina con un `select` que confirma «Listo».
+3. Los archivos SQL para Miguel se guardan como `.sql.txt` numerados (el siguiente es el **15**) y se le mandan para pegar en Supabase. Cada uno termina con un `select` que confirma «Listo».
 4. Probar con el simulador antes de publicar; publicar una sola vez por lote; avisar a Miguel que espere ~3 min y presione **Ctrl + F5**.
 5. Explicarle en pasos numerados, con el nombre exacto de cada botón y menú.
+
+---
+
+## 17. Cambios del 7 de diciembre (noche)
+
+- **Secundaria 116** (tarjeta del inicio, lista para la orientadora, fuente «SEC 116») solo visible en el Centro (`useCons().centro`).
+- **Lenguaje de derechos:** «niñas, niños y adolescentes» en lugar de «menor/menor de edad» (LGDNNA art. 5; tesis I.9o.P. J/18 CS). Los valores internos de `tipo_paciente` siguen siendo 'Menor'/'Adulto'/'Pareja'.
+- **Paciente de prueba** (`lib/pacienteDemo.ts`): se crea al terminar la bienvenida (independientes con cobros y cita futura; psicólogos del Centro sin dinero ni citas futuras; no a recepción ni al dueño del Centro). Tarjeta 🧪 en Pacientes para crear/borrar.
+- **App instalable (PWA):** `public/manifest-brujula.webmanifest` y `manifest-centro.webmanifest`, íconos en `public/iconos/`, `public/sw.js` sin caché, botón `InstalarApp` en el menú. Futuro: Google Play (25 USD único) y App Store (99 USD/año, riesgo de rechazo 4.2 si es solo web).
+- **NOM-004:** notas fijas con adendas (`NotaDetalle`), hora y autor en notas, pestañas «Referencias» y «🕘 Versiones» en Historial clínico, cédula opcional en Mi cuenta (`MiCedula`), bitácora de consultas (`verExpediente`) y visor `Bitacora` en Equipo (admin). Los PDF con firma imprimen «Cédula profesional: ____» si no hay cédula (Miguel pidió que sea opcional; sus psicólogos son desconfiados).
+- **Manual de uso** en PDF con portada y sección «Ruta clínica 6-18 ★ el corazón de Brújula» (Docs: https://claude.ai/artifact/UoArnXgbkU8wr5viTWUBXv).
+- **Pendiente:** Ruta del estado de ánimo (Miguel traerá el protocolo de otro chat: sesiones, hipótesis, escalas con cortes, riesgo suicida, DSM-5-TR, seguimiento); cuestionarios por enlace (libres para todos; con licencia solo en el Centro, preguntas en BD con RLS); logo del Centro en mejor resolución para el ícono.

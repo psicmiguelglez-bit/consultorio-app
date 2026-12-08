@@ -72,7 +72,7 @@ export default function HistorialPaciente({ id, nombre, codigo, ingreso, estatus
               <button type="button" className="chip" style={{ marginLeft: 4 }} title="Guardar el resumen en PDF en su Google Drive" onClick={async () => {
                 try {
                   const m = await miConsultorio().catch(() => null);
-                  await subirArchivo(id, await pdfAlta(a, { id, codigo, nombre_completo: nombre, fecha_ingreso: ingreso }, m?.nombre || ''), nombreAlta(a), 'Alta');
+                  await subirArchivo(id, await pdfAlta(a, { id, codigo, nombre_completo: nombre, fecha_ingreso: ingreso }, m?.nombre || '', m?.cedula), nombreAlta(a), 'Alta');
                   alert('Resumen de alta guardado en su Drive.');
                 } catch (e) { alert(mensajeDrive(e)); }
               }}>📁 A Drive</button>
@@ -125,7 +125,7 @@ function ModalAlta({ id, nombre, codigo, ingreso, sesiones, futuras, onCerrar, o
     let drive = '';
     if (a) {
       setGuardando(true);
-      drive = await aDriveSiConectado(id, () => pdfAlta(a as Alta, { id, codigo, nombre_completo: nombre, fecha_ingreso: ingreso }, m?.nombre || ''), nombreAlta(a as Alta), 'Alta');
+      drive = await aDriveSiConectado(id, () => pdfAlta(a as Alta, { id, codigo, nombre_completo: nombre, fecha_ingreso: ingreso }, m?.nombre || '', m?.cedula), nombreAlta(a as Alta), 'Alta');
       setGuardando(false);
     }
     if (a && window.confirm('Alta registrada.' + (drive ? ' ' + drive + '.' : '') + ' ¿Imprimir el resumen de alta?')) imprimirResumenAlta(a as Alta, nombre, codigo, ingreso, m?.nombre || '');

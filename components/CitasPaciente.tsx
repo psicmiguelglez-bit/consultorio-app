@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { crearClienteNavegador } from '@/lib/supabase/client';
-import { miConsultorio, anotarBitacora } from '@/lib/consultorio';
+import { miConsultorio, anotarBitacora, verExpediente } from '@/lib/consultorio';
 import { SERVICIOS, hoyISO, fechaCorta, edadDe } from '@/lib/opciones';
 import { hora12, etiquetaEstatus } from '@/lib/fechas';
 import { PLANTILLAS_SOAP, checklistBase, telWhatsApp, faltaTabla, AVISO_SQL, type Nota, type ItemChecklist } from '@/lib/expediente';
@@ -47,6 +47,7 @@ export default function CitasPaciente({ id }: { id: string }) {
     if (a.error || !a.data) { setError(a.error?.message || 'No se encontró el paciente'); return; }
     const pac = a.data as Pac;
     setP(pac);
+    if (pac) verExpediente(id, (pac as { codigo: string }).codigo);
     setCitas((b.data as Cita[]) || []);
     if (c.error || d.error) setAviso(faltaTabla(c.error?.message || d.error?.message) ? AVISO_SQL : (c.error?.message || d.error?.message || ''));
     setNotas((c.data as Nota[]) || []);
@@ -270,7 +271,7 @@ function NotaSOAP({ p, onListo }: { p: Pac; onListo: (r?: string) => void }) {
       await anotarBitacora('NOTA', 'notas_sesion', p.codigo, 'Nota SOAP ' + f.fecha);
       setF(vacio);
       setMsg('Guardando PDF en Drive…');
-      const r = await aDriveSiConectado(p.id, () => pdfNota(nota as Nota, p, m.nombre), nombreNota(nota as Nota), 'Nota de sesión');
+      const r = await aDriveSiConectado(p.id, () => pdfNota(nota as Nota, p, m.nombre, m.cedula), nombreNota(nota as Nota), 'Nota de sesión');
       setMsg(r); onListo(r);
     } catch (e) { const t = (e as Error).message; setMsg(faltaTabla(t) ? AVISO_SQL : 'No se pudo guardar: ' + t); }
   }
