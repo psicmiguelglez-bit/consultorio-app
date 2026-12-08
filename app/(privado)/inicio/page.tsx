@@ -221,7 +221,7 @@ export default function Dashboard() {
           <div className="side-card">
             <div className="side-card-hdr"><h3>👥 Pacientes activos</h3></div>
             <div className="side-card-body">
-              <div className="side-row"><span>Menores de edad</span><strong>{k.menores}</strong></div>
+              <div className="side-row"><span>Niñas, niños y adolescentes</span><strong>{k.menores}</strong></div>
               <div className="side-row"><span>Adultos</span><strong>{k.adultos}</strong></div>
               <div className="side-row"><span>Parejas</span><strong>{k.parejas}</strong></div>
               <div className="side-row"><span>Sin contacto de emergencia</span><strong>{k.sinContacto}</strong></div>

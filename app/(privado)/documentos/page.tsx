@@ -51,8 +51,8 @@ function Pantalla() {
     if (!p) return;
     const d = datosDocumento(p, psi);
     setAviso('');
-    if (cual.startsWith('menor') && edad != null && edad >= 18 && !window.confirm(`Según su fecha de nacimiento tiene ${edad} años. ¿Imprimir de todos modos los documentos para menor?`)) return;
-    if (cual === 'adulto' && edad != null && edad < 18 && !window.confirm(`Según su fecha de nacimiento tiene ${edad} años (menor de edad). ¿Imprimir de todos modos los documentos para adulto?`)) return;
+    if (cual.startsWith('menor') && edad != null && edad >= 18 && !window.confirm(`Según su fecha de nacimiento tiene ${edad} años. ¿Imprimir de todos modos los documentos para niñas, niños y adolescentes?`)) return;
+    if (cual === 'adulto' && edad != null && edad < 18 && !window.confirm(`Según su fecha de nacimiento tiene ${edad} años (no es mayor de edad). ¿Imprimir de todos modos los documentos para adulto?`)) return;
     let html = '';
     if (cual === 'menor-eval') html = docsHTML(d, '');
     else if (cual === 'menor-constancia') html = docsHTML(d, 'constancia');
@@ -93,10 +93,10 @@ function Pantalla() {
 
       <div className="doc-grupos" style={{ opacity: p ? 1 : 0.55 }}>
         <div className="seccion">
-          <h2>🧒 Menores de edad</h2>
+          <h2>🧒 Niñas, niños y adolescentes</h2>
           <Boton s="menor" cual="menor-eval" t="Evaluación neuropsicológica" d="Consentimiento informado, aviso de privacidad, autorización para la escuela y constancia de inicio" />
           <Boton s="menor" cual="menor-constancia" t="Constancia de inicio (escuela)" d="Solo la carta para la escuela" />
-          <Boton s="menor" cual="menor-psico" t="Psicoterapia (menor)" d="Consentimiento, aviso de privacidad y acuerdos" />
+          <Boton s="menor" cual="menor-psico" t="Psicoterapia (niña, niño o adolescente)" d="Consentimiento, aviso de privacidad y acuerdos" />
         </div>
         <div className="seccion">
           <h2>🧑 Adultos</h2>

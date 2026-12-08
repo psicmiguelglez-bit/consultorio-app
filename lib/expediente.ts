@@ -130,9 +130,9 @@ export type ItemChecklist = { id: string; label: string; requerido: boolean; che
 export function checklistBase(esMenor: boolean): ItemChecklist[] {
   return esMenor ? [
     { id: 'consentimiento_padres', label: 'Consentimiento informado firmado por padres/tutores', requerido: true, checked: false },
-    { id: 'acta_nacimiento', label: 'Acta de nacimiento del menor', requerido: true, checked: false },
+    { id: 'acta_nacimiento', label: 'Acta de nacimiento del paciente', requerido: true, checked: false },
     { id: 'identificacion_padre', label: 'Identificación oficial del padre/madre', requerido: true, checked: false },
-    { id: 'identificacion_menor', label: 'Identificación del menor (si aplica)', requerido: false, checked: false },
+    { id: 'identificacion_menor', label: 'Identificación del paciente (si aplica)', requerido: false, checked: false },
     { id: 'historial_escolar', label: 'Historial escolar o reportes', requerido: false, checked: false },
     { id: 'reportes_medicos', label: 'Reportes médicos previos', requerido: false, checked: false },
   ] : [

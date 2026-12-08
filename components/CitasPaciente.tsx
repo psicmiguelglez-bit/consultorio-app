@@ -313,7 +313,7 @@ function Checklist({ id, esMenor, items, setItems, onListo }: { id: string; esMe
       <div className="card-header"><h3>✓ Checklist de Documentos</h3><span className="mutado">{listos} de {items.length}</span></div>
       <div className="card-body">
         <div style={{ marginBottom: 16, padding: 12, background: 'var(--mint-50)', borderRadius: 'var(--radius)' }}>
-          <strong>Tipo de paciente:</strong> {esMenor ? 'Menor de edad' : 'Adulto'}
+          <strong>Tipo de paciente:</strong> {esMenor ? 'Niña, niño o adolescente' : 'Adulto'}
         </div>
         <div className="checklist-grid">
           {items.map((it, i) => (

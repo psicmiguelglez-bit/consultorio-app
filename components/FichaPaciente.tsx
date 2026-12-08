@@ -144,7 +144,7 @@ export default function FichaPaciente({ id }: { id?: string }) {
         <div className="tipos">
           {(['Menor', 'Adulto', 'Pareja'] as Tipo[]).map((t) => (
             <button type="button" key={t} className={tipo === t ? 'on' : ''} onClick={() => setTipo(t)}>
-              {t === 'Menor' ? '🧒 Menor de edad' : t === 'Adulto' ? '🧑 Adulto' : '💑 Pareja'}
+              {t === 'Menor' ? '🧒 Niña, niño o adolescente' : t === 'Adulto' ? '🧑 Adulto' : '💑 Pareja'}
             </button>
           ))}
         </div>
