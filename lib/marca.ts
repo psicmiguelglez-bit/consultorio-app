@@ -7,7 +7,7 @@ export const MARCA = {
   icono: '/brujula.svg',
 };
 
-export type DatosCons = { nombre: string; domicilio: string; telefono: string; responsable: string; logo: string | null };
+export type DatosCons = { nombre: string; domicilio: string; telefono: string; responsable: string; logo: string | null; centro?: boolean };
 
 const VACIO: DatosCons = { nombre: 'Consultorio', domicilio: '', telefono: '', responsable: '', logo: null };
 

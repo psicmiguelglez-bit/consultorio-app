@@ -6,6 +6,7 @@ import { crearClienteNavegador } from '@/lib/supabase/client';
 import { miConsultorio, anotarBitacora } from '@/lib/consultorio';
 import HistorialPaciente from './HistorialPaciente';
 import { SERVICIOS, FUENTES, GENEROS, LATERALIDAD, TURNOS, ESCOLARIDAD, ESTADO_CIVIL, ESTATUS, edadDe, hoyISO, fechaCorta } from '@/lib/opciones';
+import { useCons } from '@/components/ConsDatos';
 
 type Tipo = 'Menor' | 'Adulto' | 'Pareja';
 type Datos = Record<string, string>;
@@ -34,6 +35,7 @@ function Campo({ k, t, d, set, tipo = 'text', ops, ancho, ph }: {
 }
 
 export default function FichaPaciente({ id }: { id?: string }) {
+  const K = useCons();
   const router = useRouter();
   const nuevo = !id;
   const [d, setD] = useState<Datos>({ fecha_ingreso: hoyISO(), estatus: 'ACTIVO' });
@@ -166,7 +168,7 @@ export default function FichaPaciente({ id }: { id?: string }) {
         <h2>Servicio</h2>
         <div className="rejilla">
           <Campo k="tipo_servicio" t="Tipo de servicio" d={d} set={set} ops={SERVICIOS} />
-          <Campo k="fuente" t="Fuente (cómo llegó)" d={d} set={set} ops={FUENTES} />
+          <Campo k="fuente" t="Fuente (cómo llegó)" d={d} set={set} ops={K.centro ? FUENTES : FUENTES.filter((f) => !/116/.test(f))} />
           <Campo k="costo_consulta" t="Costo por sesión ($)" d={d} set={set} tipo="number" />
           <Campo k="fecha_ingreso" t="Fecha de ingreso" d={d} set={set} tipo="date" />
           {!nuevo && <Campo k="estatus" t="Estatus" d={d} set={set} ops={ESTATUS} />}

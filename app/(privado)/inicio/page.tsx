@@ -8,6 +8,7 @@ import { hoyISO } from '@/lib/opciones';
 import { sumarDias, lunesDe, hora12, fechaLarga, COLOR_SERVICIO, etiquetaEstatus } from '@/lib/fechas';
 import Grafica from '@/components/Grafica';
 import AgendaRecepcion from '@/components/AgendaRecepcion';
+import { useCons } from '@/components/ConsDatos';
 
 type Pac = { id: string; estatus: string; tipo_paciente: string | null; fuente: string | null; datos: Record<string, string> | null };
 type Cita = {
@@ -18,6 +19,7 @@ const SEL = 'id, fecha, hora_inicio, estatus, costo, motivo, paciente_id, pacien
 const es116 = (p: Pac) => /116/.test(p.fuente || '') || /116/.test(p.datos?.escuela || '');
 
 export default function Dashboard() {
+  const K = useCons();
   const hoy = hoyISO();
   const lunes = lunesDe(hoy);
   const desde30 = sumarDias(hoy, -29);
@@ -225,7 +227,7 @@ export default function Dashboard() {
               <div className="side-row"><span>Sin contacto de emergencia</span><strong>{k.sinContacto}</strong></div>
             </div>
           </div>
-          <div className="side-card">
+          {K.centro && <div className="side-card">
             <div className="side-card-hdr"><h3>🏫 Secundaria 116 «Siglo XXI»</h3></div>
             <div className="side-card-body">
               <div className="side-row"><span>Alumnos activos</span><strong>{k.alumnos116}</strong></div>
@@ -233,7 +235,7 @@ export default function Dashboard() {
               <div className="side-row"><span>Citas pasadas sin marcar</span><strong>{k.pend116}</strong></div>
               <Link href="/pacientes?lista=116" className="action-btn" style={{ marginTop: 10 }}>📋 Lista para la orientadora</Link>
             </div>
-          </div>
+          </div>}
         </div>
       </div>
       {recepcion && <AgendaRecepcion onCerrar={() => setRecepcion(false)} />}

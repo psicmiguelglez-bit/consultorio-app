@@ -4,7 +4,7 @@ import { fijarCons, recordarMarca, cons, MARCA, type DatosCons } from '@/lib/mar
 
 /** Pone los datos del consultorio al alcance de impresiones, PDF y la Ruta; ajusta título e ícono de la pestaña */
 export default function ConsDatos({ datos, plataforma }: { datos: Partial<DatosCons>; plataforma: boolean }) {
-  fijarCons(datos);
+  fijarCons({ ...datos, centro: !plataforma });
   useEffect(() => {
     recordarMarca(plataforma);
     document.title = plataforma ? `${datos.nombre || 'Consultorio'} · ${MARCA.nombre}` : (datos.nombre || 'Consultorio');
@@ -18,7 +18,7 @@ export default function ConsDatos({ datos, plataforma }: { datos: Partial<DatosC
 
 /** Datos del consultorio para componentes (se leen después de montar para no chocar con el render del servidor) */
 export function useCons(): DatosCons {
-  const [c, setC] = useState<DatosCons>({ nombre: '', domicilio: '', telefono: '', responsable: '', logo: null });
+  const [c, setC] = useState<DatosCons>({ nombre: '', domicilio: '', telefono: '', responsable: '', logo: null, centro: false });
   useEffect(() => { setC(cons()); }, []);
   return c;
 }

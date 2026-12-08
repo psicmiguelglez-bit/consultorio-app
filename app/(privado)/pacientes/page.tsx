@@ -8,6 +8,7 @@ import { es116 } from '@/lib/expediente';
 import PestanasPacientes from '@/components/PestanasPacientes';
 import { abrirCarpeta, mensajeDrive, hojaPacientes } from '@/lib/drive';
 import { cons, logoImg, lineaDir } from '@/lib/marca';
+import { useCons } from '@/components/ConsDatos';
 
 type Fila = {
   id: string; codigo: string; nombre_completo: string; tipo_paciente: string | null; fuente: string | null;
@@ -21,6 +22,7 @@ const DESTINO: Record<string, { t: string; ruta: (id: string) => string }> = {
 };
 
 export default function Pacientes() {
+  const K = useCons();
   const router = useRouter();
   const [filas, setFilas] = useState<Fila[]>([]);
   const [cargando, setCargando] = useState(true);
@@ -197,6 +199,7 @@ tr{page-break-inside:avoid}thead{display:table-header-group}</style></head><body
         <p className="mutado" style={{ padding: '8px 20px 14px', margin: 0 }}>{visibles.length} de {filas.length} pacientes</p>
       </div>
 
+      {K.centro && (<>
       {/* Lista para la orientadora de la Secundaria 116 «Siglo XXI» */}
       <div className="card" id="lista116" style={{ marginTop: 16 }}>
         <div className="card-body">
@@ -235,6 +238,7 @@ tr{page-break-inside:avoid}thead{display:table-header-group}</style></head><body
           ))}
         </div>
       </div>
+      </>)}
     </>
   );
 }
