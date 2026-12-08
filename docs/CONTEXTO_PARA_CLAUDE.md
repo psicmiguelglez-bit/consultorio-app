@@ -323,3 +323,9 @@ e9d49ac Google Drive por psicólogo (drive.file)
 - Antes el tablero contaba solo `tipo_paciente` exacto; los importados del Sheets casi siempre lo traen vacío → no se contaban, y parejas salía 0 (el sistema viejo nunca guardó «Pareja», lo deducía del servicio).
 - `tipoDe(p)` en lib/opciones.ts (igual que v8.33 del sistema viejo + pareja por servicio): servicio de pareja → Pareja; tipo guardado; si no, por fecha de nacimiento; si no hay → «Sin fecha de nacimiento» (fila nueva en el tablero). Se usa en inicio, lista de pacientes, hoja de Drive y ficha.
 - «Sin contacto de emergencia» cuenta activos sin emergencia_nombre NI madre/padre/tutor (más permisivo que el viejo, que solo veía ContactoEmergenciaNombre).
+
+### Versión y novedades (8 dic 2026)
+- `lib/version.ts`: VERSION y NOVEDADES (lista de entregas en lenguaje sencillo; `centro: true` = solo el Centro). **En cada publicación: subir la versión y agregar arriba la entrada nueva.** Versión 1.3 = paquete del 8 dic.
+- `components/Novedades.tsx`: línea pequeña bajo la fecha del Dashboard «Versión 1.3 · 8 dic 2026 · ✨ Novedades» con punto rojo hasta que la persona abre las novedades (localStorage `novedades_vistas`).
+- Dashboard: «Sin contacto de emergencia» y «Sin fecha de nacimiento» se despliegan con la lista de pacientes (enlace a su ficha).
+- Modo presentación también disfraza los campos nuevos (pareja, acompañante, médico, medicamentos, alergias).

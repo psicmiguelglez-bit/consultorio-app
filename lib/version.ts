@@ -1,0 +1,58 @@
+// Versión de la plataforma y novedades que ve cada cliente en el Dashboard.
+// AL PUBLICAR UN PAQUETE: subir VERSION y agregar arriba una entrada en NOVEDADES
+// (en lenguaje sencillo, pensando en el psicólogo, no en el programador).
+// `centro: true` = solo lo ve el Centro (p. ej. Secundaria 116).
+
+export type Novedad = { t: string; centro?: boolean };
+export type Entrega = { v: string; fecha: string; titulo: string; items: Novedad[] };
+
+export const NOVEDADES: Entrega[] = [
+  {
+    v: '1.3', fecha: '2026-12-08', titulo: 'Ingreso más completo y formatos de violencia',
+    items: [
+      { t: 'Ingreso con lugar de nacimiento, ocupación y una sección de Salud (médico tratante, medicamentos y alergias).' },
+      { t: 'Adultos: religión, con quién vive y acompañante o responsable.' },
+      { t: 'Niñas, niños y adolescentes: escolaridad de los padres y tipo de familia.' },
+      { t: 'Terapia de pareja: datos de cada integrante, la relación y, si tienen hijos, la estructura familiar (Minuchin).' },
+      { t: 'Documentos: aviso al Ministerio Público y registro de atención por violencia familiar o sexual (NOM-046).' },
+      { t: 'Dashboard: el conteo de pacientes activos ahora incluye a todos (también parejas y los que se pasaron del sistema anterior).' },
+      { t: 'Dashboard: toque «Sin contacto de emergencia» o «Sin fecha de nacimiento» para ver qué pacientes faltan.' },
+      { t: 'Número de versión y esta lista de novedades.' },
+    ],
+  },
+  {
+    v: '1.2', fecha: '2026-12-07', titulo: 'Expediente NOM-004, app en el celular y paciente de prueba',
+    items: [
+      { t: 'Expediente conforme a la NOM-004: notas fijas con adendas, hora y autor, referencias e interconsultas, versiones del historial clínico y bitácora de consultas.' },
+      { t: 'Cédula profesional opcional en Configuración; si no la pone, sale el espacio para escribirla a mano.' },
+      { t: 'Instale la plataforma en su celular como app (botón «Instalar en mi celular»).' },
+      { t: 'Paciente de prueba ficticio para conocer la plataforma; se crea o se borra en Pacientes.' },
+      { t: 'Lenguaje de derechos: «niñas, niños y adolescentes» en lugar de «menor de edad».' },
+      { t: 'Bienvenida con confidencialidad y los datos de su consultorio (nombre, domicilio, teléfono y logo).' },
+      { t: 'Botón para borrar citas en la agenda.' },
+      { t: 'Equipo y permisos (administrador, psicólogo, recepción), invitaciones y respaldo a su Google Drive.' },
+      { t: 'Biblioteca de pruebas y guías, módulos de la Ruta (TDAH, TEA, DI, Lenguaje) y tablero de Diagnóstico neuropsicológico.' },
+      { t: 'Secundaria 116: tarjeta del inicio y lista para la orientadora.', centro: true },
+    ],
+  },
+  {
+    v: '1.1', fecha: '2026-12-06', titulo: 'Ruta clínica 6-18, Drive y finanzas',
+    items: [
+      { t: 'Ruta clínica 6-18 completa: casos, sesiones S0-S8, escalas, hipótesis, informes y llenado del historial.' },
+      { t: 'Google Drive: carpeta por paciente y PDF de notas y altas que se guardan solos.' },
+      { t: 'Agenda: arrastrar y soltar citas, clic derecho para mover, copiar o marcar, y recordatorios por WhatsApp.' },
+      { t: 'Historial clínico de 18 secciones con guardado automático.' },
+      { t: 'Finanzas y reportes imprimibles; modo presentación con datos ficticios.' },
+    ],
+  },
+  {
+    v: '1.0', fecha: '2026-12-05', titulo: 'Primera versión en línea',
+    items: [
+      { t: 'Entrada con usuario y contraseña; cada consultorio ve solo sus datos.' },
+      { t: 'Pacientes, agenda de día y semana, dashboard y finanzas.' },
+    ],
+  },
+];
+
+export const VERSION = NOVEDADES[0].v;
+export const FECHA_VERSION = NOVEDADES[0].fecha;

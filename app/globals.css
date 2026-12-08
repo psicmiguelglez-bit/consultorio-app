@@ -1032,3 +1032,24 @@ button.nav-btn:hover { background: rgba(255,255,255,.10); }
 .pj-col .rejilla { grid-template-columns: 1fr; }
 .pj-tit { font-weight: 700; font-size: 14px; margin-bottom: 8px; color: #c2477a; }
 @media (max-width: 760px) { .pj-cols { grid-template-columns: 1fr; } }
+
+/* Dashboard · versión y novedades */
+.version-linea { display: inline-flex; align-items: center; gap: 6px; margin-top: 6px; padding: 3px 10px; border: 1px solid var(--ink-100, #e6e9ef); border-radius: 999px; background: transparent; color: var(--ink-400, #94a3b8); font-size: 11.5px; letter-spacing: .02em; cursor: pointer; font-family: inherit; }
+.version-linea:hover { border-color: var(--ink-300, #cbd5e1); color: var(--ink-600, #475569); }
+.version-sep { opacity: .5; }
+.version-nov { position: relative; color: var(--ink-600, #475569); font-weight: 600; }
+.version-punto { position: absolute; top: -3px; right: -8px; width: 7px; height: 7px; border-radius: 50%; background: #e11d48; box-shadow: 0 0 0 2px #fff; }
+.novedades-caja { max-width: 560px; max-height: 85vh; overflow: auto; text-align: left; }
+.nov-entrega { border-top: 1px solid var(--ink-100, #e6e9ef); padding: 12px 0 4px; }
+.nov-entrega.actual { border-top: none; }
+.nov-cab { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+.nov-cab .mutado { margin-left: auto; font-size: 12px; }
+.nov-tag { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; background: #e9f6ec; color: #2f7a47; padding: 2px 7px; border-radius: 999px; }
+.nov-tit { font-size: 13px; color: var(--ink-500, #64748b); margin: 2px 0 4px; }
+.nov-entrega ul { margin: 4px 0 8px; padding-left: 20px; font-size: 13.5px; line-height: 1.5; }
+.nov-entrega li { margin-bottom: 3px; }
+html.oscuro .version-punto { box-shadow: 0 0 0 2px #0f172a; }
+.side-row.toque { cursor: pointer; }
+.side-row.toque:hover span { text-decoration: underline; }
+.side-lista { margin: 2px 0 8px; padding: 6px 10px; background: var(--ink-50, #f8fafc); border-radius: 8px; font-size: 13px; max-height: 220px; overflow: auto; }
+.side-lista a { display: block; padding: 3px 0; color: inherit; }

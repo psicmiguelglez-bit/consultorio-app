@@ -5,12 +5,13 @@ import type { ChartConfiguration } from 'chart.js';
 import { crearClienteNavegador } from '@/lib/supabase/client';
 import { miConsultorio, anotarBitacora } from '@/lib/consultorio';
 import { hoyISO, tipoDe } from '@/lib/opciones';
+import Novedades from '@/components/Novedades';
 import { sumarDias, lunesDe, hora12, fechaLarga, COLOR_SERVICIO, etiquetaEstatus } from '@/lib/fechas';
 import Grafica from '@/components/Grafica';
 import AgendaRecepcion from '@/components/AgendaRecepcion';
 import { useCons } from '@/components/ConsDatos';
 
-type Pac = { id: string; estatus: string; tipo_paciente: string | null; tipo_servicio: string | null; fecha_nacimiento: string | null; fuente: string | null; datos: Record<string, string> | null };
+type Pac = { id: string; codigo: string; nombre_completo: string; estatus: string; tipo_paciente: string | null; tipo_servicio: string | null; fecha_nacimiento: string | null; fuente: string | null; datos: Record<string, string> | null };
 type Cita = {
   id: string; fecha: string; hora_inicio: string; estatus: string; costo: number | null; motivo: string | null; paciente_id: string;
   pacientes: { nombre_completo: string; tipo_servicio: string | null; telefono: string | null } | null;
@@ -29,6 +30,7 @@ export default function Dashboard() {
   const [pend, setPend] = useState<Cita[]>([]);
   const [real116, setReal116] = useState(0);
   const [filtro, setFiltro] = useState('todos');
+  const [falta, setFalta] = useState('');
   const [verAlertas, setVerAlertas] = useState(true);
   const [recepcion, setRecepcion] = useState(false);
   const [error, setError] = useState('');
@@ -37,7 +39,7 @@ export default function Dashboard() {
     const sb = crearClienteNavegador();
     miConsultorio().then((m) => setNombre(m.nombre)).catch(() => {});
     const [p, c, x] = await Promise.all([
-      sb.from('pacientes').select('id, estatus, tipo_paciente, tipo_servicio, fecha_nacimiento, fuente, datos'),
+      sb.from('pacientes').select('id, codigo, nombre_completo, estatus, tipo_paciente, tipo_servicio, fecha_nacimiento, fuente, datos'),
       sb.from('citas').select(SEL).gte('fecha', desde30).lte('fecha', sumarDias(lunes, 6)).order('fecha').order('hora_inicio'),
       sb.from('citas').select(SEL).lt('fecha', hoy).eq('estatus', 'PROGRAMADA').order('fecha', { ascending: false }).limit(50),
     ]);
@@ -68,8 +70,8 @@ export default function Dashboard() {
       menores: activos.filter((p) => tipoDe(p) === 'Menor').length,
       adultos: activos.filter((p) => tipoDe(p) === 'Adulto').length,
       parejas: activos.filter((p) => tipoDe(p) === 'Pareja').length,
-      sinTipo: activos.filter((p) => tipoDe(p) === null).length,
-      sinContacto: activos.filter((p) => !p.datos?.emergencia_nombre && !p.datos?.madre_nombre && !p.datos?.padre_nombre && !p.datos?.tutor_legal).length,
+      sinTipo: activos.filter((p) => tipoDe(p) === null),
+      sinContacto: activos.filter((p) => !p.datos?.emergencia_nombre && !p.datos?.madre_nombre && !p.datos?.padre_nombre && !p.datos?.tutor_legal),
       inactivos: pacs.filter((p) => p.estatus === 'INACTIVO').length,
       bajas: pacs.filter((p) => p.estatus === 'BAJA' || p.estatus === 'ALTA').length,
       alumnos116: ids116.size,
@@ -122,6 +124,7 @@ export default function Dashboard() {
         <div>
           <h2>{saludo}{nombre ? ', ' + nombre : ''}</h2>
           <div className="dash-greet-sub">{fechaLarga(hoy).charAt(0).toUpperCase() + fechaLarga(hoy).slice(1)}</div>
+          <Novedades />
         </div>
         <div className="dash-greet-actions">
           <Link href="/agenda" className="boton sec chico">📅 Ver agenda</Link>
@@ -225,8 +228,20 @@ export default function Dashboard() {
               <div className="side-row"><span>Niñas, niños y adolescentes</span><strong>{k.menores}</strong></div>
               <div className="side-row"><span>Adultos</span><strong>{k.adultos}</strong></div>
               <div className="side-row"><span>Parejas</span><strong>{k.parejas}</strong></div>
-              {k.sinTipo > 0 && <div className="side-row"><span>Sin fecha de nacimiento</span><strong>{k.sinTipo}</strong></div>}
-              <div className="side-row"><span>Sin contacto de emergencia</span><strong>{k.sinContacto}</strong></div>
+              {([['nac', 'Sin fecha de nacimiento', k.sinTipo], ['cont', 'Sin contacto de emergencia', k.sinContacto]] as const).map(([cl, t, L]) => (cl === 'nac' && !L.length) ? null : (
+                <div key={cl}>
+                  <div className={'side-row' + (L.length ? ' toque' : '')} onClick={() => L.length && setFalta(falta === cl ? '' : cl)} title={L.length ? 'Toque para ver quiénes son' : ''}>
+                    <span>{t} {L.length ? (falta === cl ? '▴' : '▾') : ''}</span><strong>{L.length}</strong>
+                  </div>
+                  {falta === cl && (
+                    <div className="side-lista">
+                      {[...L].sort((a, b) => a.nombre_completo.localeCompare(b.nombre_completo)).map((q) => (
+                        <Link key={q.id} href={'/pacientes/' + q.id + '/datos'}>{q.nombre_completo} <span className="mutado">· {q.codigo}</span></Link>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              ))}
             </div>
           </div>
           {K.centro && <div className="side-card">

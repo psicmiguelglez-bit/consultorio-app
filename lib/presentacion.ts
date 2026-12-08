@@ -22,10 +22,11 @@ function nombreFicticio(real: string) {
 const telFicticio = (real: string) => '664 ' + String(100 + (hash(real) % 900)) + ' ' + String(1000 + (hash(real + 'x') % 9000));
 const OCULTO = 'Contenido clínico oculto en modo presentación.';
 
-const NOMBRE_K = new Set(['nombre_completo', 'madre_nombre', 'padre_nombre', 'tutor_legal', 'emergencia_nombre', 'nombre_paciente']);
-const TEL_K = new Set(['telefono', 'madre_telefono', 'padre_telefono', 'emergencia_tel']);
+const NOMBRE_K = new Set(['nombre_completo', 'madre_nombre', 'padre_nombre', 'tutor_legal', 'emergencia_nombre', 'nombre_paciente', 'esposo_nombre', 'esposa_nombre', 'acompanante', 'medico_tratante']);
+const TEL_K = new Set(['telefono', 'madre_telefono', 'padre_telefono', 'emergencia_tel', 'esposo_tel', 'esposa_tel']);
 const TEXTO_K = new Set(['domicilio', 'motivo_consulta', 'temas', 'intervencion', 'cambios', 'tareas', 'observaciones', 'subjetivo', 'objetivo',
-  'analisis', 'plan', 'comentarios', 'recomendaciones', 'nota_seguimiento', 'notas', 'detalle']);
+  'analisis', 'plan', 'comentarios', 'recomendaciones', 'nota_seguimiento', 'notas', 'detalle',
+  'motivo_pareja', 'hijos_detalle', 'otros_en_casa', 'medicamentos', 'alergias']);
 const DINERO_K = new Set(['monto', 'costo', 'costo_consulta']);
 
 function disfrazar(v: unknown, tabla: string, k?: string): unknown {
