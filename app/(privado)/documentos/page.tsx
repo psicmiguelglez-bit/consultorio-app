@@ -6,6 +6,7 @@ import { miConsultorio, anotarBitacora } from '@/lib/consultorio';
 import { sinAcentos, edadDe } from '@/lib/opciones';
 import { docsHTML, dtHTML, dpHTML } from '@/lib/documentos-legado';
 import { datosDocumento, imprimirHTML, type PacienteDoc } from '@/lib/documentos';
+import { avisoMPHTML, registroViolenciaHTML } from '@/lib/nom046';
 
 const SEL = 'id, codigo, nombre_completo, fecha_nacimiento, fecha_ingreso, tipo_paciente, tipo_servicio, datos';
 
@@ -54,6 +55,11 @@ function Pantalla() {
     if (cual.startsWith('menor') && edad != null && edad >= 18 && !window.confirm(`Según su fecha de nacimiento tiene ${edad} años. ¿Imprimir de todos modos los documentos para niñas, niños y adolescentes?`)) return;
     if (cual === 'adulto' && edad != null && edad < 18 && !window.confirm(`Según su fecha de nacimiento tiene ${edad} años (no es mayor de edad). ¿Imprimir de todos modos los documentos para adulto?`)) return;
     let html = '';
+    if (cual === 'nom046-aviso' || cual === 'nom046-registro') {
+      imprimirHTML(cual === 'nom046-aviso' ? avisoMPHTML(p, psi) : registroViolenciaHTML(p, psi));
+      anotarBitacora('NOM046', 'pacientes', p.codigo, cual === 'nom046-aviso' ? 'Imprimió aviso al Ministerio Público' : 'Imprimió registro de atención por violencia');
+      return;
+    }
     if (cual === 'menor-eval') html = docsHTML(d, '');
     else if (cual === 'menor-constancia') html = docsHTML(d, 'constancia');
     else if (cual === 'menor-psico') html = dtHTML(d, 'menor');
@@ -101,6 +107,11 @@ function Pantalla() {
         <div className="seccion">
           <h2>🧑 Adultos</h2>
           <Boton s="adulto" cual="adulto" t="Psicoterapia (adulto)" d="Consentimiento, aviso de privacidad y acuerdos" />
+        </div>
+        <div className="seccion">
+          <h2>⚠️ Violencia familiar o sexual (NOM-046)</h2>
+          <Boton s="nom046" cual="nom046-aviso" t="Aviso al Ministerio Público" d="Apéndice 1 de la NOM-046 y constancia de que se informó a la persona usuaria" />
+          <Boton s="nom046" cual="nom046-registro" t="Registro de atención por violencia" d="Variables del Apéndice 2: persona afectada, evento, probable agresor y atención" />
         </div>
         <div className="seccion">
           <h2>💑 Parejas</h2>
