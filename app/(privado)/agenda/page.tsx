@@ -43,6 +43,7 @@ export default function Agenda() {
   const [fecha, setFecha] = useState(hoyISO());
   const [vista, setVista] = useState<'dia' | 'semana'>('dia');
   const [citas, setCitas] = useState<Cita[]>([]);
+  const [sesion, setSesion] = useState<Record<string, number>>({});
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState('');
   const [nueva, setNueva] = useState<{ fecha: string; hora: string } | null>(null);
@@ -116,7 +117,24 @@ export default function Agenda() {
       .gte('fecha', rango[0]).lte('fecha', rango[1])
       .order('fecha').order('hora_inicio');
     if (error) setError(error.message);
-    setCitas((data as unknown as Cita[]) || []);
+    const lista = (data as unknown as Cita[]) || [];
+    // Número de sesión: realizadas + programadas de hoy en adelante, en orden. Faltas y canceladas no cuentan.
+    const ids = [...new Set(lista.map((c) => c.paciente_id))];
+    const num: Record<string, number> = {};
+    if (ids.length) {
+      const { data: todas } = await crearClienteNavegador().from('citas')
+        .select('id, paciente_id, fecha, estatus').in('paciente_id', ids).in('estatus', ['REALIZADA', 'PROGRAMADA'])
+        .lte('fecha', rango[1]).order('fecha').order('hora_inicio');
+      const cuenta: Record<string, number> = {};
+      const hoy = hoyISO();
+      ((todas as { id: string; paciente_id: string; fecha: string; estatus: string }[]) || []).forEach((x) => {
+        const n = (cuenta[x.paciente_id] || 0) + 1;
+        num[x.id] = n;
+        if (x.estatus === 'REALIZADA' || x.fecha >= hoy) cuenta[x.paciente_id] = n;
+      });
+    }
+    setSesion(num);
+    setCitas(lista);
     setCargando(false);
   }, [rango]);
   useEffect(() => { cargar(); }, [cargar]);
@@ -196,7 +214,7 @@ export default function Agenda() {
                       onContextMenu={(e) => { if (c.estatus === 'CANCELADA') return; e.preventDefault(); e.stopPropagation(); setMenu({ x: e.clientX, y: e.clientY, cita: c }); }}
                       title="Arrastre para mover · clic derecho para más opciones"
                       onClick={() => setSel(c)}>
-                      <b>{c.pacientes?.nombre_completo || 'Paciente'}</b>
+                      <b>{c.pacientes?.nombre_completo || 'Paciente'}{sesion[c.id] ? ' · Sesión ' + sesion[c.id] : ''}</b>
                       <span>{hora12(c.hora_inicio)} · {etiqueta(c.estatus)}</span>
                     </button>
                   ))}
