@@ -9,6 +9,7 @@ import PestanasPacientes from '@/components/PestanasPacientes';
 import { abrirCarpeta, mensajeDrive, hojaPacientes } from '@/lib/drive';
 import { cons, logoImg, lineaDir } from '@/lib/marca';
 import { useCons } from '@/components/ConsDatos';
+import PacientePrueba from '@/components/PacientePrueba';
 
 type Fila = {
   id: string; codigo: string; nombre_completo: string; tipo_paciente: string | null; fuente: string | null;
@@ -198,6 +199,8 @@ tr{page-break-inside:avoid}thead{display:table-header-group}</style></head><body
         )}
         <p className="mutado" style={{ padding: '8px 20px 14px', margin: 0 }}>{visibles.length} de {filas.length} pacientes</p>
       </div>
+
+      <PacientePrueba alCambiar={() => window.location.reload()} />
 
       {K.centro && (<>
       {/* Lista para la orientadora de la Secundaria 116 «Siglo XXI» */}

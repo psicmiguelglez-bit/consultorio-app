@@ -4,13 +4,15 @@ import { crearClienteNavegador } from '@/lib/supabase/client';
 import { anotarBitacora } from '@/lib/consultorio';
 import { MARCA } from '@/lib/marca';
 import DatosConsultorio, { type DatosForm } from './DatosConsultorio';
+import { crearPacienteDemo } from '@/lib/pacienteDemo';
 
 /** Primera entrada: bienvenida, confidencialidad (debe aceptar) y, si es administrador, datos de su consultorio */
-export default function Bienvenida({ plataforma, esAdmin, nombre, cons }: { plataforma: boolean; esAdmin: boolean; nombre: string; cons: DatosForm }) {
+export default function Bienvenida({ plataforma, esAdmin, rol, nombre, cons }: { plataforma: boolean; esAdmin: boolean; rol: string; nombre: string; cons: DatosForm }) {
   const [paso, setPaso] = useState(1);
   const [acepto, setAcepto] = useState(false);
   const [error, setError] = useState('');
   const [ocupado, setOcupado] = useState(false);
+  const [preparando, setPreparando] = useState(false);
   const primer = (nombre.includes('@') ? '' : nombre.split(' ')[0]) || '';
   const casa = plataforma ? MARCA.nombre : cons.nombre;
 
@@ -19,6 +21,11 @@ export default function Bienvenida({ plataforma, esAdmin, nombre, cons }: { plat
     const { error } = await crearClienteNavegador().auth.updateUser({ data: { bienvenida: new Date().toISOString(), bienvenida_version: 1 } });
     if (error) { setOcupado(false); setError(error.message); return; }
     await anotarBitacora('CONFIDENCIALIDAD', 'miembros', '', 'Aceptó el aviso de confidencialidad en su primera entrada');
+    // Paciente de prueba para conocer la plataforma: independientes y psicólogos del Centro (no recepción ni el dueño del Centro)
+    if (rol === 'psicologo' || (plataforma && rol === 'admin')) {
+      setPreparando(true);
+      try { await crearPacienteDemo(plataforma); } catch { /* no impide la entrada */ }
+    }
     window.location.href = '/inicio';
   }
 
@@ -75,6 +82,7 @@ export default function Bienvenida({ plataforma, esAdmin, nombre, cons }: { plat
             <button className="boton sec chico" disabled={ocupado} onClick={terminar}>Lo hago después</button>
           </div>
         </>)}
+        {preparando && <p className="mutado" style={{ textAlign: 'center' }}>Preparando un paciente de prueba para que conozca la plataforma…</p>}
         {error && <p className="error">{error}</p>}
       </div>
     </main>
