@@ -58,3 +58,14 @@ export const LEGADO_DATOS: Record<string, string> = {
   HijoTriangulado: 'hijo_triangulado', CoalicionPadreHijo: 'coalicion', FamiliaExtensaInterviene: 'familia_extensa', TiempoAsolas: 'tiempo_asolas',
   LimitesObservados: 'limites_observados',
 };
+
+/** Tipo de paciente para contar y mostrar, igual que el sistema anterior (v8.33):
+ *  1) servicio «Terapia de pareja» → Pareja; 2) lo guardado en tipo_paciente;
+ *  3) si no hay, por fecha de nacimiento (menos de 18 → Menor); 4) sin dato → null. */
+export function tipoDe(p: { tipo_paciente?: string | null; tipo_servicio?: string | null; fecha_nacimiento?: string | null }): 'Menor' | 'Adulto' | 'Pareja' | null {
+  if (/pareja/i.test(p.tipo_servicio || '') || /pareja/i.test(p.tipo_paciente || '')) return 'Pareja';
+  if (/adult/i.test(p.tipo_paciente || '')) return 'Adulto';
+  if (/menor/i.test(p.tipo_paciente || '')) return 'Menor';
+  const e = edadDe(p.fecha_nacimiento);
+  return e == null ? null : e < 18 ? 'Menor' : 'Adulto';
+}

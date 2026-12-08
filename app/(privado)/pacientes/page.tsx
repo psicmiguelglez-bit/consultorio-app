@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { crearClienteNavegador } from '@/lib/supabase/client';
-import { fechaCorta, sinAcentos, hoyISO } from '@/lib/opciones';
+import { fechaCorta, sinAcentos, hoyISO, tipoDe } from '@/lib/opciones';
 import { es116 } from '@/lib/expediente';
 import PestanasPacientes from '@/components/PestanasPacientes';
 import { abrirCarpeta, mensajeDrive, hojaPacientes } from '@/lib/drive';
@@ -12,7 +12,7 @@ import { useCons } from '@/components/ConsDatos';
 import PacientePrueba from '@/components/PacientePrueba';
 
 type Fila = {
-  id: string; codigo: string; nombre_completo: string; tipo_paciente: string | null; fuente: string | null;
+  id: string; codigo: string; nombre_completo: string; tipo_paciente: string | null; tipo_servicio?: string | null; fecha_nacimiento?: string | null; fuente: string | null;
   telefono: string | null; estatus: string; fecha_ingreso: string | null; datos: Record<string, string> | null;
 };
 type L116 = { id: string; nombre: string; gg: string; ingreso: string | null; sesiones: number; sinMarcar: number; proxima: string; estatus: string };
@@ -41,7 +41,7 @@ export default function Pacientes() {
     setIr(p.get('ir') || '');
     crearClienteNavegador()
       .from('pacientes')
-      .select('id, codigo, nombre_completo, tipo_paciente, fuente, telefono, estatus, fecha_ingreso, datos')
+      .select('id, codigo, nombre_completo, tipo_paciente, tipo_servicio, fecha_nacimiento, fuente, telefono, estatus, fecha_ingreso, datos')
       .order('nombre_completo')
       .then(({ data, error }) => {
         if (error) setError(error.message);
@@ -181,7 +181,7 @@ tr{page-break-inside:avoid}thead{display:table-header-group}</style></head><body
                 ) : visibles.map((f) => (
                   <tr key={f.id} className="clic" onClick={() => abrir(f.id)}>
                     <td className="mutado" style={{ whiteSpace: 'nowrap' }}>{f.codigo}</td>
-                    <td><b>{f.nombre_completo}</b>{f.tipo_paciente ? <div className="mutado">{f.tipo_paciente}</div> : null}</td>
+                    <td><b>{f.nombre_completo}</b>{tipoDe(f) ? <div className="mutado">{tipoDe(f) === 'Menor' ? 'Niña, niño o adolescente' : tipoDe(f)}</div> : null}</td>
                     <td>{f.telefono || '—'}</td>
                     <td><span className={'status-badge ' + f.estatus}>{f.estatus}</span></td>
                     <td>{contacto(f) ? <span className="status-badge REALIZADA">✓</span> : <span className="status-badge CANCELADA">✗</span>}</td>

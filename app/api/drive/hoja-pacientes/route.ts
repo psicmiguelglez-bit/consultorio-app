@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import ExcelJS from 'exceljs';
 import { miDrive, googleConfigurado, ErrorReconectar } from '@/lib/google';
+import { tipoDe } from '@/lib/opciones';
 
 export const runtime = 'nodejs';
 export const maxDuration = 26;
@@ -34,7 +35,7 @@ function edad(f: string | null) {
 const COLUMNAS: Col[] = [
   ['ID', 22, (p) => p.codigo],
   ['Nombre completo', 32, (p) => p.nombre_completo],
-  ['Tipo', 9, (p) => p.tipo_paciente || ''],
+  ['Tipo', 9, (p) => tipoDe(p) || ''],
   ['Estatus', 10, (p) => p.estatus],
   ['Fecha de ingreso', 13, (p) => fecha(p.fecha_ingreso)],
   ['Fecha de nacimiento', 13, (p) => fecha(p.fecha_nacimiento)],

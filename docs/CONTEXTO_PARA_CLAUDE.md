@@ -318,3 +318,8 @@ e9d49ac Google Drive por psicólogo (drive.file)
 - Nuevas claves en `pacientes.datos`: lugar_nacimiento, ocupacion (también NNA), religion, acompanante, escolaridad_padres, tipo_familia, medico_tratante, medicamentos, alergias; pareja: esposo_/esposa_ estudios, religion, lugar_nacimiento; situacion_pareja, viven_juntos, terapia_previa, quien_propuso, motivo_pareja, violencia_pareja; si tienen hijos: hijos_detalle, tipo_familia_pareja, etapa_ciclo, otros_en_casa, autoridad_reglas, acuerdo_crianza, hijo_triangulado, coalicion, familia_extensa, tiempo_asolas, limites_observados.
 - `LEGADO_DATOS` (lib/opciones.ts): nombres del Sheets → claves nuevas; lo usan el importador y la ficha (al abrir un paciente importado, el dato viejo pasa a su casilla nueva y se guarda con el nombre nuevo).
 - Se muestran en: ficha de citas (Lugar de nacimiento, tarjeta Salud), HC sección 1 (Lugar de nacimiento; medicación/alergias con respaldo de la ficha), hoja de pacientes en Drive. Sin SQL nuevo (todo va en `datos`).
+
+### Conteo de pacientes activos (8 dic 2026, [skip ci])
+- Antes el tablero contaba solo `tipo_paciente` exacto; los importados del Sheets casi siempre lo traen vacío → no se contaban, y parejas salía 0 (el sistema viejo nunca guardó «Pareja», lo deducía del servicio).
+- `tipoDe(p)` en lib/opciones.ts (igual que v8.33 del sistema viejo + pareja por servicio): servicio de pareja → Pareja; tipo guardado; si no, por fecha de nacimiento; si no hay → «Sin fecha de nacimiento» (fila nueva en el tablero). Se usa en inicio, lista de pacientes, hoja de Drive y ficha.
+- «Sin contacto de emergencia» cuenta activos sin emergencia_nombre NI madre/padre/tutor (más permisivo que el viejo, que solo veía ContactoEmergenciaNombre).

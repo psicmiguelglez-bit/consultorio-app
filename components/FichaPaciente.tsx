@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { crearClienteNavegador } from '@/lib/supabase/client';
 import { miConsultorio, anotarBitacora } from '@/lib/consultorio';
 import HistorialPaciente from './HistorialPaciente';
-import { SERVICIOS, FUENTES, GENEROS, LATERALIDAD, TURNOS, ESCOLARIDAD, ESTADO_CIVIL, ESTATUS, TIPOS_FAMILIA, RELIGIONES, PAREJA, LEGADO_DATOS, edadDe, hoyISO, fechaCorta } from '@/lib/opciones';
+import { SERVICIOS, FUENTES, GENEROS, LATERALIDAD, TURNOS, ESCOLARIDAD, ESTADO_CIVIL, ESTATUS, TIPOS_FAMILIA, RELIGIONES, PAREJA, LEGADO_DATOS, tipoDe, edadDe, hoyISO, fechaCorta } from '@/lib/opciones';
 import { useCons } from '@/components/ConsDatos';
 
 type Tipo = 'Menor' | 'Adulto' | 'Pareja';
@@ -61,7 +61,7 @@ export default function FichaPaciente({ id }: { id?: string }) {
         if (base[viejo] !== undefined) { if (!base[nuevo]) base[nuevo] = base[viejo]; delete base[viejo]; }
       });
       setD(base);
-      setTipo(((data.tipo_paciente as Tipo) || 'Menor'));
+      setTipo(tipoDe(data) || 'Menor');
       setCodigo(data.codigo as string);
       setCargando(false);
     });

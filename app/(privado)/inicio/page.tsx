@@ -4,13 +4,13 @@ import Link from 'next/link';
 import type { ChartConfiguration } from 'chart.js';
 import { crearClienteNavegador } from '@/lib/supabase/client';
 import { miConsultorio, anotarBitacora } from '@/lib/consultorio';
-import { hoyISO } from '@/lib/opciones';
+import { hoyISO, tipoDe } from '@/lib/opciones';
 import { sumarDias, lunesDe, hora12, fechaLarga, COLOR_SERVICIO, etiquetaEstatus } from '@/lib/fechas';
 import Grafica from '@/components/Grafica';
 import AgendaRecepcion from '@/components/AgendaRecepcion';
 import { useCons } from '@/components/ConsDatos';
 
-type Pac = { id: string; estatus: string; tipo_paciente: string | null; fuente: string | null; datos: Record<string, string> | null };
+type Pac = { id: string; estatus: string; tipo_paciente: string | null; tipo_servicio: string | null; fecha_nacimiento: string | null; fuente: string | null; datos: Record<string, string> | null };
 type Cita = {
   id: string; fecha: string; hora_inicio: string; estatus: string; costo: number | null; motivo: string | null; paciente_id: string;
   pacientes: { nombre_completo: string; tipo_servicio: string | null; telefono: string | null } | null;
@@ -37,7 +37,7 @@ export default function Dashboard() {
     const sb = crearClienteNavegador();
     miConsultorio().then((m) => setNombre(m.nombre)).catch(() => {});
     const [p, c, x] = await Promise.all([
-      sb.from('pacientes').select('id, estatus, tipo_paciente, fuente, datos'),
+      sb.from('pacientes').select('id, estatus, tipo_paciente, tipo_servicio, fecha_nacimiento, fuente, datos'),
       sb.from('citas').select(SEL).gte('fecha', desde30).lte('fecha', sumarDias(lunes, 6)).order('fecha').order('hora_inicio'),
       sb.from('citas').select(SEL).lt('fecha', hoy).eq('estatus', 'PROGRAMADA').order('fecha', { ascending: false }).limit(50),
     ]);
@@ -65,9 +65,10 @@ export default function Dashboard() {
     const ids116 = new Set(pacs.filter((p) => p.estatus === 'ACTIVO' && es116(p)).map((p) => p.id));
     return {
       activos: activos.length,
-      menores: activos.filter((p) => p.tipo_paciente === 'Menor').length,
-      adultos: activos.filter((p) => p.tipo_paciente === 'Adulto').length,
-      parejas: activos.filter((p) => p.tipo_paciente === 'Pareja').length,
+      menores: activos.filter((p) => tipoDe(p) === 'Menor').length,
+      adultos: activos.filter((p) => tipoDe(p) === 'Adulto').length,
+      parejas: activos.filter((p) => tipoDe(p) === 'Pareja').length,
+      sinTipo: activos.filter((p) => tipoDe(p) === null).length,
       sinContacto: activos.filter((p) => !p.datos?.emergencia_nombre && !p.datos?.madre_nombre && !p.datos?.padre_nombre && !p.datos?.tutor_legal).length,
       inactivos: pacs.filter((p) => p.estatus === 'INACTIVO').length,
       bajas: pacs.filter((p) => p.estatus === 'BAJA' || p.estatus === 'ALTA').length,
@@ -224,6 +225,7 @@ export default function Dashboard() {
               <div className="side-row"><span>Niñas, niños y adolescentes</span><strong>{k.menores}</strong></div>
               <div className="side-row"><span>Adultos</span><strong>{k.adultos}</strong></div>
               <div className="side-row"><span>Parejas</span><strong>{k.parejas}</strong></div>
+              {k.sinTipo > 0 && <div className="side-row"><span>Sin fecha de nacimiento</span><strong>{k.sinTipo}</strong></div>}
               <div className="side-row"><span>Sin contacto de emergencia</span><strong>{k.sinContacto}</strong></div>
             </div>
           </div>
