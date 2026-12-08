@@ -312,3 +312,9 @@ e9d49ac Google Drive por psicólogo (drive.file)
 - **Pendiente:** Ruta del estado de ánimo (Miguel traerá el protocolo de otro chat: sesiones, hipótesis, escalas con cortes, riesgo suicida, DSM-5-TR, seguimiento); cuestionarios por enlace (libres para todos; con licencia solo en el Centro, preguntas en BD con RLS); logo del Centro en mejor resolución para el ícono.
 
 - **NOM-046 (guardado sin publicar):** `lib/nom046.ts` con «Aviso al Ministerio Público» (Apéndice 1 + constancia 6.5.4) y «Registro de atención por violencia» (variables del Apéndice 2), en Documentos → sección ⚠️. Subido con [skip ci]: se publica con el siguiente lote.
+
+### Ingreso completo (8 dic 2026, [skip ci], va en el próximo paquete)
+- FichaPaciente igualada al alta del sistema anterior (entrega57, wizard v8.45) + **Lugar de nacimiento** (pedido por Miguel; no estaba en el wizard viejo).
+- Nuevas claves en `pacientes.datos`: lugar_nacimiento, ocupacion (también NNA), religion, acompanante, escolaridad_padres, tipo_familia, medico_tratante, medicamentos, alergias; pareja: esposo_/esposa_ estudios, religion, lugar_nacimiento; situacion_pareja, viven_juntos, terapia_previa, quien_propuso, motivo_pareja, violencia_pareja; si tienen hijos: hijos_detalle, tipo_familia_pareja, etapa_ciclo, otros_en_casa, autoridad_reglas, acuerdo_crianza, hijo_triangulado, coalicion, familia_extensa, tiempo_asolas, limites_observados.
+- `LEGADO_DATOS` (lib/opciones.ts): nombres del Sheets → claves nuevas; lo usan el importador y la ficha (al abrir un paciente importado, el dato viejo pasa a su casilla nueva y se guarda con el nombre nuevo).
+- Se muestran en: ficha de citas (Lugar de nacimiento, tarjeta Salud), HC sección 1 (Lugar de nacimiento; medicación/alergias con respaldo de la ficha), hoja de pacientes en Drive. Sin SQL nuevo (todo va en `datos`).

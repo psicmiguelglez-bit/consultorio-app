@@ -29,7 +29,7 @@ export async function crearPacienteDemo(conDinero: boolean): Promise<string> {
     consultorio_id: m.consultorio_id, nombre_completo: NOMBRE_DEMO, fecha_ingreso: dia(-21), fecha_nacimiento: fnac,
     tipo_paciente: 'Menor', tipo_servicio: 'Evaluación', fuente: 'Recomendado', telefono: '6640000000', costo_consulta: 600, estatus: 'ACTIVO',
     datos: {
-      demo: 'true', genero: 'Masculino', escuela: 'Primaria Ficticia «Ejemplo»', grado: '4.º', grupo: 'B', turno: 'Matutino', lateralidad: 'Diestro',
+      demo: 'true', genero: 'Masculino', lugar_nacimiento: 'Tijuana, B.C.', ocupacion: 'Estudiante', tipo_familia: 'Familia Unida', escolaridad_padres: 'Preparatoria y licenciatura', alergias: 'Ninguna conocida', escuela: 'Primaria Ficticia «Ejemplo»', grado: '4.º', grupo: 'B', turno: 'Matutino', lateralidad: 'Diestro',
       tutor_legal: 'Laura Ejemplo (madre)', madre_nombre: 'Laura Ejemplo', madre_telefono: '6640000000', padre_nombre: 'Jorge Prueba',
       vive_con: 'Mamá, papá y una hermana de 5 años',
       motivo_consulta: 'La maestra reporta que se distrae en clase, no termina los trabajos y olvida tareas y materiales. Paciente ficticio para conocer la plataforma.',

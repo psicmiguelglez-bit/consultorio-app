@@ -110,11 +110,20 @@ export default function CitasPaciente({ id }: { id: string }) {
             <Fila l="ID" v={p.codigo} />
             <Fila l="Teléfono" v={p.telefono} />
             <Fila l="Fecha Nac." v={p.fecha_nacimiento ? fechaCorta(p.fecha_nacimiento) + (edad != null ? ` (${edad} años)` : '') : ''} />
+            <Fila l="Lugar de nacimiento" v={d.lugar_nacimiento} />
             <Fila l="Lateralidad" v={d.lateralidad} />
             <Fila l="Domicilio" v={d.domicilio} />
             <Fila l="Fecha de ingreso" v={p.fecha_ingreso ? fechaCorta(p.fecha_ingreso) : ''} />
             <Fila l="Servicio" v={p.tipo_servicio} />
           </div>
+          {(d.medico_tratante || d.medicamentos || d.alergias) && (
+            <div className="info-card">
+              <h4>Salud</h4>
+              <Fila l="Médico tratante" v={d.medico_tratante} />
+              <Fila l="Medicamentos" v={d.medicamentos} />
+              <Fila l="Alergias" v={d.alergias} />
+            </div>
+          )}
           <div className="info-card">
             <h4>Datos Escolares</h4>
             <Fila l="Escuela" v={d.escuela} />

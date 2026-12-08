@@ -1025,3 +1025,10 @@ button.nav-btn:hover { background: rgba(255,255,255,.10); }
 .version-datos { max-height: 50vh; overflow: auto; font-size: 13px; }
 .version-datos div { padding: 4px 0; border-bottom: 1px dotted var(--borde); }
 .version-datos b { display: inline-block; min-width: 220px; color: var(--acero); font-weight: 600; }
+
+/* Ingreso · terapia de pareja: dos columnas, una por integrante */
+.pj-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.pj-col { border: 1px solid var(--ink-100, #e6e9ef); border-radius: 12px; padding: 12px 14px; }
+.pj-col .rejilla { grid-template-columns: 1fr; }
+.pj-tit { font-weight: 700; font-size: 14px; margin-bottom: 8px; color: #c2477a; }
+@media (max-width: 760px) { .pj-cols { grid-template-columns: 1fr; } }

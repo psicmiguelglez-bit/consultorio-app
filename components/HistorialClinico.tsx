@@ -300,6 +300,7 @@ export default function HistorialClinico({ id }: { id: string }) {
               <F l="ID Expediente" x={p.codigo} />
               <F l="Fecha de nacimiento" x={p.fecha_nacimiento ? fechaCorta(p.fecha_nacimiento) : ''} />
               <F l="Edad" x={edad != null ? edad + ' años' : ''} />
+              <F l="Lugar de nacimiento" x={d.lugar_nacimiento} pk="lugar_nacimiento" />
               <F l="Sexo / Género" x={d.genero} />
               <F l="Estado civil" x={d.estado_civil} pk="estado_civil" />
               <F l="Escolaridad" x={escolaridad} />
@@ -341,7 +342,7 @@ export default function HistorialClinico({ id }: { id: string }) {
           <Sec n={5}>
             <div className="hc-grid">
               <F l="Enfermedades relevantes" x={h.Enfermedades} k="Enfermedades" /><F l="Traumatismos craneoencefálicos" x={h.Traumatismos} k="Traumatismos" /><F l="Hospitalizaciones" x={h.Hospitalizaciones} k="Hospitalizaciones" />
-              <F l="Cirugías" x={h.Cirugias} k="Cirugias" /><F l="Epilepsia / Neurológicas" x={h.Neurologicas} k="Neurologicas" /><F l="Medicación actual" x={h.MedicamentosActuales} k="MedicamentosActuales" /><F l="Alergias" x={h.Alergias} k="Alergias" />
+              <F l="Cirugías" x={h.Cirugias} k="Cirugias" /><F l="Epilepsia / Neurológicas" x={h.Neurologicas} k="Neurologicas" /><F l="Medicación actual" x={h.MedicamentosActuales || d.medicamentos} k="MedicamentosActuales" /><F l="Alergias" x={h.Alergias || d.alergias} k="Alergias" />
             </div>
           </Sec>
           <Sec n={6}>

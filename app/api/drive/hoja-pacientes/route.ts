@@ -39,6 +39,7 @@ const COLUMNAS: Col[] = [
   ['Fecha de ingreso', 13, (p) => fecha(p.fecha_ingreso)],
   ['Fecha de nacimiento', 13, (p) => fecha(p.fecha_nacimiento)],
   ['Edad', 6, (p) => edad(p.fecha_nacimiento)],
+  ['Lugar de nacimiento', 18, (_, d) => d('lugar_nacimiento')],
   ['Género', 10, (_, d) => d('genero')],
   ['Lateralidad', 11, (_, d) => d('lateralidad')],
   ['Teléfono', 14, (p) => p.telefono || ''],
@@ -62,12 +63,19 @@ const COLUMNAS: Col[] = [
   ['Ocupación', 18, (_, d) => d('ocupacion')],
   ['Escolaridad', 14, (_, d) => d('escolaridad')],
   ['Lugar de trabajo', 20, (_, d) => d('lugar_trabajo')],
+  ['Religión', 14, (_, d) => d('religion')],
+  ['Acompañante', 22, (_, d) => d('acompanante')],
+  ['Escolaridad de los padres', 18, (_, d) => d('escolaridad_padres')],
+  ['Tipo de familia', 16, (_, d) => d('tipo_familia')],
   ['Pareja: integrante 1', 24, (_, d) => d('esposo_nombre')],
   ['Pareja: integrante 2', 24, (_, d) => d('esposa_nombre')],
   ['Tiempo de relación', 12, (_, d) => d('tiempo_relacion')],
   ['Emergencia: nombre', 22, (_, d) => d('emergencia_nombre')],
   ['Emergencia: teléfono', 14, (_, d) => d('emergencia_tel')],
   ['Emergencia: parentesco', 12, (_, d) => d('emergencia_parentesco')],
+  ['Médico tratante', 20, (_, d) => d('medico_tratante')],
+  ['Medicamentos', 24, (_, d) => d('medicamentos')],
+  ['Alergias', 20, (_, d) => d('alergias')],
 ];
 
 async function armarExcel(pacs: Pac[], carpetas: Map<string, string>) {

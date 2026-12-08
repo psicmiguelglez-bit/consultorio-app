@@ -5,6 +5,7 @@
  * Se puede repetir: lo que ya está no se duplica.
  */
 import { crearClienteNavegador } from '@/lib/supabase/client';
+import { LEGADO_DATOS } from '@/lib/opciones';
 
 export type Fila = Record<string, unknown>;
 export type Libro = Record<string, Fila[]>;
@@ -77,6 +78,7 @@ const PAC_DATOS: Record<string, string> = {
   TiempoRelacion: 'tiempo_relacion', TieneHijos: 'tienen_hijos', MotivoConsulta: 'motivo_consulta', TutorLegal: 'tutor_legal',
   Escuela: 'escuela', Grado: 'grado', Grupo: 'grupo', Turno: 'turno', Madre: 'madre_nombre', Padre: 'padre_nombre',
   TelefonoMadre: 'madre_telefono', TelefonoPadre: 'padre_telefono', MadreTelefono: 'madre_telefono', PadreTelefono: 'padre_telefono',
+  ...LEGADO_DATOS,
 };
 const PAC_COLUMNAS = new Set(['PatientID', 'NombreCompleto', 'Telefono', 'Correo', 'FechaNacimiento', 'FechaAlta', 'TipoServicio', 'Fuente', 'CostoConsulta', 'EstatusPaciente', 'TipoPaciente', 'CarpetaDrive', 'CarpetaDriveUrl']);
 const estatusPac = (v: unknown) => { const s = t(v).toLowerCase(); return /alta/.test(s) ? 'ALTA' : /baja/.test(s) ? 'BAJA' : /inact/.test(s) ? 'INACTIVO' : 'ACTIVO'; };
