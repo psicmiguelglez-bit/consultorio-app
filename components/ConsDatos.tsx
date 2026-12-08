@@ -12,6 +12,13 @@ export default function ConsDatos({ datos, plataforma }: { datos: Partial<DatosC
     let l = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
     if (!l) { l = document.createElement('link'); l.rel = 'icon'; document.head.appendChild(l); }
     l.href = icono;
+    // App instalable: manifiesto, ícono y nombre según la marca (Brújula o el Centro)
+    const m = plataforma ? 'brujula' : 'centro';
+    const pon = (sel: string, crear: () => HTMLElement, f: (e: HTMLElement) => void) => { let e = document.querySelector<HTMLElement>(sel); if (!e) { e = crear(); document.head.appendChild(e); } f(e); };
+    pon('link[rel="manifest"]', () => Object.assign(document.createElement('link'), { rel: 'manifest' }), (e) => { (e as HTMLLinkElement).href = `/manifest-${m}.webmanifest`; });
+    pon('link[rel="apple-touch-icon"]', () => Object.assign(document.createElement('link'), { rel: 'apple-touch-icon' }), (e) => { (e as HTMLLinkElement).href = `/iconos/${m}-apple-180.png`; });
+    pon('meta[name="apple-mobile-web-app-title"]', () => Object.assign(document.createElement('meta'), { name: 'apple-mobile-web-app-title' }), (e) => { (e as HTMLMetaElement).content = plataforma ? 'Brújula' : 'Aquí y Ahora'; });
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
   }, [datos.nombre, datos.logo, plataforma]);
   return null;
 }

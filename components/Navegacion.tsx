@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import InstalarApp from './InstalarApp';
 
 const SECCIONES = [
   { t: 'Hoy', links: [
@@ -79,6 +80,7 @@ export default function Navegacion({ nombre, rol = 'admin' }: { nombre: string; 
           ))}
         </div>
       ))}
+      <InstalarApp />
       <button type="button" className="nav-btn nav-tema" onClick={cambiarTema}>
         <span className="icono">{oscuro ? '☀️' : '🌙'}</span>{oscuro ? 'Modo claro' : 'Modo oscuro'}
       </button>

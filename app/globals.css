@@ -1006,3 +1006,10 @@ html.oscuro .esc-col { background: transparent; } html.oscuro .esc-tarjeta.alto 
 .boton.peligro { background: #b42318; }
 .boton.peligro:hover { background: #8f1c13; }
 .borrar-confirma { margin-top: 14px; padding: 12px; border: 1px solid #f1b5ae; background: #fff5f4; border-radius: 10px; font-size: 13.5px; }
+
+/* ── Instalar en el celular ── */
+.instalar-fondo { position: fixed; inset: 0; background: rgba(15, 23, 32, .45); display: flex; align-items: center; justify-content: center; z-index: 1000; padding: 16px; }
+.instalar-caja { background: #fff; color: #1f2a36; border-radius: 14px; padding: 20px 22px; max-width: 380px; width: 100%; box-shadow: 0 10px 40px rgba(0,0,0,.25); }
+.instalar-caja ol { padding-left: 20px; line-height: 1.6; }
+button.nav-btn { border: 0; background: transparent; font-family: inherit; cursor: pointer; text-align: left; width: 100%; }
+button.nav-btn:hover { background: rgba(255,255,255,.10); }
