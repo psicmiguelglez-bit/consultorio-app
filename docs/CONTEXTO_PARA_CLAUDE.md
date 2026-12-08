@@ -329,3 +329,8 @@ e9d49ac Google Drive por psicólogo (drive.file)
 - `components/Novedades.tsx`: línea pequeña bajo la fecha del Dashboard «Versión 1.3 · 8 dic 2026 · ✨ Novedades» con punto rojo hasta que la persona abre las novedades (localStorage `novedades_vistas`).
 - Dashboard: «Sin contacto de emergencia» y «Sin fecha de nacimiento» se despliegan con la lista de pacientes (enlace a su ficha).
 - Modo presentación también disfraza los campos nuevos (pareja, acompañante, médico, medicamentos, alergias).
+
+### Finanzas con una sola regla (8 dic 2026, [skip ci], va como versión 1.4)
+- `lib/finanzas.ts`: `costoCita` (costo de la cita → si no, costo del paciente → $0), `todas()` (pagina de 1000 en 1000) y `adeudosAl(sb, hasta)` (por paciente: sesiones realizadas hasta la fecha − pagos no anulados hasta la fecha).
+- Reporte financiero: «Pendiente de cobro» = suma de adeudos por paciente al cierre del mes (o a hoy); tabla «Pendiente de cobro por paciente»; aviso desplegable de citas sin costo con enlace a la ficha. Pagos y adeudos usa las mismas funciones.
+- Antes: pendiente = devengado del mes − pagos del mes (mezclaba meses) y Pagos y adeudos no tomaba el costo del paciente.

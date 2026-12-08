@@ -6,8 +6,9 @@ import { hoyISO, sinAcentos, fechaCorta } from '@/lib/opciones';
 import { pesos } from '@/lib/fechas';
 import PestanasFinanzas from '@/components/PestanasFinanzas';
 import { LogoCons, NombreCons } from '@/components/ConsDatos';
+import { costoCita, adeudosAl, todas, type Adeudo } from '@/lib/finanzas';
 
-type Cita = { id: string; fecha: string; hora_inicio: string; estatus: string; costo: number | null; paciente_id: string; pacientes: { nombre_completo: string; fuente: string | null } | null };
+type Cita = { id: string; fecha: string; hora_inicio: string; estatus: string; costo: number | null; paciente_id: string; pacientes: { nombre_completo: string; fuente: string | null; costo_consulta: number | null } | null };
 type Pago = { id: string; fecha: string; monto: number; metodo: string; concepto: string | null; cita_id: string | null; paciente_id: string; anulado: boolean; pacientes: { nombre_completo: string } | null };
 type Pac = { id: string; nombre_completo: string; codigo: string; costo_consulta: number | null };
 
@@ -22,7 +23,7 @@ export default function PagosAdeudos() {
   const [citas, setCitas] = useState<Cita[]>([]);
   const [pagos, setPagos] = useState<Pago[]>([]);
   const [serie, setSerie] = useState<{ ym: string; dev: number; cob: number }[]>([]);
-  const [adeudos, setAdeudos] = useState<{ id: string; nombre: string; saldo: number; sesiones: number }[]>([]);
+  const [adeudos, setAdeudos] = useState<Adeudo[]>([]);
   const [cobrar, setCobrar] = useState<{ cita?: Cita; libre?: boolean } | null>(null);
   const [error, setError] = useState('');
   const [cargando, setCargando] = useState(true);
@@ -32,14 +33,12 @@ export default function PagosAdeudos() {
     const sb = crearClienteNavegador();
     const desde6 = mesMas(mes, -5) + '-01', hasta = finDeMes(mes);
     const m = await miConsultorio().catch(() => null);
-    const [c, p, conf, todasC, todosP] = await Promise.all([
-      sb.from('citas').select('id, fecha, hora_inicio, estatus, costo, paciente_id, pacientes(nombre_completo, fuente)').gte('fecha', desde6).lte('fecha', hasta).in('estatus', ['REALIZADA', 'FALTO']).order('fecha').order('hora_inicio'),
-      sb.from('pagos').select('id, fecha, monto, metodo, concepto, cita_id, paciente_id, anulado, pacientes(nombre_completo)').gte('fecha', desde6).lte('fecha', hasta).order('fecha').order('creado_en'),
+    const [c, p, conf] = await Promise.all([
+      todas<Cita>(() => sb.from('citas').select('id, fecha, hora_inicio, estatus, costo, paciente_id, pacientes(nombre_completo, fuente, costo_consulta)').gte('fecha', desde6).lte('fecha', hasta).in('estatus', ['REALIZADA', 'FALTO']).order('fecha').order('hora_inicio').order('id')).then((data) => ({ data, error: null }), (e: Error) => ({ data: null, error: e })),
+      todas<Pago>(() => sb.from('pagos').select('id, fecha, monto, metodo, concepto, cita_id, paciente_id, anulado, pacientes(nombre_completo)').gte('fecha', desde6).lte('fecha', hasta).order('fecha').order('creado_en').order('id')).then((data) => ({ data, error: null }), (e: Error) => ({ data: null, error: e })),
       m ? sb.from('consultorios').select('porcentaje_centro').eq('id', m.consultorio_id).maybeSingle() : Promise.resolve({ data: null, error: null }),
-      sb.from('citas').select('paciente_id, costo, pacientes(nombre_completo)').eq('estatus', 'REALIZADA'),
-      sb.from('pagos').select('paciente_id, monto').eq('anulado', false),
     ]);
-    const err = c.error || p.error || todasC.error || todosP.error;
+    const err = c.error || p.error;
     if (err) setError(err.message.includes('pagos') ? 'Falta ejecutar en Supabase el archivo de Finanzas (5_finanzas.sql).' : err.message);
     const C = (c.data as unknown as Cita[]) || [], P = (p.data as unknown as Pago[]) || [];
     if (conf.data && (conf.data as { porcentaje_centro: number }).porcentaje_centro != null) setPc(Number((conf.data as { porcentaje_centro: number }).porcentaje_centro));
@@ -49,18 +48,13 @@ export default function PagosAdeudos() {
       const ym = mesMas(mes, i - 5);
       return {
         ym,
-        dev: C.filter((x) => x.estatus === 'REALIZADA' && x.fecha.startsWith(ym)).reduce((a, x) => a + (Number(x.costo) || 0), 0),
+        dev: C.filter((x) => x.estatus === 'REALIZADA' && x.fecha.startsWith(ym)).reduce((a, x) => a + costoCita(x), 0),
         cob: P.filter((x) => !x.anulado && x.fecha.startsWith(ym)).reduce((a, x) => a + Number(x.monto), 0),
       };
     }));
-    // Adeudos de todo el tiempo: sesiones realizadas menos pagos
-    const s: Record<string, { nombre: string; dev: number; pag: number; n: number }> = {};
-    ((todasC.data as unknown as { paciente_id: string; costo: number | null; pacientes: { nombre_completo: string } | null }[]) || []).forEach((x) => {
-      const r = (s[x.paciente_id] ||= { nombre: x.pacientes?.nombre_completo || '', dev: 0, pag: 0, n: 0 });
-      r.dev += Number(x.costo) || 0; r.n++;
-    });
-    ((todosP.data as { paciente_id: string; monto: number }[]) || []).forEach((x) => { if (s[x.paciente_id]) s[x.paciente_id].pag += Number(x.monto); });
-    setAdeudos(Object.entries(s).map(([id, r]) => ({ id, nombre: r.nombre, saldo: r.dev - r.pag, sesiones: r.n })).filter((r) => r.saldo > 0.5).sort((a, b) => b.saldo - a.saldo));
+    // Adeudos al cierre del mes (o a hoy): sesiones realizadas menos pagos, por paciente (misma regla que el Reporte financiero)
+    const hoy = hoyISO();
+    try { setAdeudos(await adeudosAl(sb, hasta < hoy ? hasta : hoy)); } catch (e) { setError((e as Error).message); }
     setCargando(false);
   }, [mes]);
   useEffect(() => { cargar(); }, [cargar]);
@@ -72,10 +66,10 @@ export default function PagosAdeudos() {
     return r;
   }, [pagosValidos]);
   const realizadas = citas.filter((c) => c.estatus === 'REALIZADA');
-  const dev = realizadas.reduce((a, c) => a + (Number(c.costo) || 0), 0);
+  const dev = realizadas.reduce((a, c) => a + costoCita(c), 0);
   const cob = pagosValidos.reduce((a, p) => a + Number(p.monto), 0);
   const porMetodo = METODOS.map((m) => ({ m, t: pagosValidos.filter((p) => p.metodo === m).reduce((a, p) => a + Number(p.monto), 0) })).filter((x) => x.t > 0);
-  const sinCosto = realizadas.filter((c) => !Number(c.costo)).length;
+  const sinCosto = realizadas.filter((c) => !costoCita(c)).length;
   const maxSerie = Math.max(1, ...serie.flatMap((s) => [s.dev, s.cob]));
   const [anio, nmes] = mes.split('-').map(Number);
 
@@ -143,8 +137,8 @@ export default function PagosAdeudos() {
                     <tr key={c.id}>
                       <td>{fechaCorta(c.fecha).slice(0, 5)}</td>
                       <td>{c.pacientes?.nombre_completo}</td>
-                      <td>{c.costo ? pesos(Number(c.costo)) : <span className="mutado">—</span>}</td>
-                      <td>{pagado > 0 ? <span className="pagado">✔ {ps[0].metodo}{pagado < Number(c.costo || 0) ? ' (parcial)' : ''}</span>
+                      <td>{costoCita(c) ? pesos(costoCita(c)) : <span className="mutado">—</span>}</td>
+                      <td>{pagado > 0 ? <span className="pagado">✔ {ps[0].metodo}{pagado < costoCita(c) ? ' (parcial)' : ''}</span>
                         : <button className="chip no-imprimir" onClick={() => setCobrar({ cita: c })}>💵 Cobrar</button>}</td>
                     </tr>
                   );
@@ -205,7 +199,7 @@ function ModalPago({ cita, onCerrar, onListo }: { cita?: Cita; onCerrar: () => v
   const [pacs, setPacs] = useState<Pac[]>([]);
   const [q, setQ] = useState('');
   const [pac, setPac] = useState<{ id: string; nombre: string } | null>(cita ? { id: cita.paciente_id, nombre: cita.pacientes?.nombre_completo || '' } : null);
-  const [monto, setMonto] = useState(cita?.costo ? String(cita.costo) : '');
+  const [monto, setMonto] = useState(cita && costoCita(cita) ? String(costoCita(cita)) : '');
   const [metodo, setMetodo] = useState('Efectivo');
   const [fecha, setFecha] = useState(cita ? cita.fecha : hoyISO());
   const [concepto, setConcepto] = useState(cita ? 'Sesión ' + fechaCorta(cita.fecha) : '');

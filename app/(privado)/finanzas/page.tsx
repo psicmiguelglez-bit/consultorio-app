@@ -7,47 +7,59 @@ import { hoyISO } from '@/lib/opciones';
 import Grafica from '@/components/Grafica';
 import PestanasFinanzas from '@/components/PestanasFinanzas';
 import { LogoCons, NombreCons } from '@/components/ConsDatos';
+import Link from 'next/link';
+import { costoCita, adeudosAl, todas, type Adeudo } from '@/lib/finanzas';
 
-type Cita = { fecha: string; costo: number | null; pacientes: { costo_consulta: number | null } | null };
+type Cita = { fecha: string; costo: number | null; paciente_id: string; pacientes: { costo_consulta: number | null; nombre_completo: string; codigo: string } | null };
 type Mes = { mes: string; citas: number; total: number };
 
 const MESES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
 const NM = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
 const fin$ = (n: number) => '$' + (Number(n) || 0).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 function finDeMes(ym: string) { const [a, m] = ym.split('-').map(Number); return ym + '-' + String(new Date(a, m, 0).getDate()).padStart(2, '0'); }
+function hasta(ym: string, hoy: string) { const f = finDeMes(ym) < hoy ? finDeMes(ym) : hoy; return f.slice(8, 10) + '/' + f.slice(5, 7) + '/' + f.slice(0, 4); }
 function mesMas(ym: string, n: number) { const [a, m] = ym.split('-').map(Number); const d = new Date(a, m - 1 + n, 1); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); }
-const costoDe = (c: Cita) => Number(c.costo) || Number(c.pacientes?.costo_consulta) || 0;
+const costoDe = costoCita;
 
 /** Reporte financiero corporativo (igual al original v8.35, imprimible en blanco y negro) */
 export default function ReporteFinanciero() {
   const hoy = hoyISO();
   const [mes, setMes] = useState(hoy.slice(0, 7));
   const [pc, setPc] = useState(0.25);
-  const [d, setD] = useState<{ hoy: { citas: number; total: number }; mes: { citas: number; total: number; cobrado: number; pagos: number; sinCosto: number }; serie: Mes[] } | null>(null);
+  const [d, setD] = useState<{ hoy: { citas: number; total: number }; mes: { citas: number; total: number; cobrado: number; pagos: number; sinCosto: Cita[] }; serie: Mes[]; adeudos: Adeudo[] } | null>(null);
   const [error, setError] = useState('');
   const [actualizado, setActualizado] = useState('');
+  const [verSin, setVerSin] = useState(false);
 
   const cargar = useCallback(async () => {
     setError('');
     const sb = crearClienteNavegador();
     const desde = mesMas(mes, -5) + '-01', hasta = finDeMes(mes);
     const m = await miConsultorio().catch(() => null);
-    const [c, h, p, conf] = await Promise.all([
-      sb.from('citas').select('fecha, costo, pacientes(costo_consulta)').eq('estatus', 'REALIZADA').gte('fecha', desde).lte('fecha', hasta),
-      sb.from('citas').select('fecha, costo, pacientes(costo_consulta)').eq('estatus', 'REALIZADA').eq('fecha', hoy),
+    const SELC = 'fecha, costo, paciente_id, pacientes(costo_consulta, nombre_completo, codigo)';
+    let C: Cita[] = [], A: Adeudo[] = [];
+    try {
+      [C, A] = await Promise.all([
+        todas<Cita>(() => sb.from('citas').select(SELC).eq('estatus', 'REALIZADA').gte('fecha', desde).lte('fecha', hasta).order('id')),
+        adeudosAl(sb, hasta < hoy ? hasta : hoy),
+      ]);
+    } catch (e) { setError('No se pudo cargar el reporte: ' + (e as Error).message); return; }
+    const [h, p, conf] = await Promise.all([
+      sb.from('citas').select(SELC).eq('estatus', 'REALIZADA').eq('fecha', hoy),
       sb.from('pagos').select('monto').eq('anulado', false).gte('fecha', mes + '-01').lte('fecha', hasta),
       m ? sb.from('consultorios').select('porcentaje_centro').eq('id', m.consultorio_id).maybeSingle() : Promise.resolve({ data: null, error: null }),
     ]);
-    const err = c.error || h.error || p.error;
+    const err = h.error || p.error;
     if (err) { setError('No se pudo cargar el reporte: ' + err.message); return; }
     const pcBD = (conf.data as { porcentaje_centro: number } | null)?.porcentaje_centro;
     if (pcBD != null) setPc(Number(pcBD) / 100);
-    const C = (c.data as unknown as Cita[]) || [], H = (h.data as unknown as Cita[]) || [];
+    const H = (h.data as unknown as Cita[]) || [];
     const delMes = C.filter((x) => x.fecha.startsWith(mes));
     const P = (p.data as { monto: number }[]) || [];
     setD({
       hoy: { citas: H.length, total: H.reduce((a, x) => a + costoDe(x), 0) },
-      mes: { citas: delMes.length, total: delMes.reduce((a, x) => a + costoDe(x), 0), cobrado: P.reduce((a, x) => a + Number(x.monto), 0), pagos: P.length, sinCosto: delMes.filter((x) => !costoDe(x)).length },
+      mes: { citas: delMes.length, total: delMes.reduce((a, x) => a + costoDe(x), 0), cobrado: P.reduce((a, x) => a + Number(x.monto), 0), pagos: P.length, sinCosto: delMes.filter((x) => !costoDe(x)).sort((a, b) => a.fecha.localeCompare(b.fecha)) },
+      adeudos: A,
       serie: Array.from({ length: 6 }, (_, i) => {
         const ym = mesMas(mes, i - 5), xs = C.filter((x) => x.fecha.startsWith(ym));
         return { mes: ym, citas: xs.length, total: xs.reduce((a, x) => a + costoDe(x), 0) };
@@ -78,14 +90,15 @@ export default function ReporteFinanciero() {
 
   const [a, m] = mes.split('-').map(Number);
   const H = d?.hoy || { citas: 0, total: 0 };
-  const M = d?.mes || { citas: 0, total: 0, cobrado: 0, pagos: 0, sinCosto: 0 };
-  const pend = Math.max(0, M.total - M.cobrado);
+  const M = d?.mes || { citas: 0, total: 0, cobrado: 0, pagos: 0, sinCosto: [] as Cita[] };
+  const ADE = d?.adeudos || [];
+  const pend = ADE.reduce((x, a) => x + a.saldo, 0);
   const S = d?.serie || [];
   const tc = S.reduce((x, s) => x + s.citas, 0), tt = S.reduce((x, s) => x + s.total, 0);
   const notas: string[] = [];
-  if (M.sinCosto) notas.push(M.sinCosto + ' cita(s) realizadas este mes no tienen costo de consulta capturado y cuentan $0. Captúrelo en Ingreso / actualizar.');
   if (!M.pagos && M.total > 0) notas.push('El «Cobrado» solo suma los pagos registrados en «Pagos y adeudos».');
   notas.push('El costo se guarda en cada cita al agendarla; si una cita no lo tiene, se usa el costo actual del paciente.');
+  notas.push('Pendiente de cobro = lo que debe cada paciente al cierre del mes: todas sus sesiones realizadas menos todos sus pagos (un pago de otro mes o un anticipo se acomoda con su paciente).');
 
   function exportarCSV() {
     if (!d) return;
@@ -93,7 +106,7 @@ export default function ReporteFinanciero() {
     const L = [[q('Reporte financiero'), q(MESES[m - 1] + ' ' + a)].join(','), '', ['Concepto', 'Mes'].map(q).join(','),
       [q('Citas realizadas'), M.citas].join(','), [q('Ingreso devengado'), M.total.toFixed(2)].join(','),
       [q('Centro'), (M.total * pc).toFixed(2)].join(','), [q('Psicologo'), (M.total * (1 - pc)).toFixed(2)].join(','),
-      [q('Cobrado'), M.cobrado.toFixed(2)].join(','), '', ['Mes', 'Citas', 'Devengado', 'Centro', 'Psicologo'].map(q).join(',')];
+      [q('Cobrado'), M.cobrado.toFixed(2)].join(','), [q('Pendiente de cobro (por paciente)'), pend.toFixed(2)].join(','), [q('Citas sin costo'), M.sinCosto.length].join(','), '', ['Mes', 'Citas', 'Devengado', 'Centro', 'Psicologo'].map(q).join(',')];
     S.forEach((s) => L.push([q(s.mes), s.citas, s.total.toFixed(2), (s.total * pc).toFixed(2), (s.total * (1 - pc)).toFixed(2)].join(',')));
     const el = document.createElement('a');
     el.href = URL.createObjectURL(new Blob(['﻿' + L.join('\r\n')], { type: 'text/csv;charset=utf-8' }));
@@ -125,8 +138,8 @@ export default function ReporteFinanciero() {
           <div className="rep-kpi"><div className="k">Citas realizadas</div><div className="v">{M.citas}</div><div className="n">{M.citas ? 'Promedio ' + fin$(M.total / M.citas) + ' por cita' : '—'}</div></div>
           <div className="rep-kpi"><div className="k">Ingreso devengado</div><div className="v">{fin$(M.total)}</div><div className="n">Citas realizadas × costo</div></div>
           <div className="rep-kpi"><div className="k">Cobrado</div><div className="v">{fin$(M.cobrado)}</div><div className="n">{M.pagos ? M.pagos + ' pago(s) registrados' : 'Sin pagos registrados'}</div></div>
-          <div className={'rep-kpi' + (pend > 0.01 && M.pagos ? ' alerta' : '')}><div className="k">Pendiente de cobro</div><div className="v">{fin$(pend)}</div>
-            <div className="n">{!M.pagos ? (M.total > 0 ? 'Aún no se registran pagos' : '—') : pend > 0.01 ? Math.round((pend / (M.total || 1)) * 100) + '% del devengado' : 'Todo cobrado'}</div></div>
+          <div className={'rep-kpi' + (pend > 0.01 ? ' alerta' : '')}><div className="k">Pendiente de cobro</div><div className="v">{fin$(pend)}</div>
+            <div className="n">{pend > 0.01 ? ADE.length + ' paciente(s) con saldo al ' + (hasta(mes, hoy)) : 'Nadie debe'}</div></div>
         </div>
 
         <h2>Distribución de ingresos</h2>
@@ -159,6 +172,36 @@ export default function ReporteFinanciero() {
             {d && <tr className="total"><td>Total 6 meses</td><td className="num">{tc}</td><td className="num">{fin$(tt)}</td><td className="num">{fin$(tt * pc)}</td><td className="num">{fin$(tt * (1 - pc))}</td><td className="num">Prom. {fin$(tt / 6)}/mes</td></tr>}
           </tbody>
         </table>
+        {M.sinCosto.length > 0 && (
+          <div className="rep-sincosto">
+            <button type="button" className="no-imprimir" onClick={() => setVerSin((v) => !v)}>
+              ⚠️ {M.sinCosto.length} cita(s) realizadas este mes no tienen costo y cuentan $0 en el devengado. {verSin ? 'Ocultar ▴' : 'Ver cuáles ▾'}
+            </button>
+            <div className="solo-imprimir">⚠️ {M.sinCosto.length} cita(s) realizadas este mes no tienen costo y cuentan $0 en el devengado.</div>
+            {verSin && (
+              <table className="no-imprimir"><thead><tr><th>Fecha</th><th>Paciente</th><th></th></tr></thead><tbody>
+                {M.sinCosto.map((c, i) => (
+                  <tr key={i}><td>{c.fecha.slice(8, 10)}/{c.fecha.slice(5, 7)}</td><td>{c.pacientes?.nombre_completo} <span className="mutado">· {c.pacientes?.codigo}</span></td>
+                    <td className="num"><Link href={'/pacientes/' + c.paciente_id + '/datos'}>Capturar costo →</Link></td></tr>
+                ))}
+              </tbody></table>
+            )}
+          </div>
+        )}
+        {ADE.length > 0 && (
+          <>
+            <h2>Pendiente de cobro por paciente</h2>
+            <table>
+              <thead><tr><th>Paciente</th><th className="num">Sesiones realizadas</th><th className="num">Devengado</th><th className="num">Pagado</th><th className="num">Debe</th></tr></thead>
+              <tbody>
+                {ADE.map((a) => (
+                  <tr key={a.id}><td>{a.nombre} <span className="mutado">· {a.codigo}</span></td><td className="num">{a.sesiones}</td><td className="num">{fin$(a.devengado)}</td><td className="num">{fin$(a.pagado)}</td><td className="num"><b>{fin$(a.saldo)}</b></td></tr>
+                ))}
+                <tr className="total"><td>Total</td><td className="num">{ADE.reduce((x, a) => x + a.sesiones, 0)}</td><td className="num">{fin$(ADE.reduce((x, a) => x + a.devengado, 0))}</td><td className="num">{fin$(ADE.reduce((x, a) => x + a.pagado, 0))}</td><td className="num">{fin$(pend)}</td></tr>
+              </tbody>
+            </table>
+          </>
+        )}
         <div className="rep-notas">{notas.map((n) => <div key={n}>{n}</div>)}</div>
         <div className="rep-pie"><span>Documento interno · Información confidencial</span><span>Devengado = citas marcadas «Realizada» × costo de la sesión</span></div>
       </div>
