@@ -7,6 +7,8 @@ import SinConsultorio from '@/components/SinConsultorio';
 import ConsDatos from '@/components/ConsDatos';
 import Bienvenida from '@/components/Bienvenida';
 import { MARCA } from '@/lib/marca';
+import AvisoSuscripcion from '@/components/AvisoSuscripcion';
+import type { MiSus } from '@/lib/suscripcion';
 
 type Cons = { id: string; nombre?: string; domicilio?: string | null; telefono?: string | null; responsable?: string | null; logo?: string | null; marca_plataforma?: boolean };
 
@@ -38,6 +40,14 @@ export default async function LayoutPrivado({ children }: { children: React.Reac
     );
   }
 
+  // Suscripción (SQL 15). Si todavía no se corre, no se muestra nada.
+  const [susR, paR] = await Promise.all([
+    c.id ? supabase.rpc('mi_suscripcion', { cid: c.id }) : Promise.resolve({ data: null, error: null }),
+    supabase.from('plataforma_admins').select('user_id').eq('user_id', user.id).maybeSingle(),
+  ]);
+  const sus = (susR.error ? null : susR.data) as MiSus | null;
+  const esPlataforma = !!paR.data;
+
   return (
     <>
       <ConsDatos datos={datos} plataforma={plataforma} />
@@ -52,8 +62,9 @@ export default async function LayoutPrivado({ children }: { children: React.Reac
         </div>
       </header>
       <div className="layout">
-        <Navegacion nombre={nombre} rol={rol} />
+        <Navegacion nombre={nombre} rol={rol} plataforma={esPlataforma} />
         <main className="contenido">
+          <AvisoSuscripcion sus={sus} esAdmin={rol === 'admin'} />
           {children}
         </main>
       </div>

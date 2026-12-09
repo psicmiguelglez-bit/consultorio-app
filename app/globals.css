@@ -1080,3 +1080,15 @@ html.oscuro .rep-sincosto > button { background: #3a2f12; border-color: #6b5520;
 .nd-b p { margin: 2px 0 0; font-size: 13.5px; line-height: 1.5; white-space: pre-wrap; }
 .nd-acc { display: flex; gap: 6px; margin-top: 8px; }
 @media print { .nd-nota { border-color: #999; padding: 8px 10px; margin-top: 8px; } }
+
+/* Suscripción · aviso superior */
+.aviso-sus { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 10px 14px; border-radius: 12px; margin-bottom: 14px; font-size: 14px; border: 1px solid; }
+.aviso-sus button { border: 1px solid currentColor; background: #fff; color: inherit; border-radius: 999px; padding: 5px 12px; font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit; white-space: nowrap; }
+.sus-prueba { background: #eff6ff; color: #1e40af; border-color: #c7d7fb; }
+.sus-por_vencer { background: #fff7e6; color: #7a5a00; border-color: #f3d38a; }
+.sus-gracia { background: #fff1e8; color: #9a3412; border-color: #f8c4a4; }
+.sus-solo_lectura { background: #fdecec; color: #991b1b; border-color: #f5b5b5; }
+html.oscuro .aviso-sus button { background: transparent; }
+.sus-datos { white-space: pre-wrap; background: var(--ink-50, #f8fafc); border: 1px solid var(--ink-100, #e6e9ef); border-radius: 10px; padding: 10px 12px; font-size: 14px; line-height: 1.55; margin-bottom: 8px; }
+.sus-chip { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+@media print { .aviso-sus { display: none; } }

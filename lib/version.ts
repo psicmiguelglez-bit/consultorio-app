@@ -16,6 +16,7 @@ export const NOVEDADES: Entrega[] = [
       { t: 'Agenda: el número de sesión aparece junto al nombre del paciente.' },
       { t: 'Nuevo «Notas del día» (menú Hoy y Dashboard): lea e imprima las notas de sesión de todos sus pacientes en una fecha.' },
       { t: 'Menú: «Alta de paciente» ahora se llama «Cierre de caso».' },
+      { t: 'Mi cuenta → «Mi suscripción»: su plan, la fecha de vencimiento, cuánto paga, cómo pagar y su historial de pagos.' },
       { t: 'Documentos: la constancia escolar dice «ingresó al consultorio el día…» en lugar de «fue dado de alta».' },
       { t: 'Pacientes: nuevo «Resumen de citas» con el motivo de consulta y las sesiones numeradas (día, fecha y hora), para imprimir o copiar.' },
     ],

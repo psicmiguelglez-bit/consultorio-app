@@ -44,7 +44,7 @@ const OCULTO: Record<string, string[]> = {
 };
 const oculto = (rol: string, href: string) => (OCULTO[rol] || OCULTO.recepcion).some((h) => href === h || href.startsWith(h + '?') || href.startsWith(h + '/'));
 
-export default function Navegacion({ nombre, rol = 'admin' }: { nombre: string; rol?: string }) {
+export default function Navegacion({ nombre, rol = 'admin', plataforma = false }: { nombre: string; rol?: string; plataforma?: boolean }) {
   const ruta = usePathname();
   const [oscuro, setOscuro] = useState(false);
   useEffect(() => {
@@ -71,7 +71,7 @@ export default function Navegacion({ nombre, rol = 'admin' }: { nombre: string; 
   const ini = nombre.replace(/^(Mtro|Mtra|Lic|Dr|Dra)\.?\s+/i, '').split(' ').filter(Boolean).slice(0, 2).map((x) => x[0]).join('').toUpperCase();
   return (
     <aside className="sidebar">
-      {SECCIONES.map((s) => ({ ...s, links: s.links.filter((l) => !oculto(rol, l.href)) })).filter((s) => s.links.length).map((s) => (
+      {(plataforma ? [...SECCIONES, { t: 'Plataforma Brújula', links: [{ href: '/plataforma', t: 'Clientes y pagos', i: '🌐' }] }] : SECCIONES).map((s) => ({ ...s, links: s.links.filter((l) => l.href === '/plataforma' || !oculto(rol, l.href)) })).filter((s) => s.links.length).map((s) => (
         <div key={s.t}>
           <div className="nav-sec">{s.t}</div>
           {s.links.map((l) => (
