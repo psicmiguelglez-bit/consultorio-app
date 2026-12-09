@@ -14,6 +14,7 @@ export const NOVEDADES: Entrega[] = [
       { t: 'Devengado del mes = citas realizadas hasta hoy × costo de consulta del alta del paciente; pendiente = devengado − cobrado, con tabla de saldo por paciente.' },
       { t: '«Finanzas» y «Pagos y adeudos» usan la misma regla de costo.' },
       { t: 'Agenda: el número de sesión aparece junto al nombre del paciente.' },
+      { t: 'Nuevo «Notas del día» (menú Hoy y Dashboard): lea e imprima las notas de sesión de todos sus pacientes en una fecha.' },
       { t: 'Pacientes: nuevo «Resumen de citas» con el motivo de consulta y las sesiones numeradas (día, fecha y hora), para imprimir o copiar.' },
     ],
   },

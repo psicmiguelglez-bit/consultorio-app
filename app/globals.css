@@ -1070,3 +1070,13 @@ html.oscuro .rep-sincosto > button { background: #3a2f12; border-color: #6b5520;
 .rc-tenue td { color: var(--ink-400); }
 .rc-prox td { background: rgba(47, 62, 85, .05); }
 @media print { .rc-prox td { background: none; } .resumen-citas h2 { margin-top: 14px; } }
+
+/* Notas del día */
+.nd-nota { border: 1px solid var(--ink-100); border-radius: 10px; padding: 12px 16px; margin-top: 16px; break-inside: avoid; }
+.nd-cab { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; border-bottom: 1px solid var(--ink-100); padding-bottom: 6px; margin-bottom: 8px; font-size: 14.5px; }
+.nd-hora { font-size: 12.5px; }
+.nd-b { margin: 6px 0; }
+.nd-b b { font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--ink-500); }
+.nd-b p { margin: 2px 0 0; font-size: 13.5px; line-height: 1.5; white-space: pre-wrap; }
+.nd-acc { display: flex; gap: 6px; margin-top: 8px; }
+@media print { .nd-nota { border-color: #999; padding: 8px 10px; margin-top: 8px; } }

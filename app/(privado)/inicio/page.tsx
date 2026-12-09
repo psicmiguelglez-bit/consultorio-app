@@ -32,11 +32,12 @@ export default function Dashboard() {
   const [falta, setFalta] = useState('');
   const [verAlertas, setVerAlertas] = useState(true);
   const [recepcion, setRecepcion] = useState(false);
+  const [rol, setRol] = useState('');
   const [error, setError] = useState('');
 
   const cargar = useCallback(async () => {
     const sb = crearClienteNavegador();
-    miConsultorio().then((m) => setNombre(m.nombre)).catch(() => {});
+    miConsultorio().then((m) => { setNombre(m.nombre); setRol(m.rol); }).catch(() => {});
     const [p, c, x] = await Promise.all([
       sb.from('pacientes').select('id, codigo, nombre_completo, estatus, tipo_paciente, tipo_servicio, fecha_nacimiento, fuente, datos'),
       sb.from('citas').select(SEL).gte('fecha', desde30).lte('fecha', sumarDias(lunes, 6)).order('fecha').order('hora_inicio'),
@@ -126,6 +127,7 @@ export default function Dashboard() {
         </div>
         <div className="dash-greet-actions">
           <Link href="/agenda" className="boton sec chico">📅 Ver agenda</Link>
+          {rol && rol !== 'recepcion' && <Link href="/notas" className="boton sec chico">📝 Notas del día</Link>}
           <button className="boton chico btn-wa" onClick={() => setRecepcion(true)}>📤 Agenda de mañana a recepción</button>
           <Link href="/pacientes/nuevo" className="boton chico">+ Nuevo paciente</Link>
         </div>

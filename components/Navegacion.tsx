@@ -8,6 +8,7 @@ const SECCIONES = [
   { t: 'Hoy', links: [
     { href: '/inicio', t: 'Dashboard', i: '📊' },
     { href: '/agenda', t: 'Agenda', i: '📅' },
+    { href: '/notas', t: 'Notas del día', i: '📝' },
     { href: '/estatus', t: 'Estatus de citas', i: '⚙️' },
     { href: '/movil', t: 'Agenda móvil', i: '📱' },
     { href: '/documentos', t: 'Documentos', i: '🖨' },
@@ -37,7 +38,7 @@ const SECCIONES = [
 
 // Qué ve cada rol en el menú (los datos además están protegidos en la base de datos)
 const OCULTO: Record<string, string[]> = {
-  recepcion: ['/altas', '/finanzas', '/equipo', '/respaldo', '/pruebas', '/biblioteca', '/ruta', '/documentos'],
+  recepcion: ['/notas', '/altas', '/finanzas', '/equipo', '/respaldo', '/pruebas', '/biblioteca', '/ruta', '/documentos'],
   psicologo: ['/equipo', '/respaldo'],
   admin: [],
 };
