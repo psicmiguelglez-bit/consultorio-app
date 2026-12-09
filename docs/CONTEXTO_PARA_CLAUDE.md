@@ -334,3 +334,7 @@ e9d49ac Google Drive por psicólogo (drive.file)
 - `lib/finanzas.ts`: `costoCita` (costo de la cita → si no, costo del paciente → $0), `todas()` (pagina de 1000 en 1000) y `adeudosAl(sb, hasta)` (por paciente: sesiones realizadas hasta la fecha − pagos no anulados hasta la fecha).
 - Reporte financiero: «Pendiente de cobro» = suma de adeudos por paciente al cierre del mes (o a hoy); tabla «Pendiente de cobro por paciente»; aviso desplegable de citas sin costo con enlace a la ficha. Pagos y adeudos usa las mismas funciones.
 - Antes: pendiente = devengado del mes − pagos del mes (mezclaba meses) y Pagos y adeudos no tomaba el costo del paciente.
+
+### Resumen de citas del paciente (8 dic 2026, [skip ci], va en versión 1.4)
+- Ruta `/pacientes/[id]/resumen` → `components/ResumenCitas.tsx`. Pestaña «🗓️ Resumen de citas» entre Citas e Historial; botón 🗓️ en la lista de pacientes y en la ficha; `?ir=resumen`.
+- Muestra nombre, motivo de consulta (datos.motivo_consulta), servicio, ingreso, conteos y tabla «Sesión N · Martes 8 de diciembre de 2026 · 11:00 a. m. · estatus». Numera REALIZADA y PROGRAMADA en orden; FALTO/CANCELADA sin número y ocultas salvo «Incluir faltas y cancelaciones». Imprimir/PDF y «Copiar como texto» (para WhatsApp). Registra VER en bitácora.

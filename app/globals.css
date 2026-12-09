@@ -1059,3 +1059,14 @@ html.oscuro .version-punto { box-shadow: 0 0 0 2px #0f172a; }
 .rep-sincosto > button { background: #fff7e6; border: 1px solid #f3d38a; color: #7a5a00; border-radius: 10px; padding: 9px 12px; font-size: 13.5px; cursor: pointer; width: 100%; text-align: left; font-family: inherit; }
 .rep-sincosto table { margin-top: 8px; }
 html.oscuro .rep-sincosto > button { background: #3a2f12; border-color: #6b5520; color: #f3d38a; }
+
+/* Resumen de citas del paciente */
+.rc-datos { display: grid; gap: 12px; margin: 18px 0 4px; }
+.rc-datos .rc-et { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--ink-500); font-weight: 600; margin-bottom: 2px; }
+.rc-datos b { font-size: 17px; }
+.rc-datos p { margin: 0; font-size: 14px; line-height: 1.5; white-space: pre-wrap; }
+.rc-mini { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; color: var(--ink-600); }
+.rc-mini b { font-size: 13px; }
+.rc-tenue td { color: var(--ink-400); }
+.rc-prox td { background: rgba(47, 62, 85, .05); }
+@media print { .rc-prox td { background: none; } .resumen-citas h2 { margin-top: 14px; } }

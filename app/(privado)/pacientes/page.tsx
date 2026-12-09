@@ -19,6 +19,7 @@ type L116 = { id: string; nombre: string; gg: string; ingreso: string | null; se
 
 const DESTINO: Record<string, { t: string; ruta: (id: string) => string }> = {
   citas: { t: 'Citas del paciente', ruta: (id) => '/pacientes/' + id },
+  resumen: { t: 'Resumen de citas', ruta: (id) => '/pacientes/' + id + '/resumen' },
   historial: { t: 'Historial clínico', ruta: (id) => '/pacientes/' + id + '/historial' },
 };
 
@@ -188,6 +189,7 @@ tr{page-break-inside:avoid}thead{display:table-header-group}</style></head><body
                     <td style={{ whiteSpace: 'nowrap' }} onClick={(e) => e.stopPropagation()}>
                       <Link className="table-btn" href={'/pacientes/' + f.id}>Ver</Link>{' '}
                       <button className="table-btn" title="Carpeta en mi Google Drive" onClick={() => abrirCarpeta(f.id).catch((e) => alert(mensajeDrive(e)))}>📁</button>{' '}
+                      <Link className="table-btn" href={'/pacientes/' + f.id + '/resumen'} title="Resumen de citas">🗓️</Link>{' '}
                       <Link className="table-btn" href={'/pacientes/' + f.id + '/historial'} title="Historial clínico">🏥</Link>{' '}
                       <Link className="table-btn" href={'/pacientes/' + f.id + '/datos'} title="Ficha completa (datos de ingreso)">✏️</Link>
                     </td>
