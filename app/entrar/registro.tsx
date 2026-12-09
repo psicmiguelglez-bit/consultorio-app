@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { crearClienteNavegador } from '@/lib/supabase/client';
+import FormularioEntrada from './formulario';
 
 type Info = { ok: boolean; error?: string; email?: string; tipo?: string; rol?: string; nombre?: string; consultorio?: string };
 const ROL: Record<string, string> = { admin: 'administrador', psicologo: 'psicólogo', recepcion: 'recepción' };
@@ -20,7 +21,11 @@ export default function Registro({ codigo }: { codigo: string }) {
     try { localStorage.setItem('invitacion', codigo); } catch { /* */ }
     crearClienteNavegador().rpc('info_invitacion', { p_codigo: codigo }).then(({ data, error }) => {
       if (error) setInfo({ ok: false, error: 'No se pudo revisar la invitación: ' + error.message });
-      else { setInfo(data as Info); setNombre((data as Info)?.nombre || ''); }
+      else {
+        setInfo(data as Info); setNombre((data as Info)?.nombre || '');
+        // Invitación ya usada o vencida: no se intenta aceptar otra vez al entrar
+        if (!(data as Info)?.ok) { try { localStorage.removeItem('invitacion'); } catch { /* */ } }
+      }
     });
   }, [codigo]);
 
@@ -53,6 +58,15 @@ export default function Registro({ codigo }: { codigo: string }) {
   }
 
   if (!info) return <p>Revisando la invitación…</p>;
+  if (!info.ok && /ya se usó/.test(info.error || '')) return (
+    <>
+      <p className="aviso" style={{ marginTop: 0 }}>
+        Esta invitación ya se usó: el enlace sirve <b>una sola vez</b>, para crear la cuenta. Si usted ya creó su cuenta
+        (por ejemplo, desde su celular), entre aquí con su <b>correo y la contraseña</b> que eligió. Funciona igual en cualquier computadora o celular.
+      </p>
+      <FormularioEntrada />
+    </>
+  );
   if (!info.ok) return <div className="error">{info.error}</div>;
   return (
     <form onSubmit={enviar}>
