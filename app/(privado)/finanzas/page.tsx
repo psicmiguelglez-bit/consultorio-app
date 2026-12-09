@@ -17,7 +17,6 @@ const MESES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', '
 const NM = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
 const fin$ = (n: number) => '$' + (Number(n) || 0).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 function finDeMes(ym: string) { const [a, m] = ym.split('-').map(Number); return ym + '-' + String(new Date(a, m, 0).getDate()).padStart(2, '0'); }
-function hasta(ym: string, hoy: string) { const f = finDeMes(ym) < hoy ? finDeMes(ym) : hoy; return f.slice(8, 10) + '/' + f.slice(5, 7) + '/' + f.slice(0, 4); }
 function mesMas(ym: string, n: number) { const [a, m] = ym.split('-').map(Number); const d = new Date(a, m - 1 + n, 1); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); }
 const costoDe = costoCita;
 
@@ -40,8 +39,8 @@ export default function ReporteFinanciero() {
     let C: Cita[] = [], A: Adeudo[] = [];
     try {
       [C, A] = await Promise.all([
-        todas<Cita>(() => sb.from('citas').select(SELC).eq('estatus', 'REALIZADA').gte('fecha', desde).lte('fecha', hasta).order('id')),
-        adeudosAl(sb, hasta < hoy ? hasta : hoy),
+        todas<Cita>(() => sb.from('citas').select(SELC).eq('estatus', 'REALIZADA').gte('fecha', desde).lte('fecha', hasta < hoy ? hasta : hoy).order('id')),
+        adeudosAl(sb, mes + '-01', hasta < hoy ? hasta : hoy),
       ]);
     } catch (e) { setError('No se pudo cargar el reporte: ' + (e as Error).message); return; }
     const [h, p, conf] = await Promise.all([
@@ -92,13 +91,13 @@ export default function ReporteFinanciero() {
   const H = d?.hoy || { citas: 0, total: 0 };
   const M = d?.mes || { citas: 0, total: 0, cobrado: 0, pagos: 0, sinCosto: [] as Cita[] };
   const ADE = d?.adeudos || [];
-  const pend = ADE.reduce((x, a) => x + a.saldo, 0);
+  const pend = Math.max(0, M.total - M.cobrado);
   const S = d?.serie || [];
   const tc = S.reduce((x, s) => x + s.citas, 0), tt = S.reduce((x, s) => x + s.total, 0);
   const notas: string[] = [];
   if (!M.pagos && M.total > 0) notas.push('El «Cobrado» solo suma los pagos registrados en «Pagos y adeudos».');
-  notas.push('El costo se guarda en cada cita al agendarla; si una cita no lo tiene, se usa el costo actual del paciente.');
-  notas.push('Pendiente de cobro = lo que debe cada paciente al cierre del mes: todas sus sesiones realizadas menos todos sus pagos (un pago de otro mes o un anticipo se acomoda con su paciente).');
+  notas.push('Devengado = citas marcadas «Realizada» en el mes hasta hoy × costo de consulta del alta del paciente (si no lo tiene, el costo guardado en la cita).');
+  notas.push('Pendiente de cobro = devengado del mes − cobrado del mes. La tabla por paciente muestra el saldo de cada uno en el mes.');
 
   function exportarCSV() {
     if (!d) return;
@@ -139,7 +138,7 @@ export default function ReporteFinanciero() {
           <div className="rep-kpi"><div className="k">Ingreso devengado</div><div className="v">{fin$(M.total)}</div><div className="n">Citas realizadas × costo</div></div>
           <div className="rep-kpi"><div className="k">Cobrado</div><div className="v">{fin$(M.cobrado)}</div><div className="n">{M.pagos ? M.pagos + ' pago(s) registrados' : 'Sin pagos registrados'}</div></div>
           <div className={'rep-kpi' + (pend > 0.01 ? ' alerta' : '')}><div className="k">Pendiente de cobro</div><div className="v">{fin$(pend)}</div>
-            <div className="n">{pend > 0.01 ? ADE.length + ' paciente(s) con saldo al ' + (hasta(mes, hoy)) : 'Nadie debe'}</div></div>
+            <div className="n">{pend > 0.01 ? 'Devengado − cobrado · ' + ADE.length + ' paciente(s) con saldo' : 'Nadie debe'}</div></div>
         </div>
 
         <h2>Distribución de ingresos</h2>
@@ -175,14 +174,14 @@ export default function ReporteFinanciero() {
         {M.sinCosto.length > 0 && (
           <div className="rep-sincosto">
             <button type="button" className="no-imprimir" onClick={() => setVerSin((v) => !v)}>
-              ⚠️ {M.sinCosto.length} cita(s) realizadas este mes no tienen costo y cuentan $0 en el devengado. {verSin ? 'Ocultar ▴' : 'Ver cuáles ▾'}
+              ⚠️ {M.sinCosto.length} cita(s) realizadas este mes no tienen costo (ni en el alta del paciente ni en la cita) y cuentan $0. {verSin ? 'Ocultar ▴' : 'Ver cuáles ▾'}
             </button>
             <div className="solo-imprimir">⚠️ {M.sinCosto.length} cita(s) realizadas este mes no tienen costo y cuentan $0 en el devengado.</div>
             {verSin && (
               <table className="no-imprimir"><thead><tr><th>Fecha</th><th>Paciente</th><th></th></tr></thead><tbody>
                 {M.sinCosto.map((c, i) => (
                   <tr key={i}><td>{c.fecha.slice(8, 10)}/{c.fecha.slice(5, 7)}</td><td>{c.pacientes?.nombre_completo} <span className="mutado">· {c.pacientes?.codigo}</span></td>
-                    <td className="num"><Link href={'/pacientes/' + c.paciente_id + '/datos'}>Capturar costo →</Link></td></tr>
+                    <td className="num"><Link href={'/pacientes/' + c.paciente_id + '/datos'}>Capturar costo en el alta →</Link></td></tr>
                 ))}
               </tbody></table>
             )}
@@ -190,20 +189,20 @@ export default function ReporteFinanciero() {
         )}
         {ADE.length > 0 && (
           <>
-            <h2>Pendiente de cobro por paciente</h2>
+            <h2>Saldo del mes por paciente</h2>
             <table>
               <thead><tr><th>Paciente</th><th className="num">Sesiones realizadas</th><th className="num">Devengado</th><th className="num">Pagado</th><th className="num">Debe</th></tr></thead>
               <tbody>
                 {ADE.map((a) => (
                   <tr key={a.id}><td>{a.nombre} <span className="mutado">· {a.codigo}</span></td><td className="num">{a.sesiones}</td><td className="num">{fin$(a.devengado)}</td><td className="num">{fin$(a.pagado)}</td><td className="num"><b>{fin$(a.saldo)}</b></td></tr>
                 ))}
-                <tr className="total"><td>Total</td><td className="num">{ADE.reduce((x, a) => x + a.sesiones, 0)}</td><td className="num">{fin$(ADE.reduce((x, a) => x + a.devengado, 0))}</td><td className="num">{fin$(ADE.reduce((x, a) => x + a.pagado, 0))}</td><td className="num">{fin$(pend)}</td></tr>
+                <tr className="total"><td>Total</td><td className="num">{ADE.reduce((x, a) => x + a.sesiones, 0)}</td><td className="num">{fin$(ADE.reduce((x, a) => x + a.devengado, 0))}</td><td className="num">{fin$(ADE.reduce((x, a) => x + a.pagado, 0))}</td><td className="num">{fin$(ADE.reduce((x, a) => x + a.saldo, 0))}</td></tr>
               </tbody>
             </table>
           </>
         )}
         <div className="rep-notas">{notas.map((n) => <div key={n}>{n}</div>)}</div>
-        <div className="rep-pie"><span>Documento interno · Información confidencial</span><span>Devengado = citas marcadas «Realizada» × costo de la sesión</span></div>
+        <div className="rep-pie"><span>Documento interno · Información confidencial</span><span>Devengado = citas «Realizada» × costo del alta del paciente</span></div>
       </div>
     </div>
   );

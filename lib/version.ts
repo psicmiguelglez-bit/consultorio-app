@@ -10,10 +10,9 @@ export const NOVEDADES: Entrega[] = [
   {
     v: '1.4', fecha: '2026-12-08', titulo: 'Finanzas más claras y resumen de citas',
     items: [
-      { t: 'Pendiente de cobro calculado por paciente: lo que debe cada uno (sesiones realizadas menos pagos), con su tabla en el reporte.' },
-      { t: 'Un pago de otro mes o un anticipo ya se acomoda con su paciente.' },
       { t: 'Las citas realizadas sin costo se ven en una lista, con enlace para capturar el costo.' },
-      { t: '«Finanzas» y «Pagos y adeudos» usan la misma regla: si la cita no tiene costo, se toma el del paciente.' },
+      { t: 'Devengado del mes = citas realizadas hasta hoy × costo de consulta del alta del paciente; pendiente = devengado − cobrado, con tabla de saldo por paciente.' },
+      { t: '«Finanzas» y «Pagos y adeudos» usan la misma regla de costo.' },
       { t: 'Agenda: el número de sesión aparece junto al nombre del paciente.' },
       { t: 'Pacientes: nuevo «Resumen de citas» con el motivo de consulta y las sesiones numeradas (día, fecha y hora), para imprimir o copiar.' },
     ],

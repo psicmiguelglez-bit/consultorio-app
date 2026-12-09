@@ -52,9 +52,9 @@ export default function PagosAdeudos() {
         cob: P.filter((x) => !x.anulado && x.fecha.startsWith(ym)).reduce((a, x) => a + Number(x.monto), 0),
       };
     }));
-    // Adeudos al cierre del mes (o a hoy): sesiones realizadas menos pagos, por paciente (misma regla que el Reporte financiero)
+    // Adeudos del mes: sesiones realizadas del mes menos pagos del mes, por paciente (misma regla que el Reporte financiero)
     const hoy = hoyISO();
-    try { setAdeudos(await adeudosAl(sb, hasta < hoy ? hasta : hoy)); } catch (e) { setError((e as Error).message); }
+    try { setAdeudos(await adeudosAl(sb, mes + '-01', hasta < hoy ? hasta : hoy)); } catch (e) { setError((e as Error).message); }
     setCargando(false);
   }, [mes]);
   useEffect(() => { cargar(); }, [cargar]);
@@ -164,7 +164,7 @@ export default function PagosAdeudos() {
             <div className="leyenda" style={{ marginTop: 8 }}><span><i style={{ background: '#94a3b8' }} />Devengado</span><span><i style={{ background: '#16a34a' }} />Cobrado</span></div>
           </div>
           <div className="seccion no-imprimir">
-            <h2>Adeudos de pacientes</h2>
+            <h2>Adeudos del mes</h2>
             {adeudos.length === 0 ? <p className="mutado">Nadie debe. 👍</p> : adeudos.slice(0, 12).map((a) => (
               <div key={a.id} className="fila-adeudo"><span>{a.nombre}</span><b>{pesos(a.saldo)}</b></div>
             ))}
