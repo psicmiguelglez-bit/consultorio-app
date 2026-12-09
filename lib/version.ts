@@ -15,6 +15,7 @@ export const NOVEDADES: Entrega[] = [
       { t: '«Finanzas» y «Pagos y adeudos» usan la misma regla de costo.' },
       { t: 'Agenda: el número de sesión aparece junto al nombre del paciente.' },
       { t: 'Nuevo «Notas del día» (menú Hoy y Dashboard): lea e imprima las notas de sesión de todos sus pacientes en una fecha.' },
+      { t: 'Menú: «Alta de paciente» ahora se llama «Cierre de caso».' },
       { t: 'Pacientes: nuevo «Resumen de citas» con el motivo de consulta y las sesiones numeradas (día, fecha y hora), para imprimir o copiar.' },
     ],
   },

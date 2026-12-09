@@ -44,7 +44,7 @@ export default function Altas() {
 
   return (
     <>
-      <div className="fila-titulo"><div><h1>Altas y seguimientos</h1><div className="mutado">Para dar de alta, abra la ficha del paciente → «🏁 Dar de alta».</div></div></div>
+      <div className="fila-titulo"><div><h1>Cierre de caso y seguimientos</h1><div className="mutado">Para dar de alta, abra la ficha del paciente → «🏁 Dar de alta».</div></div></div>
       {error && <p className="error">{error}</p>}
       <div className="seccion" style={{ opacity: cargando ? 0.5 : 1 }}>
         <h2>📞 Seguimientos pendientes ({pendientes.length})</h2>

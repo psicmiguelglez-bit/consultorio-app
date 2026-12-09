@@ -240,7 +240,7 @@ function ActualizarDatos({ p, onCerrar, onListo }: { p: Pac; onCerrar: () => voi
             <select value={f.estatus} onChange={(e) => set('estatus', e.target.value)}>
               {['ACTIVO', 'INACTIVO', 'BAJA'].concat(p.estatus === 'ALTA' ? ['ALTA'] : []).map((s) => <option key={s}>{s}</option>)}
             </select>
-            {p.estatus !== 'ALTA' && <div className="mutado" style={{ marginTop: 4 }}>Para dar de alta use <Link href="/altas">Alta de paciente</Link> (guarda motivo y seguimiento).</div>}
+            {p.estatus !== 'ALTA' && <div className="mutado" style={{ marginTop: 4 }}>Para cerrar el caso use <Link href="/altas">Cierre de caso</Link> (guarda motivo y seguimiento).</div>}
           </div>
           <div><label>Tipo Familia</label><select value={f.tipo_familia} onChange={(e) => set('tipo_familia', e.target.value)}><option value="">(Seleccionar)</option>{TIPOS_FAMILIA.map((s) => <option key={s}>{s}</option>)}</select></div>
         </div>

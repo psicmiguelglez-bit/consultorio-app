@@ -15,7 +15,7 @@ const SECCIONES = [
   ] },
   { t: 'Pacientes', links: [
     { href: '/pacientes/nuevo', t: 'Ingreso / actualizar', i: '➕' },
-    { href: '/altas', t: 'Alta de paciente', i: '🏁' },
+    { href: '/altas', t: 'Cierre de caso', i: '🏁' },
     { href: '/pacientes', t: 'Pacientes', i: '🔍' },
   ] },
   { t: 'Administración', links: [
