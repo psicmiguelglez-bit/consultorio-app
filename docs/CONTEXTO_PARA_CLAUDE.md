@@ -338,3 +338,4 @@ e9d49ac Google Drive por psicólogo (drive.file)
 ### Resumen de citas del paciente (8 dic 2026, [skip ci], va en versión 1.4)
 - Ruta `/pacientes/[id]/resumen` → `components/ResumenCitas.tsx`. Pestaña «🗓️ Resumen de citas» entre Citas e Historial; botón 🗓️ en la lista de pacientes y en la ficha; `?ir=resumen`.
 - Muestra nombre, motivo de consulta (datos.motivo_consulta), servicio, ingreso, conteos y tabla «Sesión N · Martes 8 de diciembre de 2026 · 11:00 a. m. · estatus». Numera REALIZADA y PROGRAMADA en orden; FALTO/CANCELADA sin número y ocultas salvo «Incluir faltas y cancelaciones». Imprimir/PDF y «Copiar como texto» (para WhatsApp). Registra VER en bitácora.
+- 8 dic: Miguel pidió (en otra sesión) ocultar la línea de versión/novedades del Dashboard y poner «Sesión N» en la agenda (a6ee9e2). Novedades.tsx y lib/version.ts siguen existiendo; seguir actualizando NOVEDADES.
