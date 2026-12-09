@@ -14,6 +14,7 @@ export const NOVEDADES: Entrega[] = [
       { t: 'Un pago de otro mes o un anticipo ya se acomoda con su paciente.' },
       { t: 'Las citas realizadas sin costo se ven en una lista, con enlace para capturar el costo.' },
       { t: '«Finanzas» y «Pagos y adeudos» usan la misma regla: si la cita no tiene costo, se toma el del paciente.' },
+      { t: 'Agenda: el número de sesión aparece junto al nombre del paciente.' },
       { t: 'Pacientes: nuevo «Resumen de citas» con el motivo de consulta y las sesiones numeradas (día, fecha y hora), para imprimir o copiar.' },
     ],
   },

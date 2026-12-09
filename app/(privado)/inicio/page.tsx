@@ -5,6 +5,7 @@ import type { ChartConfiguration } from 'chart.js';
 import { crearClienteNavegador } from '@/lib/supabase/client';
 import { miConsultorio, anotarBitacora } from '@/lib/consultorio';
 import { hoyISO, tipoDe } from '@/lib/opciones';
+import Novedades from '@/components/Novedades';
 import { sumarDias, lunesDe, hora12, fechaLarga, COLOR_SERVICIO, etiquetaEstatus } from '@/lib/fechas';
 import Grafica from '@/components/Grafica';
 import AgendaRecepcion from '@/components/AgendaRecepcion';
@@ -123,6 +124,7 @@ export default function Dashboard() {
         <div>
           <h2>{saludo}{nombre ? ', ' + nombre : ''}</h2>
           <div className="dash-greet-sub">{fechaLarga(hoy).charAt(0).toUpperCase() + fechaLarga(hoy).slice(1)}</div>
+          <Novedades />
         </div>
         <div className="dash-greet-actions">
           <Link href="/agenda" className="boton sec chico">📅 Ver agenda</Link>
