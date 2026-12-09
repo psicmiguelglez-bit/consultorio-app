@@ -1106,7 +1106,7 @@ function ruPintarTablero() {
   }
 
   if (!casos.length) {
-    html += '<div class="ru-card ru-empty">' + (RU.casos.length ? 'Ningún caso coincide con la búsqueda.' : 'Aún no hay casos en la ruta. Pulsa <b>Nuevo caso</b> y elige un paciente ya dado de alta.') + '</div>';
+    html += '<div class="ru-card ru-empty">' + (RU.casos.length ? 'Ningún caso coincide con la búsqueda.' : 'Aún no hay casos en la ruta. Pulsa <b>Nuevo caso</b> y elige un paciente ya registrado en Ingreso.') + '</div>';
   } else {
     html += '<div class="ru-grid-cards">' + casos.map(ruTarjetaCaso).join('') + '</div>';
   }
@@ -1131,7 +1131,7 @@ function ruTarjetaCaso(c) {
 /* ---------- Nuevo caso ---------- */
 function ruNuevoCaso() {
   var m = ruModal('<h3>Abrir caso en la ruta 6 a 18 años</h3>' +
-    '<p class="ru-mini" style="margin-bottom:10px">Busca a un paciente que ya esté dado de alta. Si es nuevo, primero regístralo en <a href="#" onclick="ruCerrarModal();goToView(\'alta\');return false;">Ingreso</a>.</p>' +
+    '<p class="ru-mini" style="margin-bottom:10px">Busca a un paciente que ya esté registrado. Si es nuevo, primero regístralo en <a href="#" onclick="ruCerrarModal();goToView(\'alta\');return false;">Ingreso</a>.</p>' +
     '<input class="ru-in" id="ru-np-q" placeholder="Nombre, ID o teléfono" oninput="ruBuscarPacienteDeb()">' +
     '<div id="ru-np-res" style="margin:10px 0;max-height:280px;overflow:auto"></div>' +
     '<div class="ru-f"><label>Motivo de consulta (breve)</label><input class="ru-in" id="ru-np-mot" placeholder="Ej. la maestra sospecha TDAH; lee lento"></div>' +
@@ -1201,7 +1201,7 @@ function ruAbrirCaso(casoId, tab) {
       RU.caso = res.caso; RU.hoy = res.hoy || RU.hoy; RU.dirty = false;
       RU.tab = tab || ruSiguiente(RU.caso).k; if (RU.tab === 'FIN') RU.tab = 'RES';
       ruPintarCaso(); ruIniciarAutoguardado();
-      if (RU.caso.FechaAnterior !== undefined) ruToast('Fecha de nacimiento actualizada desde el Alta: ' + RU.caso.FechaNacimiento + (RU.caso.FechaAnterior ? ' (antes ' + RU.caso.FechaAnterior + ')' : '') + '. Revisa las escalas que dependen de la edad.', 'info');   // v8.24
+      if (RU.caso.FechaAnterior !== undefined) ruToast('Fecha de nacimiento actualizada desde el Ingreso: ' + RU.caso.FechaNacimiento + (RU.caso.FechaAnterior ? ' (antes ' + RU.caso.FechaAnterior + ')' : '') + '. Revisa las escalas que dependen de la edad.', 'info');   // v8.24
     });
   });
 }
@@ -1705,7 +1705,7 @@ function ruCopiarEnlace(i) {
     txt = src.Url + (src.Url.indexOf('?') < 0 ? '?' : '&') + 'modo=paciente&inf=' + (/auto/i.test(x.Informante || '') ? 'nino' : 'padres') + '&id=' + encodeURIComponent(RU.caso.PatientID || '') + '&n=' + encodeURIComponent(RU.caso.NombrePaciente || '');
   }
   if ((def.fuente === 'BANFE2' || def.fuente === 'BANPE' || def.fuente === 'STROOP') && src.Url) {
-    // v8.21: BANPE · solo para el psicólogo; abre con el ID y trae fecha de nacimiento y sexo del Alta
+    // v8.21: BANPE · solo para el psicólogo; abre con el ID y trae fecha de nacimiento y sexo del Ingreso
     txt = src.Url + (src.Url.indexOf('?') < 0 ? '?' : '&') + 'id=' + encodeURIComponent(RU.caso.PatientID || '') + '&n=' + encodeURIComponent(RU.caso.NombrePaciente || '');
   }
   if (def.fuente === 'CMASR' && src.Url) {

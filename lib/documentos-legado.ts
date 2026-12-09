@@ -88,7 +88,7 @@ function docsHTML(d, solo) {
     '<h1>Constancia de inicio de evaluación neuropsicológica</h1></div>' +
     '<p class="der">Tijuana, Baja California, a ' + L(d.fecha, 120) + '</p>' +
     '<p class="dest"><b>' + (d.escuela ? docsEsc(d.escuela) : '<span class="linea" style="min-width:280px"></span>') + '</b><br>Orientación educativa<br>Presente</p>' +
-    '<p>Por medio de la presente se hace constar que el(la) alumno(a) ' + L(d.nombre, 260) + (d.edad ? ', de ' + docsEsc(d.edad) : '') + ', que cursa ' + L(d.grado, 110) + ' en esta institución, fue dado(a) de alta en el ' + docsEsc(C.nombre) + ' el día ' + L(d.alta, 110) + ' y <b>ha comenzado su evaluación neuropsicológica</b>.</p>' +
+    '<p>Por medio de la presente se hace constar que el(la) alumno(a) ' + L(d.nombre, 260) + (d.edad ? ', de ' + docsEsc(d.edad) : '') + ', que cursa ' + L(d.grado, 110) + ' en esta institución, ingresó al ' + docsEsc(C.nombre) + ' el día ' + L(d.ingreso, 110) + ' y <b>ha comenzado su evaluación neuropsicológica</b>.</p>' +
     '<p>La evaluación consta de <b>entre 8 y 10 sesiones, con una frecuencia de una sesión por semana</b>. Al concluir, y solo con la autorización por escrito de los padres o tutores, se podrá entregar a la escuela un informe con las recomendaciones y los ajustes razonables sugeridos para apoyar al alumno.</p>' +
     '<p>Agradecemos las facilidades que puedan otorgarse para que el alumno asista a sus sesiones. Se extiende la presente a petición de los padres o tutores, para los fines que a ellos convengan.</p>' +
     '<p style="margin-top:10px">Atentamente</p>' +

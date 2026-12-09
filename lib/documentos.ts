@@ -22,7 +22,7 @@ export function datosDocumento(p: PacienteDoc, psicologo: string) {
     id: p.codigo, nombre: p.nombre_completo, fnac: dtFecha(p.fecha_nacimiento), edad: e === null ? '' : e + ' años', edadNum: e,
     fecha: dtFecha(hoy), tutor, parentesco, contacto: x.emergencia_nombre || tutor, medico: x.medico_tratante || '',
     escuela: x.escuela || '', grado, turno: x.turno || '', escolar: [grado, x.escuela].filter(Boolean).join(', '),
-    alta: dtFecha(p.fecha_ingreso), ciclo: `${y}-${y + 1}`, psicologo, tipo: p.tipo_paciente || '', servicio: p.tipo_servicio || '',
+    ingreso: dtFecha(p.fecha_ingreso), ciclo: `${y}-${y + 1}`, psicologo, tipo: p.tipo_paciente || '', servicio: p.tipo_servicio || '',
     esposo: x.esposo_nombre || '', esposa: x.esposa_nombre || '',
   };
 }
