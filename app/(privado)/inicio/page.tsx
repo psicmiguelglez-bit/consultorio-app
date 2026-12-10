@@ -5,6 +5,7 @@ import type { ChartConfiguration } from 'chart.js';
 import { crearClienteNavegador } from '@/lib/supabase/client';
 import { miConsultorio, anotarBitacora } from '@/lib/consultorio';
 import { hoyISO, tipoDe } from '@/lib/opciones';
+import Novedades from '@/components/Novedades';
 import { sumarDias, lunesDe, hora12, fechaLarga, COLOR_SERVICIO, etiquetaEstatus } from '@/lib/fechas';
 import Grafica from '@/components/Grafica';
 import AgendaRecepcion from '@/components/AgendaRecepcion';
@@ -33,11 +34,15 @@ export default function Dashboard() {
   const [verAlertas, setVerAlertas] = useState(true);
   const [recepcion, setRecepcion] = useState(false);
   const [rol, setRol] = useState('');
+  const [plataforma, setPlataforma] = useState(false);
   const [error, setError] = useState('');
 
   const cargar = useCallback(async () => {
     const sb = crearClienteNavegador();
     miConsultorio().then((m) => { setNombre(m.nombre); setRol(m.rol); }).catch(() => {});
+    // La línea de versión y novedades solo la ve el administrador de la plataforma (Miguel)
+    crearClienteNavegador().auth.getUser().then(({ data }) => data.user && crearClienteNavegador().from('plataforma_admins').select('user_id').eq('user_id', data.user.id).maybeSingle()
+      .then(({ data: pa }) => setPlataforma(!!pa)));
     const [p, c, x] = await Promise.all([
       sb.from('pacientes').select('id, codigo, nombre_completo, estatus, tipo_paciente, tipo_servicio, fecha_nacimiento, fuente, datos'),
       sb.from('citas').select(SEL).gte('fecha', desde30).lte('fecha', sumarDias(lunes, 6)).order('fecha').order('hora_inicio'),
@@ -124,6 +129,7 @@ export default function Dashboard() {
         <div>
           <h2>{saludo}{nombre ? ', ' + nombre : ''}</h2>
           <div className="dash-greet-sub">{fechaLarga(hoy).charAt(0).toUpperCase() + fechaLarga(hoy).slice(1)}</div>
+          {plataforma && <Novedades />}
         </div>
         <div className="dash-greet-actions">
           <Link href="/agenda" className="boton sec chico">📅 Ver agenda</Link>
