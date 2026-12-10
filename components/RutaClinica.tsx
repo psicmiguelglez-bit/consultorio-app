@@ -11,7 +11,7 @@ function cargarRuta(): Promise<void> {
   if (w.__rutaCargada) return w.__rutaCargada;
   w.__rutaCargada = new Promise((ok, mal) => {
     if (!document.getElementById('ruta-css')) {
-      const l = document.createElement('link'); l.id = 'ruta-css'; l.rel = 'stylesheet'; l.href = '/ruta/ruta.css?v=1'; document.head.appendChild(l);
+      const l = document.createElement('link'); l.id = 'ruta-css'; l.rel = 'stylesheet'; l.href = '/ruta/ruta.css?v=3'; document.head.appendChild(l);
     }
     const css2 = 'ruta-mod-css';
     if (!document.getElementById(css2)) {
@@ -23,7 +23,7 @@ function cargarRuta(): Promise<void> {
       s.onload = () => bien(); s.onerror = () => malo(new Error('No se pudo cargar la Ruta'));
       document.body.appendChild(s);
     });
-    cargar('/ruta/ruta.js?v=1').then(() => cargar('/ruta/modulos.js?v=2')).then(() => cargar('/ruta/joya.js?v=3')).then(ok, (e) => { w.__rutaCargada = undefined; mal(e); });
+    cargar('/ruta/ruta.js?v=3').then(() => cargar('/ruta/modulos.js?v=2')).then(() => cargar('/ruta/joya.js?v=3')).then(ok, (e) => { w.__rutaCargada = undefined; mal(e); });
   });
   return w.__rutaCargada;
 }

@@ -63,7 +63,7 @@ const A: Record<string, Ayuda> = {
     tips: ['Para registrar lo que toma un paciente use su pestaña 💊 Medicamentos.'] },
   '/ruta': { t: 'Ruta clínica 6-18', que: 'Guía la evaluación del neurodesarrollo paso a paso, de la entrevista al diagnóstico.',
     pasos: ['Abra o cree el caso del paciente.', 'Siga las sesiones en orden; en cada una capture lo que se pide.', 'En «Escalas» registre cuestionarios. «🔗 Copiar enlace para el informante» manda el cuestionario a papás o maestros con el ID del paciente.', '«⇩ Traer de mi programa» trae los puntajes ya calificados.', 'La integración arma las hipótesis y el diagnóstico con la evidencia de cada fuente.'],
-    tips: ['Los tableros de TDAH, TEA, DI y Lenguaje muestran los casos de cada línea.'] },
+    tips: ['Al contestar «Sí» aparece un recuadro para anotar cuáles o dar ejemplos; ese detalle pasa al historial clínico.', 'En la Sesión 1, el recuadro azul «📞 En el triaje» muestra lo que ya se contestó por teléfono; si dice «ya se copió», solo confírmelo.', 'Los tableros de TDAH, TEA, DI y Lenguaje muestran los casos de cada línea.'] },
   '/configuracion': { t: 'Mi cuenta', que: 'Su suscripción, su nombre y cédula, y la conexión con Google Drive.',
     pasos: ['«Datos profesionales»: corrija su nombre como sale en notas e impresos y capture su cédula.', '«Cambiar mi contraseña»: escriba la nueva dos veces y guarde.', '«Mi suscripción» (administrador): estado, monto y cómo pagar.', '«Google Drive»: conecte su Drive para guardar PDFs y respaldos.'] },
   '/plataforma': { t: 'Clientes y pagos', que: 'Administración de la plataforma: clientes, suscripciones y pagos.',

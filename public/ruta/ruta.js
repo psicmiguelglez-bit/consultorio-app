@@ -197,20 +197,20 @@ var RU_SES = [
         ruF('s0_quien_pide', '¿Quién pidió la evaluación?', 'select', { opts: [['', '—'], ['padres', 'Los padres'], ['escuela', 'La escuela'], ['medico', 'Médico / pediatra'], ['otro', 'Otro']] }),
         ruF('s0_vive_con', '¿Con quién vive?'),
         ruF('s0_lenguas', 'Lengua(s) en que ha estudiado', 'select', { opts: [['', '—'], ['es', 'Solo español'], ['es_en', 'Español e inglés'], ['otra', 'Otra combinación']] }),
-        ruSN('s0_cambio_pais', '¿Ha cambiado de país o de sistema escolar?'),
+        ruSN('s0_cambio_pais', '¿Ha cambiado de país o de sistema escolar?', { det: '¿De qué país o sistema, cuándo y en qué grado?' }),
         ruF('s0_otros', '¿Quién más ha notado algo y qué dice?', 'textarea', { full: 1 })
       ] },
       { t: 'Banderas rojas (se preguntan siempre)', campos: [
-        ruSN('s0_rf_perdida', '¿Ha perdido habilidades que ya tenía?', { alerta: 'Neurología pediátrica URGENTE' }),
-        ruSN('s0_rf_convulsiones', '¿Convulsiones, ausencias, desmayos?', { alerta: 'Neurología pediátrica' }),
-        ruSN('s0_rf_golpe', '¿Golpe reciente en la cabeza, cefalea con vómito, cambio brusco?', { alerta: 'Urgencias o pediatra' }),
+        ruSN('s0_rf_perdida', '¿Ha perdido habilidades que ya tenía?', {alerta: 'Neurología pediátrica URGENTE', det: '¿Qué habilidades perdió y desde cuándo?' }),
+        ruSN('s0_rf_convulsiones', '¿Convulsiones, ausencias, desmayos?', {alerta: 'Neurología pediátrica', det: '¿Cómo son, cuándo fue la última, lo vio un médico?' }),
+        ruSN('s0_rf_golpe', '¿Golpe reciente en la cabeza, cefalea con vómito, cambio brusco?', {alerta: 'Urgencias o pediatra', det: '¿Cuándo y qué pasó?' }),
         ruF('s0_rf_vista', '¿Cuándo le revisaron la vista?', 'select', { opts: RU_VIG }),
         ruF('s0_rf_oido', '¿Cuándo le revisaron el oído?', 'select', { opts: RU_VIG }),
-        ruSN('s0_rf_sueno', '¿Ronca, duerme poco o se despierta cansado?', { alerta: 'Pediatra (sueño)' }),
+        ruSN('s0_rf_sueno', '¿Ronca, duerme poco o se despierta cansado?', {alerta: 'Pediatra (sueño)', det: '¿Qué pasa en la noche?' }),
         ruF('s0_rf_medic', '¿Toma algún medicamento? ¿Cuál y a qué hora?'),
-        ruSN('s0_rf_riesgo', 'Adolescente: ¿ha hablado de hacerse daño o de no querer vivir?', { show: 'ado', alerta: 'Protocolo de riesgo hoy mismo; la evaluación espera' }),
-        ruSN('s0_rf_sust', 'Adolescente: ¿consume alcohol u otras sustancias?', { show: 'ado', alerta: 'Protocolo de riesgo; valorar antes de evaluar' }),
-        ruSN('s0_rf_violencia', '¿Alguien le hace daño o hay violencia en casa?', { alerta: 'Protocolo de protección' })
+        ruSN('s0_rf_riesgo', 'Adolescente: ¿ha hablado de hacerse daño o de no querer vivir?', {show: 'ado', alerta: 'Protocolo de riesgo hoy mismo; la evaluación espera', det: '¿Qué dijo y cuándo?' }),
+        ruSN('s0_rf_sust', 'Adolescente: ¿consume alcohol u otras sustancias?', {show: 'ado', alerta: 'Protocolo de riesgo; valorar antes de evaluar', det: '¿Qué consume y con qué frecuencia?' }),
+        ruSN('s0_rf_violencia', '¿Alguien le hace daño o hay violencia en casa?', {alerta: 'Protocolo de protección', det: '¿Quién, qué tipo de violencia y desde cuándo?' })
       ] },
       { t: 'Qué deben traer a la Sesión 1', campos: [
         ruF('s0_docs', 'Se les pidió', 'checks', { full: 1, opts: [['acta', 'Acta de nacimiento o CURP'], ['boletas', 'Boletas de los últimos dos ciclos'], ['boletas_otra', 'Boletas de la otra escuela (si cambió)'], ['informes', 'Informes previos'], ['vista_oido', 'Estudios de vista y oído'], ['cuadernos', 'Cuadernos recientes'], ['medic', 'Lista de medicamentos'], ['autoriz', 'Autorización para hablar con la escuela']] }),
@@ -227,23 +227,23 @@ var RU_SES = [
     bloques: [
       { t: 'Encuadre', campos: [ruF('s1_encuadre', 'Firmado / explicado', 'checks', { full: 1, opts: [['consent', 'Consentimiento informado'], ['privacidad', 'Aviso de privacidad'], ['escuela', 'Autorización para la escuela'], ['asent', 'Asentimiento del niño o adolescente'], ['confid', 'Límites de la confidencialidad explicados']] })] },
       { t: 'Motivo de consulta (cada versión es una hipótesis)', campos: [
-        ruF('s1_mot_madre', 'Versión de la madre', 'textarea'), ruF('s1_mot_padre', 'Versión del padre', 'textarea'),
-        ruF('s1_mot_maestra', 'Versión de la maestra (referida)', 'textarea'), ruF('s1_mot_otro', 'Otra versión', 'textarea'),
+        ruF('s1_mot_madre', 'Versión de la madre', 'textarea', { de: 's0_motivo' }), ruF('s1_mot_padre', 'Versión del padre', 'textarea'),
+        ruF('s1_mot_maestra', 'Versión de la maestra (referida)', 'textarea'), ruF('s1_mot_otro', 'Otra versión', 'textarea', { de: 's0_otros' }),
         ruF('s1_desde', '¿Desde cuándo?'), ruF('s1_donde', '¿Dónde se presenta?', 'checks', { opts: [['casa', 'Casa'], ['escuela', 'Escuela'], ['otros', 'Otros lugares']] }),
         ruF('s1_intentado', '¿Qué se ha intentado?', 'textarea'), ruF('s1_espera', '¿Qué esperan de la evaluación?', 'textarea')
       ] },
       { t: 'E · Embarazo y parto', campos: [
         ruF('s1_semanas', 'Semanas de gestación', 'number'), ruF('s1_peso', 'Peso al nacer (g)', 'number'),
-        ruSN('s1_complic', 'Complicaciones'), ruSN('s1_sust_emb', 'Alcohol, tabaco u otras sustancias'), ruSN('s1_hosp', 'Hospitalización neonatal'),
+        ruSN('s1_complic', 'Complicaciones', { det: '¿Cuáles complicaciones?' }), ruSN('s1_sust_emb', 'Alcohol, tabaco u otras sustancias', { det: '¿Qué sustancia y en qué etapa del embarazo?' }), ruSN('s1_hosp', 'Hospitalización neonatal', { det: '¿Por qué y cuántos días?' }),
         ruF('s1_emb_notas', 'Notas', 'text')
       ] },
       { t: 'D · Desarrollo temprano', campos: [
         ruF('s1_camino', 'Caminó (meses)', 'number'), ruF('s1_palabras', 'Primeras palabras (meses)', 'number'), ruF('s1_frases', 'Frases (meses)', 'number'),
         ruF('s1_inteligible', 'Edad en que ya se le entendía al hablar (años)', 'number'), ruF('s1_esfinteres', 'Control de esfínteres (edad)'),
-        ruSN('s1_motor_fino', 'Dificultad con lápiz, botones, recortar'), ruSN('s1_torpeza', 'Torpeza motora que interfiere con la escritura o la vida diaria')
+        ruSN('s1_motor_fino', 'Dificultad con lápiz, botones, recortar', { det: '¿En qué tareas?' }), ruSN('s1_torpeza', 'Torpeza motora que interfiere con la escritura o la vida diaria', { det: 'Ejemplos: se cae, choca, no anda en bici…' })
       ] },
       { t: 'L · Lenguas', campos: [
-        ruF('s1_lengua_casa', 'Lengua(s) en casa'),
+        ruF('s1_lengua_casa', 'Lengua(s) en casa', 'text', { de: ['s0_lenguas', 's0_cambio_pais'] }),
         ruF('s1_lengua_lectura', '¿En qué lengua aprendió a leer?', 'select', { opts: [['', '—'], ['es', 'Español'], ['en', 'Inglés'], ['otra', 'Otra']] }),
         ruF('s1_anos_otro', 'Años escolarizado en otra lengua o sistema', 'number'),
         ruF('s1_lee_l1', '¿Cómo lee en la lengua en que aprendió?', 'select', { opts: [['', '—'], ['bien', 'Bien'], ['dificultad', 'Con dificultad'], ['no', 'No lee']] }),
@@ -252,7 +252,7 @@ var RU_SES = [
       ] },
       { t: 'E · Escolaridad', campos: [
         ruF('s1_queja_acad', 'Áreas con dificultad', 'checks', { full: 1, opts: [['lectura', 'Lectura'], ['escritura', 'Escritura / ortografía'], ['calculo', 'Cálculo'], ['lenguaje', 'Lenguaje oral'], ['global', 'Rendimiento global bajo']] }),
-        ruSN('s1_repite', '¿Ha repetido algún grado?'), ruSN('s1_apoyo', '¿Ha recibido apoyo (USAER, regularización, terapia)?'),
+        ruSN('s1_repite', '¿Ha repetido algún grado?', { det: '¿Qué grado y por qué?' }), ruSN('s1_apoyo', '¿Ha recibido apoyo (USAER, regularización, terapia)?', { det: false }),
         ruF('s1_apoyo_tipo', 'Tipo de apoyo'), ruF('s1_apoyo_meses', 'Meses de apoyo', 'number'),
         ruF('s1_apoyo_mejoria', 'Respuesta al apoyo', 'select', { opts: [['', '—'], ['buena', 'Buena'], ['parcial', 'Parcial'], ['escasa', 'Escasa'], ['nula', 'Nula']] }),
         ruF('s1_boletas', 'Qué dicen las boletas desde 1.º', 'textarea', { full: 1 })
@@ -260,39 +260,39 @@ var RU_SES = [
       { t: 'A · Atención y conducta', campos: [
         ruSN('s1_inat_casa', 'Inatención en casa'), ruSN('s1_inat_escuela', 'Inatención en la escuela'),
         ruSN('s1_hiper_casa', 'Hiperactividad-impulsividad en casa'), ruSN('s1_hiper_escuela', 'Hiperactividad-impulsividad en la escuela'),
-        ruSN('s1_antes12', 'Varios síntomas antes de los 12 años'), ruSN('s1_solo_lectura', '¿Los síntomas aparecen solo al leer o solo en la escuela?'),
-        ruSN('s1_cambio_brusco', 'Cambio brusco de conducta reciente'),
+        ruSN('s1_antes12', 'Varios síntomas antes de los 12 años', { det: '¿Qué se notaba y a qué edad?' }), ruSN('s1_solo_lectura', '¿Los síntomas aparecen solo al leer o solo en la escuela?', { det: 'Describa en qué situaciones' }),
+        ruSN('s1_cambio_brusco', 'Cambio brusco de conducta reciente', { det: '¿Qué cambió y cuándo empezó?' }),
         ruF('s1_aten_ej', 'Ejemplos concretos y situaciones en que mejora', 'textarea', { full: 1 })
       ] },
       { t: 'S · Relación social', campos: [
         ruSN('s1_amigos', 'Tiene amigos y juega con ellos'), ruSN('s1_bromas', 'Entiende bromas y dobles sentidos'),
-        ruSN('s1_intereses', 'Intereses intensos o restringidos'), ruSN('s1_rigidez', 'Rigidez, insiste en rutinas'),
-        ruSN('s1_social_temprana', 'Dificultad social desde pequeño'), ruSN('s1_sensorial', 'Reacciones sensoriales exageradas o búsqueda sensorial'),
-        ruSN('s1_camuflaje', 'Niña/adolescente: agotamiento al llegar a casa, imita a compañeros, amistad única que la guía')
+        ruSN('s1_intereses', 'Intereses intensos o restringidos', { det: '¿Cuáles intereses? ¿Cuánto tiempo les dedica?' }), ruSN('s1_rigidez', 'Rigidez, insiste en rutinas', { det: '¿Qué rutinas o rituales? ¿Qué pasa si se cambian?' }),
+        ruSN('s1_social_temprana', 'Dificultad social desde pequeño', { det: 'Ejemplos de pequeño' }), ruSN('s1_sensorial', 'Reacciones sensoriales exageradas o búsqueda sensorial', { det: '¿Ante qué ruidos, texturas, olores, luces o comidas?' }),
+        ruSN('s1_camuflaje', 'Niña/adolescente: agotamiento al llegar a casa, imita a compañeros, amistad única que la guía', { det: 'Describa lo que observan' })
       ] },
       { t: 'E · Emoción', campos: [
-        ruSN('s1_preocupa', 'Miedos o preocupación excesiva'), ruSN('s1_tristeza', 'Tristeza frecuente'), ruSN('s1_irrit', 'Irritabilidad'),
-        ruSN('s1_autoestima', 'Autoestima baja («soy tonto»)'), ruSN('s1_adversos', 'Eventos adversos o traumáticos'),
+        ruSN('s1_preocupa', 'Miedos o preocupación excesiva', { det: '¿Qué le preocupa o le da miedo?' }), ruSN('s1_tristeza', 'Tristeza frecuente', { det: '¿Desde cuándo y cómo se nota?' }), ruSN('s1_irrit', 'Irritabilidad', { det: '¿Ante qué situaciones?' }),
+        ruSN('s1_autoestima', 'Autoestima baja («soy tonto»)', { det: '¿Qué dice de sí mismo?' }), ruSN('s1_adversos', 'Eventos adversos o traumáticos', {det: '¿Qué evento, a qué edad, quién estuvo involucrado? ¿Recibió atención?', de: 's0_rf_violencia' }),
         ruF('s1_emo_inicio', 'Lo emocional empezó…', 'select', { opts: [['', '—'], ['antes', 'Antes que la dificultad escolar'], ['despues', 'Después de la dificultad escolar'], ['evento', 'Tras un evento concreto'], ['na', 'No aplica']] })
       ] },
       { t: 'S · Sueño, salud y pantallas', campos: [
-        ruF('s1_horas_sueno', 'Horas de sueño', 'number'), ruSN('s1_ronca', 'Ronca o se despierta cansado'),
-        ruF('s1_pantalla', 'Horas de pantalla al día', 'number'), ruSN('s1_pantalla_noche', 'Pantalla después de las 20:00'),
-        ruSN('s1_convulsiones', 'Convulsiones, golpes en la cabeza'), ruF('s1_medic', 'Medicamentos (dosis y hora)')
+        ruF('s1_horas_sueno', 'Horas de sueño', 'number'), ruSN('s1_ronca', 'Ronca o se despierta cansado', {det: 'Describa cómo duerme', de: 's0_rf_sueno', pre: 1 }),
+        ruF('s1_pantalla', 'Horas de pantalla al día', 'number'), ruSN('s1_pantalla_noche', 'Pantalla después de las 20:00', { det: '¿Hasta qué hora y qué ve?' }),
+        ruSN('s1_convulsiones', 'Convulsiones, golpes en la cabeza', {det: '¿Qué pasó y cuándo?', de: ['s0_rf_convulsiones', 's0_rf_golpe'], pre: 1 }), ruF('s1_medic', 'Medicamentos (dosis y hora)', 'text', { de: 's0_rf_medic', pre: 1 })
       ] },
       { t: 'F · Familia', campos: [
         ruF('s1_fam', 'Familiares con…', 'checks', { full: 1, opts: [['lectura', 'Dificultad para leer'], ['tdah', 'TDAH / atención'], ['tea', 'Autismo'], ['epilepsia', 'Epilepsia'], ['di', 'Discapacidad intelectual'], ['emocional', 'Ansiedad o depresión']] }),
-        ruSN('s1_fam_cambios', 'Cambios recientes o estrés familiar'), ruF('s1_fam_notas', 'Parentesco y detalle', 'textarea')
+        ruSN('s1_fam_cambios', 'Cambios recientes o estrés familiar', { det: '¿Qué cambió? (separación, mudanza, duelo, nacimiento…)' }), ruF('s1_fam_notas', 'Parentesco y detalle', 'textarea', { de: 's0_vive_con' })
       ] },
       { t: 'F · Fortalezas y autonomía', campos: [
         ruF('s1_fortalezas', 'Qué hace bien, qué le gusta, qué le funciona', 'textarea', { full: 1 }),
-        ruSN('s1_autonomia', 'Dudas sobre su autonomía (vestirse, comer, moverse solo, dinero, según la edad)')
+        ruSN('s1_autonomia', 'Dudas sobre su autonomía (vestirse, comer, moverse solo, dinero, según la edad)', { det: '¿En qué actividades necesita ayuda?' })
       ] },
       { t: 'Entrevista a solas con el adolescente', show: 'ado', campos: [
         ruF('s1_a_problema', '¿Por qué cree que está aquí? ¿Qué le cuesta más?', 'textarea', { full: 1 }),
-        ruSN('s1_a_animo', 'Triste o sin ganas la mayor parte de los días'), ruSN('s1_a_ansiedad', 'Se preocupa mucho'),
-        ruSN('s1_a_ideacion', 'Ha pensado en hacerse daño o en no querer vivir', { alerta: 'Protocolo de riesgo el mismo día' }),
-        ruSN('s1_a_sust', 'Alcohol, vape u otras sustancias'), ruSN('s1_a_acoso', 'Acoso escolar o en redes'),
+        ruSN('s1_a_animo', 'Triste o sin ganas la mayor parte de los días', { det: '¿Desde cuándo? ¿Qué le pasa?' }), ruSN('s1_a_ansiedad', 'Se preocupa mucho', { det: '¿Qué le preocupa?' }),
+        ruSN('s1_a_ideacion', 'Ha pensado en hacerse daño o en no querer vivir', {alerta: 'Protocolo de riesgo el mismo día', det: '¿Qué ha pensado, cuándo, tiene un plan?', de: 's0_rf_riesgo' }),
+        ruSN('s1_a_sust', 'Alcohol, vape u otras sustancias', {det: '¿Qué, con qué frecuencia, desde cuándo?', de: 's0_rf_sust' }), ruSN('s1_a_acoso', 'Acoso escolar o en redes', { det: '¿Quién, dónde, desde cuándo?' }),
         ruF('s1_a_metas', '¿Qué le gustaría que saliera de la evaluación?', 'textarea')
       ] }
     ],
@@ -1255,6 +1255,7 @@ function ruVisible(show, ctx) {
 /* ---------- Constructor de formularios ---------- */
 function ruCampo(f, d, ctx) {
   if (!ruVisible(f.show, ctx)) return '';
+  var tri = ruTriaje(f, d);
   var v = d[f.id], id = 'rf_' + f.id, inner = '';
   switch (f.type) {
     case 'textarea': inner = '<textarea id="' + id + '" data-f="' + f.id + '">' + ruEsc(v) + '</textarea>'; break;
@@ -1266,6 +1267,7 @@ function ruCampo(f, d, ctx) {
         return '<label><input type="radio" name="' + id + '" data-f="' + f.id + '" value="' + o[0] + '"' + ((v || '') === o[0] && (o[0] || v === '' || v === undefined) ? ' checked' : '') + '>' + o[1] + '</label>';
       }).join('') + '</div>';
       if (f.alerta) inner += '<span class="ru-fal" id="ral_' + f.id + '">' + (v === 'si' ? '⚠ ' + ruEsc(f.alerta) : '') + '</span>';
+      if (f.det !== false) inner += '<div class="ru-det" id="rdet_' + f.id + '"' + (v === 'si' ? '' : ' style="display:none"') + '><input type="text" data-f="' + f.id + '_det" value="' + ruEsc(d[f.id + '_det']) + '" placeholder="' + ruEsc(f.det || 'Describa: ¿cuáles?, ¿desde cuándo?, ejemplos') + '"></div>';
       break;
     case 'checks':
       var arr = Array.isArray(v) ? v : [];
@@ -1273,7 +1275,44 @@ function ruCampo(f, d, ctx) {
       break;
     default: inner = '<input type="text" id="' + id + '" data-f="' + f.id + '" value="' + ruEsc(v) + '">';
   }
-  return '<div class="ru-f' + (f.full || f.type === 'checks' ? ' full' : '') + '"><label for="' + id + '">' + ruEsc(f.label) + '</label>' + inner + '</div>';
+  return '<div class="ru-f' + (f.full || f.type === 'checks' ? ' full' : '') + '"><label for="' + id + '">' + ruEsc(f.label) + '</label>' + tri + inner + '</div>';
+}
+
+/* Lo que ya se contestó en el triaje (S0) se muestra en la Sesión 1; con pre:1 se copia si el campo está vacío */
+function ruLegible(id, v) {
+  if (v === undefined || v === null || v === '' || (Array.isArray(v) && !v.length)) return '';
+  var def = ruBuscarCampo(id);
+  if (def && def.type === 'sino') return v === 'si' ? 'Sí' : v === 'no' ? 'No' : '';
+  if (def && (def.type === 'select' || def.type === 'checks')) {
+    var lab = function (x) { var o = (def.opts || []).filter(function (o) { return o[0] === x; })[0]; return o ? o[1] : x; };
+    return Array.isArray(v) ? v.map(lab).join(', ') : lab(v);
+  }
+  return String(v);
+}
+function ruTriaje(f, d) {
+  if (!f.de || !RU.caso) return '';
+  var d0 = ruD(RU.caso, 'S0'), de = [].concat(f.de);
+  var partes = de.map(function (k) {
+    var t = ruLegible(k, d0[k]); if (!t) return '';
+    var def = ruBuscarCampo(k), et = de.length > 1 && def ? def.label.replace(/^Adolescente: /, '').replace(/\?$/, '?') + ' ' : '';
+    return et + (t.length > 120 ? '«' + t.slice(0, 120) + '…»' : t) + (d0[k + '_det'] ? ' (' + d0[k + '_det'] + ')' : '');
+  }).filter(Boolean);
+  if (!partes.length) return '';
+  var copiado = false;
+  if (f.pre && (d[f.id] === undefined || d[f.id] === '')) {
+    if (f.type === 'sino') {
+      var vals = de.map(function (k) { return d0[k]; }).filter(Boolean);
+      if (vals.length) {
+        d[f.id] = vals.indexOf('si') !== -1 ? 'si' : (vals.length === de.length ? 'no' : '');
+        var det = de.map(function (k) { return d0[k + '_det']; }).filter(Boolean).join('; ');
+        if (det && !d[f.id + '_det']) d[f.id + '_det'] = det;
+        copiado = !!d[f.id];
+      }
+    } else { d[f.id] = de.map(function (k) { return d0[k]; }).filter(Boolean).join('; '); copiado = !!d[f.id]; }
+    if (copiado) { d._deTriaje = d._deTriaje || {}; d._deTriaje[f.id] = true; }
+  }
+  var marca = d._deTriaje && d._deTriaje[f.id];
+  return '<div class="ru-tri">📞 En el triaje: ' + ruEsc(partes.join(' · ')) + (marca ? ' <b>· ya se copió, solo confírmelo</b>' : '') + '</div>';
 }
 function ruBloques(bloques, d, ctx) {
   return (bloques || []).filter(function (b) { return ruVisible(b.show, ctx); }).map(function (b) {
@@ -1301,6 +1340,8 @@ function ruOnInput(el, tipo) {
     else d[f] = el.value;
     var rg = el.getAttribute('data-rango');
     if (rg) { var span = document.getElementById('rg_' + f); if (span) { var r = ruRango(el.value, rg); span.className = 'ru-rg ' + r.cls; span.textContent = r.txt; } }
+    if (el.type === 'radio') { var dt = document.getElementById('rdet_' + f); if (dt) { dt.style.display = d[f] === 'si' ? '' : 'none'; if (d[f] === 'si') { var inp = dt.querySelector('input'); if (inp && tipo === 'change') inp.focus(); } } }
+    if (d._deTriaje && d._deTriaje[f]) delete d._deTriaje[f];
     var al = document.getElementById('ral_' + f);
     if (al) { var def = ruBuscarCampo(f); al.textContent = (d[f] === 'si' && def && def.alerta) ? '⚠ ' + def.alerta : ''; }
     ruSucio();
@@ -3367,24 +3408,28 @@ function hcxValoresDeRuta(c) {
   var d0 = ruD(c, 'S0'), d1 = ruD(c, 'S1'), d2 = ruD(c, 'S2'), d3 = ruD(c, 'S3'), d4 = ruD(c, 'S4'), d6 = ruD(c, 'S6');
   var j = function (a, sep) { return a.filter(function (x) { return x !== '' && x !== null && x !== undefined && x !== false; }).join(sep || '; '); };
   var si = function (v, t) { return v === 'si' ? t : ''; };
+  var sd = function (dd, k, t) { return dd[k] === 'si' ? t + (dd[k + '_det'] ? ' (' + dd[k + '_det'] + ')' : '') : ''; };
   var V = {};
   V.hce_solicitante = { padres: 'Los padres', escuela: 'La escuela', medico: 'Médico / pediatra', otro: 'Otro' }[d0.s0_quien_pide] || '';
   V.hce_motivo = j([d0.s0_motivo || c.Motivo, d1.s1_mot_madre ? 'Madre: ' + d1.s1_mot_madre : '', d1.s1_mot_padre ? 'Padre: ' + d1.s1_mot_padre : '', d1.s1_mot_maestra ? 'Maestra: ' + d1.s1_mot_maestra : ''], '\n');
   V.hce_inicio_problema = d1.s1_desde || '';
   V.hce_intentos = d1.s1_intentado || '';
   V.hce_tratamientos = d1.s1_apoyo === 'si' ? j([d1.s1_apoyo_tipo, d1.s1_apoyo_meses ? d1.s1_apoyo_meses + ' meses' : '', d1.s1_apoyo_mejoria ? 'respuesta ' + d1.s1_apoyo_mejoria : ''], ', ') : (d1.s1_apoyo === 'no' ? 'Sin apoyos previos' : '');
-  V.hce_prenatal = j([d1.s1_semanas ? d1.s1_semanas + ' semanas de gestación' : '', si(d1.s1_complic, 'con complicaciones'), si(d1.s1_sust_emb, 'exposición a sustancias'), d1.s1_emb_notas], ', ');
-  V.hce_perinatal = j([d1.s1_peso ? 'Peso al nacer ' + d1.s1_peso + ' g' : '', si(d1.s1_hosp, 'hospitalización neonatal')], ', ');
-  V.hce_desarrollo = j([d1.s1_camino ? 'Caminó a los ' + d1.s1_camino + ' meses' : '', d1.s1_palabras ? 'primeras palabras a los ' + d1.s1_palabras + ' meses' : '', d1.s1_frases ? 'frases a los ' + d1.s1_frases + ' meses' : '', d1.s1_esfinteres ? 'esfínteres: ' + d1.s1_esfinteres : '', si(d1.s1_torpeza, 'torpeza motora')], ', ');
-  V.hce_neurologicas = j([si(d0.s0_rf_convulsiones, 'Convulsiones o ausencias referidas'), si(d1.s1_convulsiones, 'Convulsiones o golpes en la cabeza')]);
+  V.hce_prenatal = j([d1.s1_semanas ? d1.s1_semanas + ' semanas de gestación' : '', sd(d1, 's1_complic', 'con complicaciones'), sd(d1, 's1_sust_emb', 'exposición a sustancias'), d1.s1_emb_notas], ', ');
+  V.hce_perinatal = j([d1.s1_peso ? 'Peso al nacer ' + d1.s1_peso + ' g' : '', sd(d1, 's1_hosp', 'hospitalización neonatal')], ', ');
+  V.hce_desarrollo = j([d1.s1_camino ? 'Caminó a los ' + d1.s1_camino + ' meses' : '', d1.s1_palabras ? 'primeras palabras a los ' + d1.s1_palabras + ' meses' : '', d1.s1_frases ? 'frases a los ' + d1.s1_frases + ' meses' : '', d1.s1_esfinteres ? 'esfínteres: ' + d1.s1_esfinteres : '', sd(d1, 's1_torpeza', 'torpeza motora')], ', ');
+  V.hce_neurologicas = j([sd(d0, 's0_rf_convulsiones', 'Convulsiones o ausencias referidas'), sd(d1, 's1_convulsiones', 'Convulsiones o golpes en la cabeza')]);
   V.hce_medicamentos = d2.s2_medic || d1.s1_medic || d0.s0_rf_medic || '';
-  V.hce_relacion_fam = j([d0.s0_vive_con ? 'Vive con: ' + d0.s0_vive_con : '', si(d1.s1_fam_cambios, 'cambios o estrés familiar reciente')], '; ');
+  V.hce_relacion_fam = j([d0.s0_vive_con ? 'Vive con: ' + d0.s0_vive_con : '', sd(d1, 's1_fam_cambios', 'cambios o estrés familiar reciente')], '; ');
   var famMap = { lectura: 'dificultad para leer', tdah: 'TDAH / atención', tea: 'autismo', epilepsia: 'epilepsia', di: 'discapacidad intelectual', emocional: 'ansiedad o depresión' };
   V.hce_antec_fam = j([(d1.s1_fam || []).map(function (k) { return famMap[k] || k; }).join(', '), d1.s1_fam_notas]);
   var qa = { lectura: 'lectura', escritura: 'escritura', calculo: 'cálculo', lenguaje: 'lenguaje oral', global: 'rendimiento global' };
   V.hce_dificultades = (d1.s1_queja_acad || []).map(function (k) { return qa[k] || k; }).join(', ');
   if (d1.s1_repite === 'no') V.hce_repitencia = 'No';
-  V.hce_amigos = j([d1.s1_amigos === 'si' ? 'Tiene amigos' : d1.s1_amigos === 'no' ? 'Sin amigos referidos' : '', d1.s1_bromas === 'no' ? 'no entiende bromas' : '', si(d1.s1_intereses, 'intereses intensos'), si(d1.s1_rigidez, 'rigidez')], ', ');
+  V.hce_amigos = j([d1.s1_amigos === 'si' ? 'Tiene amigos' : d1.s1_amigos === 'no' ? 'Sin amigos referidos' : '', d1.s1_bromas === 'no' ? 'no entiende bromas' : '', sd(d1, 's1_intereses', 'intereses intensos'), sd(d1, 's1_rigidez', 'rigidez')], ', ');
+  V.hce_desencadenantes = j([sd(d1, 's1_adversos', 'Eventos adversos o traumáticos'), sd(d1, 's1_fam_cambios', 'Cambios o estrés familiar reciente'), sd(d0, 's0_rf_violencia', 'Violencia referida en el triaje')]);
+  V.hce_traumatismos = sd(d0, 's0_rf_golpe', 'Golpe en la cabeza referido en el triaje');
+  V.hce_bullying = sd(d1, 's1_a_acoso', 'Acoso escolar o en redes');
   V.hce_recreacion = d1.s1_fortalezas || '';
   V.hce_apariencia = j([d2.em_aspecto, d2.em_contacto, d2.em_motora], '. ');
   V.hce_pensamiento = d2.em_pensamiento || '';

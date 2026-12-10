@@ -374,3 +374,4 @@ e9d49ac Google Drive por psicólogo (drive.file)
   REQUIERE en Supabase: SMTP propio (el de Supabase solo manda a miembros del equipo del proyecto, 2/h) y la URL en Authentication → URL Configuration → Redirect URLs.
 - Sin correo: RPC restablecer_clave_miembro(p_user) (admin del consultorio → su equipo) y plataforma_restablecer_clave(p_consultorio) (plataforma → titular). Escriben bcrypt en auth.users y user_metadata.cambiar_clave=true; el layout obliga a elegir contraseña (CambiarClave) y updateUser borra la marca. Bitácora CLAVE_TEMPORAL.
 - Mi cuenta: tarjeta «Cambiar mi contraseña».
+- Ruta (v1.9): ruCampo 'sino' agrega recuadro <id>_det visible con «Sí» (placeholder por campo con `det`, `det:false` lo quita). Campos con `de` muestran lo del triaje (S0) y con `pre:1` lo copian si está vacío (marca d._deTriaje). hcxValoresDeRuta usa sd() para incluir el detalle; nuevos: hce_desencadenantes, hce_traumatismos, hce_bullying. ruta.js/css ?v=3.

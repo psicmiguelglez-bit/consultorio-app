@@ -8,11 +8,13 @@ export type Entrega = { v: string; fecha: string; titulo: string; items: Novedad
 
 export const NOVEDADES: Entrega[] = [
   {
-    v: '1.9', fecha: '2026-12-10', titulo: 'Recuperar la contraseña',
+    v: '1.9', fecha: '2026-12-10', titulo: 'Recuperar la contraseña y Ruta más ágil',
     items: [
       { t: 'Entrada: «¿Olvidó su contraseña?» manda un enlace al correo para elegir una nueva.' },
       { t: 'Equipo y permisos: el administrador puede generar una contraseña temporal (🔑) y mandarla por WhatsApp; al entrar con ella, la plataforma pide elegir una propia.' },
       { t: 'Mi cuenta: cambiar mi contraseña cuando quiera.' },
+      { t: 'Ruta clínica: al contestar «Sí» aparece un recuadro para anotar cuáles o dar ejemplos (rutinas, eventos adversos, sensorial…); el detalle pasa al historial clínico.' },
+      { t: 'Ruta clínica: lo que ya se contestó en el triaje (Sesión 0) aparece en la Sesión 1; sueño, convulsiones y medicamentos se copian solos para solo confirmarlos.' },
     ],
   },
   {
