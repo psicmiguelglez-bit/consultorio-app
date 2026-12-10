@@ -1,4 +1,5 @@
 'use client';
+import ClaveTemporal from '@/components/ClaveTemporal';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { createPortal } from 'react-dom';
@@ -210,6 +211,14 @@ function Editar({ c, cerrar }: { c: Cliente; cerrar: (t?: string) => void }) {
     crearClienteNavegador().from('suscripciones').select('pausada, notas').eq('consultorio_id', c.consultorio_id).maybeSingle()
       .then(({ data }) => { if (data) { setPausada(!!data.pausada); setNotas((data.notas as string) || ''); } });
   }, [c.consultorio_id]);
+  const [temporal, setTemporal] = useState<{ nombre: string; correo: string | null; clave: string } | null>(null);
+  async function claveTemp() {
+    if (!confirm('¿Generar una contraseña temporal para el titular de ' + c.nombre + '? Su contraseña actual dejará de funcionar.')) return;
+    const { data, error: e } = await crearClienteNavegador().rpc('plataforma_restablecer_clave', { p_consultorio: c.consultorio_id });
+    if (e) { setError(/function|does not exist|schema cache/i.test(e.message) ? 'Falta correr el SQL 18 en Supabase.' : e.message); return; }
+    const d = data as { clave: string; nombre: string; correo: string | null };
+    setTemporal({ nombre: d.nombre || c.nombre, correo: d.correo, clave: d.clave });
+  }
   async function guardar() {
     const { error: e } = await crearClienteNavegador().from('suscripciones').upsert({
       consultorio_id: c.consultorio_id, plan, vence: plan === 'cortesia' ? null : vence || null, pausada, notas: notas.trim() || null,
@@ -226,10 +235,12 @@ function Editar({ c, cerrar }: { c: Cliente; cerrar: (t?: string) => void }) {
   }
   return (
     <Modal cerrar={() => cerrar()}>
+      {temporal && <ClaveTemporal {...temporal} cerrar={() => setTemporal(null)} />}
       <h3 style={{ margin: '0 0 2px' }}>✏️ Suscripción</h3>
       <p className="mutado" style={{ marginTop: 0 }}>{c.nombre}</p>
       <label>Nombre del psicólogo titular (como sale en notas e impresos)</label>
       <input value={titular} onChange={(e) => setTitular(e.target.value)} />
+      <button type="button" className="boton sec chico" style={{ width: 'auto', marginTop: 6 }} onClick={claveTemp}>🔑 Contraseña temporal (si olvidó la suya)</button>
       <div className="rejilla">
         <div><label>Plan</label><select value={plan} onChange={(e) => setPlan(e.target.value)}>{Object.entries(PLAN_SUS).map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select></div>
         {plan !== 'cortesia' && <div><label>Vence</label><input type="date" value={vence} onChange={(e) => setVence(e.target.value)} /></div>}

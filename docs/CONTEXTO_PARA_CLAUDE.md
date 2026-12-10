@@ -368,3 +368,9 @@ e9d49ac Google Drive por psicólogo (drive.file)
 - v1.7: SQL 17 = 0016_mi_nombre.sql (guardar_mi_nombre RPC). MiCedula.tsx edita nombre; Equipo ✏️ para nombre de otros (política miembros_editar ya lo permitía).
 - v1.7: plataforma_renombrar(p_consultorio,p_nombre) en el mismo SQL 17; campo «Nombre del psicólogo titular» en el modal ✏️ de /plataforma.
 - v1.8 Ayuda por pantalla: lib/ayuda.ts (textos por ruta; ACTUALIZAR al cambiar pantallas) + components/AyudaPantalla.tsx en el header del layout (Suspense por useSearchParams).
+
+## Recuperar contraseña (v1.9, SQL 18 = 0017_recuperar_clave.sql)
+- Por correo: formulario de entrada → resetPasswordForEmail(redirectTo /entrar/nueva-clave). Página nueva-clave acepta token_hash (verifyOtp, sirve en otro dispositivo), code (PKCE) o hash. Middleware deja pasar /entrar/nueva-clave con o sin sesión.
+  REQUIERE en Supabase: SMTP propio (el de Supabase solo manda a miembros del equipo del proyecto, 2/h) y la URL en Authentication → URL Configuration → Redirect URLs.
+- Sin correo: RPC restablecer_clave_miembro(p_user) (admin del consultorio → su equipo) y plataforma_restablecer_clave(p_consultorio) (plataforma → titular). Escriben bcrypt en auth.users y user_metadata.cambiar_clave=true; el layout obliga a elegir contraseña (CambiarClave) y updateUser borra la marca. Bitácora CLAVE_TEMPORAL.
+- Mi cuenta: tarjeta «Cambiar mi contraseña».

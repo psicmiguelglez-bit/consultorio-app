@@ -8,6 +8,7 @@ import BotonPresentacion from '@/components/BotonPresentacion';
 import SinConsultorio from '@/components/SinConsultorio';
 import ConsDatos from '@/components/ConsDatos';
 import Bienvenida from '@/components/Bienvenida';
+import CambiarClaveObligatorio from '@/components/CambiarClaveObligatorio';
 import { MARCA } from '@/lib/marca';
 import AvisoSuscripcion from '@/components/AvisoSuscripcion';
 import type { MiSus } from '@/lib/suscripcion';
@@ -32,6 +33,15 @@ export default async function LayoutPrivado({ children }: { children: React.Reac
   const nombre = (miembro.nombre as string) || user.email || '';
   const rol = (miembro.rol as string) || 'recepcion';
   const datos = { nombre: nombreCons, domicilio: c.domicilio || '', telefono: c.telefono || '', responsable: c.responsable || '', logo: c.logo || (plataforma ? null : '/logo.png') };
+
+  // Entró con contraseña temporal (SQL 18): primero elige la suya
+  if (user.user_metadata?.cambiar_clave) {
+    return (
+      <main className="entrada">
+        <div className="caja"><CambiarClaveObligatorio /></div>
+      </main>
+    );
+  }
 
   if (!user.user_metadata?.bienvenida) {
     return (

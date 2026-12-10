@@ -8,6 +8,14 @@ export type Entrega = { v: string; fecha: string; titulo: string; items: Novedad
 
 export const NOVEDADES: Entrega[] = [
   {
+    v: '1.9', fecha: '2026-12-10', titulo: 'Recuperar la contraseña',
+    items: [
+      { t: 'Entrada: «¿Olvidó su contraseña?» manda un enlace al correo para elegir una nueva.' },
+      { t: 'Equipo y permisos: el administrador puede generar una contraseña temporal (🔑) y mandarla por WhatsApp; al entrar con ella, la plataforma pide elegir una propia.' },
+      { t: 'Mi cuenta: cambiar mi contraseña cuando quiera.' },
+    ],
+  },
+  {
     v: '1.8', fecha: '2026-12-10', titulo: 'Ayuda en cada pantalla',
     items: [
       { t: 'Botón «❓ Ayuda» arriba a la derecha: explica en una ventana flotante qué se puede hacer en la pantalla donde está.' },

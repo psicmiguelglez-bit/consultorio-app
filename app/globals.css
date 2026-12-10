@@ -1151,3 +1151,10 @@ html.oscuro .aviso-sus button { background: transparent; }
 .ayuda-panel ol, .ayuda-panel ul { margin: 0; padding-left: 20px; } .ayuda-panel li { margin: 4px 0; }
 @media (max-width: 600px) { .ayuda-txt { display: none; } .ayuda-panel { top: 56px; right: 12px; } }
 @media print { .ayuda-btn, .ayuda-panel, .ayuda-fondo { display: none !important; } }
+
+/* Recuperar contraseña */
+.enlace-btn { background: none; border: 0; color: var(--azul, #2f5d8a); text-decoration: underline; cursor: pointer; padding: 8px 0 0; font: inherit; font-size: 14px; }
+.aviso-ok { background: #ecfdf5; border: 1px solid #a7f3d0; color: #065f46; border-radius: 8px; padding: 8px 10px; font-size: 14px; }
+.clave-ver { display: flex; gap: 6px; align-items: center; font-weight: 400; font-size: 14px; margin-top: 6px; }
+.clave-ver input { width: auto; }
+.clave-temp { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 26px; letter-spacing: .08em; text-align: center; background: #f1f5f9; border: 1px dashed #94a3b8; border-radius: 10px; padding: 12px; margin: 8px 0; user-select: all; }

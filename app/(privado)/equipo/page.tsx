@@ -1,4 +1,5 @@
 'use client';
+import ClaveTemporal from '@/components/ClaveTemporal';
 import { useCallback, useEffect, useState } from 'react';
 import { crearClienteNavegador } from '@/lib/supabase/client';
 import { miConsultorio, anotarBitacora, type Miembro } from '@/lib/consultorio';
@@ -18,6 +19,7 @@ const fecha = (s: string) => new Date(s).toLocaleDateString('es-MX', { day: 'num
 
 export default function Equipo() {
   const [yo, setYo] = useState<Miembro | null>(null);
+  const [temporal, setTemporal] = useState<{ nombre: string; correo: string | null; clave: string } | null>(null);
   const [plataforma, setPlataforma] = useState(false);
   const [miembros, setMiembros] = useState<Mi[]>([]);
   const [invs, setInvs] = useState<Inv[]>([]);
@@ -56,8 +58,16 @@ export default function Equipo() {
   const equipo = invs.filter((i) => i.tipo === 'equipo');
   const independientes = invs.filter((i) => i.tipo === 'consultorio');
 
+  async function claveTemporal(m: { user_id: string; nombre: string; correo?: string | null }) {
+    if (!confirm('¿Generar una contraseña temporal para ' + m.nombre + '? Su contraseña actual dejará de funcionar.')) return;
+    const { data, error: e } = await crearClienteNavegador().rpc('restablecer_clave_miembro', { p_user: m.user_id });
+    if (e) { setAviso(/function|does not exist|schema cache/i.test(e.message) ? 'Falta correr el SQL 18 en Supabase.' : e.message); return; }
+    setTemporal({ nombre: m.nombre, correo: m.correo || null, clave: String(data) });
+  }
+
   return (
     <>
+      {temporal && <ClaveTemporal {...temporal} cerrar={() => setTemporal(null)} />}
       <div className="page-header"><div><h2>👥 Equipo y permisos</h2><p>Quién entra a su consultorio y qué puede ver cada quien</p></div></div>
       {error && <p className="error">{error}</p>}
       {aviso && <div className={aviso.startsWith('✅') ? 'ok-msg' : 'error'} style={{ marginBottom: 12 }}>{aviso}</div>}
@@ -85,7 +95,10 @@ export default function Equipo() {
                     }}>✏️</button>)}</td>
                   <td>{m.correo || '—'}</td>
                   <td>{soyYo ? nomRol(m.rol) : <select value={m.rol} onChange={(e) => cambiar(m, { rol: e.target.value })} style={{ width: 'auto' }}>{ROLES.map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select>}</td>
-                  <td>{soyYo ? '—' : <button className="boton sec chico" onClick={() => { if (m.activo && !confirm('¿Quitarle el acceso a ' + m.nombre + '? Sus datos se conservan.')) return; cambiar(m, { activo: !m.activo }); }}>{m.activo ? '🚫 Quitar acceso' : '✅ Devolver acceso'}</button>}</td>
+                  <td>{soyYo ? '—' : <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                    <button className="boton sec chico" onClick={() => { if (m.activo && !confirm('¿Quitarle el acceso a ' + m.nombre + '? Sus datos se conservan.')) return; cambiar(m, { activo: !m.activo }); }}>{m.activo ? '🚫 Quitar acceso' : '✅ Devolver acceso'}</button>
+                    {m.activo && yo?.rol === 'admin' && <button className="boton sec chico" title="Si olvidó su contraseña" onClick={() => claveTemporal(m)}>🔑 Contraseña temporal</button>}
+                  </div>}</td>
                 </tr>
               );
             })}

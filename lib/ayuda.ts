@@ -49,7 +49,7 @@ const A: Record<string, Ayuda> = {
   '/finanzas/comparativo': { t: 'Comparativo de días', que: 'Comparar cuánto trabaja y cobra según el día de la semana.',
     pasos: ['Elija el día de la semana y dé «📊 Generar».', '«🖨 Imprimir» si lo quiere en papel.'] },
   '/equipo': { t: 'Equipo y permisos', que: 'Datos de su consultorio, quién entra y qué puede ver cada quien.',
-    pasos: ['«Mi consultorio»: nombre, responsable, domicilio, teléfono y logo que salen en los impresos.', 'En «Personas con acceso» cambie el rol, quite el acceso o corrija un nombre con ✏️.', 'Para sumar a alguien, escriba su correo y rol y dé «✉️ Crear invitación»; el enlace sirve una sola vez.', 'La bitácora muestra quién abrió cada expediente y qué movimientos hubo.'],
+    pasos: ['«Mi consultorio»: nombre, responsable, domicilio, teléfono y logo que salen en los impresos.', 'En «Personas con acceso» cambie el rol, quite el acceso o corrija un nombre con ✏️.', 'Para sumar a alguien, escriba su correo y rol y dé «✉️ Crear invitación»; el enlace sirve una sola vez.', 'Si alguien olvidó su contraseña, «🔑 Contraseña temporal» genera una que usted le manda por WhatsApp; al entrar elegirá la suya.', 'La bitácora muestra quién abrió cada expediente y qué movimientos hubo.'],
     tips: ['Psicólogo: ve solo a sus pacientes. Recepción: agenda y contacto, sin expedientes ni finanzas.'] },
   '/respaldo': { t: 'Respaldo e importación', que: 'Bajar una copia de todo a su Google Drive e importar datos del sistema anterior.',
     pasos: ['«💾 Hacer respaldo ahora» crea una hoja de cálculo en su Drive con todo su consultorio.', 'Para importar del sistema anterior, elija qué traer (pacientes, citas, historiales) e «⬇️ Importar a la plataforma».'],
@@ -65,9 +65,9 @@ const A: Record<string, Ayuda> = {
     pasos: ['Abra o cree el caso del paciente.', 'Siga las sesiones en orden; en cada una capture lo que se pide.', 'En «Escalas» registre cuestionarios. «🔗 Copiar enlace para el informante» manda el cuestionario a papás o maestros con el ID del paciente.', '«⇩ Traer de mi programa» trae los puntajes ya calificados.', 'La integración arma las hipótesis y el diagnóstico con la evidencia de cada fuente.'],
     tips: ['Los tableros de TDAH, TEA, DI y Lenguaje muestran los casos de cada línea.'] },
   '/configuracion': { t: 'Mi cuenta', que: 'Su suscripción, su nombre y cédula, y la conexión con Google Drive.',
-    pasos: ['«Datos profesionales»: corrija su nombre como sale en notas e impresos y capture su cédula.', '«Mi suscripción» (administrador): estado, monto y cómo pagar.', '«Google Drive»: conecte su Drive para guardar PDFs y respaldos.'] },
+    pasos: ['«Datos profesionales»: corrija su nombre como sale en notas e impresos y capture su cédula.', '«Cambiar mi contraseña»: escriba la nueva dos veces y guarde.', '«Mi suscripción» (administrador): estado, monto y cómo pagar.', '«Google Drive»: conecte su Drive para guardar PDFs y respaldos.'] },
   '/plataforma': { t: 'Clientes y pagos', que: 'Administración de la plataforma: clientes, suscripciones y pagos.',
-    pasos: ['«Por atender» muestra a quién se le vence o ya está en gracia.', '💵 registra un pago y recorre su vencimiento.', '✏️ cambia plan, fecha, pausa o el nombre del titular.', '⚙️ ajusta precio, días de prueba y datos de pago.'] },
+    pasos: ['«Por atender» muestra a quién se le vence o ya está en gracia.', '💵 registra un pago y recorre su vencimiento.', '✏️ cambia plan, fecha, pausa o el nombre del titular, y genera una contraseña temporal si la olvidó.', '⚙️ ajusta precio, días de prueba y datos de pago.'] },
 };
 
 const RUTA: Record<string, Ayuda> = {
