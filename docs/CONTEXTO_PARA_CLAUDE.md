@@ -366,3 +366,4 @@ e9d49ac Google Drive por psicólogo (drive.file)
 - Pendiente fase 2: aviso en la Ruta/informe y casilla de efectos en la nota SOAP; fase 3: sección de consulta (trastornos, NT, algoritmos, comparador).
 - Actualización 10 dic 2026 (scripts en /tmp/pfx/act.js y nuevos.js; el JSON ya los trae aplicados): campo act[] {f,t,url} en 21 fármacos, 5 nuevos ids 43-47 (esketamina, lumateperona, xanomelina-trospio, zuranolona, centanafadina; nuevo:true), va reescrita en 17 (vaRev:true), Clonazepam completado, psicoedu «embarazo» (nuevo:true). Página /psicofarma (catálogo + resumen de revisión), oculta a recepción. TODO pendiente de verificación de Miguel.
 - v1.7: SQL 17 = 0016_mi_nombre.sql (guardar_mi_nombre RPC). MiCedula.tsx edita nombre; Equipo ✏️ para nombre de otros (política miembros_editar ya lo permitía).
+- v1.7: plataforma_renombrar(p_consultorio,p_nombre) en el mismo SQL 17; campo «Nombre del psicólogo titular» en el modal ✏️ de /plataforma.

@@ -204,6 +204,7 @@ function Editar({ c, cerrar }: { c: Cliente; cerrar: (t?: string) => void }) {
   const [vence, setVence] = useState(c.vence || '');
   const [pausada, setPausada] = useState(c.estado === 'solo_lectura');
   const [notas, setNotas] = useState('');
+  const [titular, setTitular] = useState(c.responsable || '');
   const [error, setError] = useState('');
   useEffect(() => {
     crearClienteNavegador().from('suscripciones').select('pausada, notas').eq('consultorio_id', c.consultorio_id).maybeSingle()
@@ -214,13 +215,21 @@ function Editar({ c, cerrar }: { c: Cliente; cerrar: (t?: string) => void }) {
       consultorio_id: c.consultorio_id, plan, vence: plan === 'cortesia' ? null : vence || null, pausada, notas: notas.trim() || null,
     });
     if (e) { setError(e.message); return; }
+    const t = titular.trim().replace(/\s+/g, ' ');
+    if (t && t !== (c.responsable || '')) {
+      const { error: e2 } = await crearClienteNavegador().rpc('plataforma_renombrar', { p_consultorio: c.consultorio_id, p_nombre: t });
+      if (e2) { setError(/function|does not exist|schema cache/i.test(e2.message) ? 'Para corregir el nombre falta correr el SQL 17 en Supabase.' : e2.message); return; }
+      await anotarBitacora('PERMISOS', 'miembros', c.nombre, 'Nombre del titular corregido: ' + (c.responsable || '') + ' → ' + t);
+    }
     await anotarBitacora('EDITAR_SUSCRIPCION', 'suscripciones', c.nombre, plan + (vence ? ' · vence ' + vence : '') + (pausada ? ' · pausada' : ''));
-    cerrar('✅ Suscripción de ' + c.nombre + ' actualizada.');
+    cerrar('✅ ' + c.nombre + ' actualizado.');
   }
   return (
     <Modal cerrar={() => cerrar()}>
       <h3 style={{ margin: '0 0 2px' }}>✏️ Suscripción</h3>
       <p className="mutado" style={{ marginTop: 0 }}>{c.nombre}</p>
+      <label>Nombre del psicólogo titular (como sale en notas e impresos)</label>
+      <input value={titular} onChange={(e) => setTitular(e.target.value)} />
       <div className="rejilla">
         <div><label>Plan</label><select value={plan} onChange={(e) => setPlan(e.target.value)}>{Object.entries(PLAN_SUS).map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select></div>
         {plan !== 'cortesia' && <div><label>Vence</label><input type="date" value={vence} onChange={(e) => setVence(e.target.value)} /></div>}

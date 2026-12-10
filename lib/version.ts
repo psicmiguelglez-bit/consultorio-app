@@ -11,6 +11,7 @@ export const NOVEDADES: Entrega[] = [
     v: '1.7', fecha: '2026-12-10', titulo: 'Corregir nombres del equipo',
     items: [
       { t: 'Configuración: cada quien puede corregir su nombre tal como sale en notas, agenda e impresos. El administrador también puede corregirlo con ✏️ en Equipo y permisos. Las notas ya firmadas conservan el nombre original.' },
+      { t: 'Clientes y pagos (solo plataforma): con ✏️ se corrige también el nombre del psicólogo titular de cada consultorio.', centro: true },
     ],
   },
   {
