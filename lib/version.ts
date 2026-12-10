@@ -12,6 +12,7 @@ export const NOVEDADES: Entrega[] = [
     items: [
       { t: 'Agenda: botón «📅 Google Calendar» que descarga la semana en curso y la siguiente para importarlas en Google Calendar («Nombre · Sesión N · $costo · fuente»). Si se vuelve a importar, se actualiza sin duplicar.' },
       { t: 'Aviso de privacidad y términos de uso de Brújula Clínica (versión en revisión).' },
+      { t: 'Página de venta de Brújula Clínica en /brujula.' },
       { t: 'Si un enlace de invitación ya se usó, la pantalla explica cómo entrar con correo y contraseña.' },
     ],
   },
