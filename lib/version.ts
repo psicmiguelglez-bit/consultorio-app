@@ -8,6 +8,12 @@ export type Entrega = { v: string; fecha: string; titulo: string; items: Novedad
 
 export const NOVEDADES: Entrega[] = [
   {
+    v: '1.8', fecha: '2026-12-10', titulo: 'Ayuda en cada pantalla',
+    items: [
+      { t: 'Botón «❓ Ayuda» arriba a la derecha: explica en una ventana flotante qué se puede hacer en la pantalla donde está.' },
+    ],
+  },
+  {
     v: '1.7', fecha: '2026-12-10', titulo: 'Corregir nombres del equipo',
     items: [
       { t: 'Configuración: cada quien puede corregir su nombre tal como sale en notas, agenda e impresos. El administrador también puede corregirlo con ✏️ en Equipo y permisos. Las notas ya firmadas conservan el nombre original.' },

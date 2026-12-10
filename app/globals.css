@@ -1140,3 +1140,14 @@ html.oscuro .aviso-sus button { background: transparent; }
 .pf-nuevo { margin-left: 6px; font-size: 12px; background: #dbeafe; color: #1e40af; padding: 2px 8px; border-radius: 99px; }
 .pf-cat-cab { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 8px; }
 .pf-cat-cab input[type=search] { max-width: 320px; }
+
+/* Ayuda por pantalla */
+.ayuda-fondo { position: fixed; inset: 0; z-index: 90; background: rgba(15, 23, 42, .15); }
+.ayuda-panel { position: fixed; top: 64px; right: 16px; z-index: 91; width: min(380px, calc(100vw - 24px)); max-height: calc(100vh - 84px); overflow: auto;
+  background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; box-shadow: 0 12px 32px rgba(15, 23, 42, .18); padding: 14px 16px; font-size: 14.5px; }
+.ayuda-cab { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 16px; }
+.ayuda-que { margin: 8px 0; color: #334155; }
+.ayuda-et { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; color: #64748b; margin: 10px 0 4px; }
+.ayuda-panel ol, .ayuda-panel ul { margin: 0; padding-left: 20px; } .ayuda-panel li { margin: 4px 0; }
+@media (max-width: 600px) { .ayuda-txt { display: none; } .ayuda-panel { top: 56px; right: 12px; } }
+@media print { .ayuda-btn, .ayuda-panel, .ayuda-fondo { display: none !important; } }
