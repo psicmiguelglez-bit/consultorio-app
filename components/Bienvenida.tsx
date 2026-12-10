@@ -1,8 +1,9 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { crearClienteNavegador } from '@/lib/supabase/client';
 import { anotarBitacora } from '@/lib/consultorio';
 import { MARCA } from '@/lib/marca';
+import InstalarApp from './InstalarApp';
 import DatosConsultorio, { type DatosForm } from './DatosConsultorio';
 import { crearPacienteDemo } from '@/lib/pacienteDemo';
 
@@ -13,9 +14,12 @@ export default function Bienvenida({ plataforma, esAdmin, rol, nombre, cons }: {
   const [error, setError] = useState('');
   const [ocupado, setOcupado] = useState(false);
   const [preparando, setPreparando] = useState(false);
+  const [host, setHost] = useState('');
+  useEffect(() => setHost(window.location.host), []);
   const primer = (nombre.includes('@') ? '' : nombre.split(' ')[0]) || '';
   const casa = plataforma ? MARCA.nombre : cons.nombre;
 
+  // Registra la bienvenida y pasa al último paso (instalar el ícono)
   async function terminar() {
     setOcupado(true); setError('');
     const { error } = await crearClienteNavegador().auth.updateUser({ data: { bienvenida: new Date().toISOString(), bienvenida_version: 1 } });
@@ -25,9 +29,11 @@ export default function Bienvenida({ plataforma, esAdmin, rol, nombre, cons }: {
     if (rol === 'psicologo' || (plataforma && rol === 'admin')) {
       setPreparando(true);
       try { await crearPacienteDemo(plataforma); } catch { /* no impide la entrada */ }
+      setPreparando(false);
     }
-    window.location.href = '/inicio';
+    setOcupado(false); setPaso(3);
   }
+  const ultimo = esAdmin ? 3 : 2;
 
   return (
     <main className="entrada bienvenida">
@@ -36,7 +42,7 @@ export default function Bienvenida({ plataforma, esAdmin, rol, nombre, cons }: {
           <img src={plataforma ? MARCA.icono : (cons.logo || '/logo.png')} alt="" />
           <div><b>{casa}</b><small>{plataforma ? MARCA.lema : 'Sistema de Gestión'}</small></div>
         </div>
-        <div className="bv-pasos"><span className={paso === 1 ? 'on' : ''}>1. Bienvenida</span>{esAdmin && <span className={paso === 2 ? 'on' : ''}>2. Su consultorio</span>}</div>
+        <div className="bv-pasos"><span className={paso === 1 ? 'on' : ''}>1. Bienvenida</span>{esAdmin && <span className={paso === 2 ? 'on' : ''}>2. Su consultorio</span>}<span className={paso === 3 ? 'on' : ''}>{ultimo}. Instalar</span></div>
 
         {paso === 1 && (<>
           <h2>¡Bienvenido(a){primer ? ', ' + primer : ''}!</h2>
@@ -69,17 +75,30 @@ export default function Bienvenida({ plataforma, esAdmin, rol, nombre, cons }: {
           <p className="mutado" style={{ fontSize: 13 }}>Lea también el <a href="/privacidad" target="_blank">aviso de privacidad</a> y las <a href="/terminos" target="_blank">condiciones de uso</a>.</p>
           <label className="bv-acepto"><input type="checkbox" checked={acepto} onChange={(e) => setAcepto(e.target.checked)} /> He leído y acepto cuidar la confidencialidad de la información.</label>
           <div className="bv-botones">
-            <button className="boton" disabled={!acepto || ocupado} onClick={() => (esAdmin ? setPaso(2) : terminar())}>{esAdmin ? 'Continuar →' : (ocupado ? 'Entrando…' : 'Entrar')}</button>
+            <button className="boton" disabled={!acepto || ocupado} onClick={() => (esAdmin ? setPaso(2) : terminar())}>{ocupado ? 'Guardando…' : 'Continuar →'}</button>
           </div>
         </>)}
 
         {paso === 2 && (<>
           <h2>Datos de su consultorio</h2>
           <p className="mutado">Salen en sus recibos, constancias, documentos impresos y en los mensajes de WhatsApp a sus pacientes. Puede cambiarlos después en <b>Administración → Equipo y permisos</b>.</p>
-          <DatosConsultorio inicial={cons} textoBoton="Guardar y entrar" alGuardar={() => terminar()} />
+          <DatosConsultorio inicial={cons} textoBoton="💾 Guardar" alGuardar={() => terminar()} />
           <div className="bv-botones">
             <button className="boton sec chico" onClick={() => setPaso(1)}>← Atrás</button>
             <button className="boton sec chico" disabled={ocupado} onClick={terminar}>Lo hago después</button>
+          </div>
+        </>)}
+        {paso === 3 && (<>
+          <h2>Tenga {plataforma ? MARCA.nombre : 'la plataforma'} a un clic</h2>
+          <p>Instale el ícono para abrirla como un programa, sin buscar la página cada vez.</p>
+          <div className="bv-uso">
+            <div><b>💻 Computadora: su equipo principal</b><span>Para el trabajo de fondo: ingresos, expedientes, notas, pruebas, informes, documentos y finanzas. Se ve completo y es más cómodo escribir.</span></div>
+            <div><b>📱 Teléfono: su apoyo</b><span>Para consultar la agenda, mover una cita, avisar por WhatsApp o revisar una nota fuera del consultorio.</span></div>
+          </div>
+          <div className="bv-botones" style={{ justifyContent: 'flex-start' }}><InstalarApp grande /></div>
+          <p className="mutado" style={{ fontSize: 13 }}>Para tenerla también en el otro equipo, abra <b>{host}</b> ahí, entre con su correo y contraseña, y use el botón de instalar del menú. Puede hacerlo cuando guste.</p>
+          <div className="bv-botones">
+            <button className="boton" onClick={() => { window.location.href = '/inicio'; }}>Entrar →</button>
           </div>
         </>)}
         {preparando && <p className="mutado" style={{ textAlign: 'center' }}>Preparando un paciente de prueba para que conozca la plataforma…</p>}

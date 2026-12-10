@@ -355,3 +355,4 @@ e9d49ac Google Drive por psicólogo (drive.file)
 ## Paciente nuevo rápido desde la Agenda (v1.6, 2026-12-10)
 - NuevaCita (app/(privado)/agenda/page.tsx): botón «➕ Paciente nuevo» → nombre, teléfono y costo; inserta paciente (fecha_ingreso hoy, datos.ingreso_pendiente) y la cita en el mismo paso. Avisa si ya existe un activo con el mismo nombre.
 - FichaPaciente: aviso ámbar si datos.ingreso_pendiente; al guardar la ficha se borra la marca.
+- Bienvenida: paso final «Instalar» (todos los roles) con <InstalarApp grande />; terminar() ya no redirige, pasa a paso 3 y «Entrar →» va a /inicio. InstalarApp detecta computadora/celular (texto, ícono e instrucciones Chrome/Edge/Safari-Mac).

@@ -11,6 +11,7 @@ export const NOVEDADES: Entrega[] = [
     v: '1.6', fecha: '2026-12-10', titulo: 'Paciente nuevo desde la Agenda',
     items: [
       { t: 'Agenda: al agendar, «➕ Paciente nuevo» registra con solo el nombre (teléfono y costo opcionales) y agenda en el mismo paso. Su ficha muestra un aviso hasta que se completen sus datos.' },
+      { t: 'Primera entrada: nuevo paso «Instalar» con el botón para poner el ícono en la computadora o el celular, y la recomendación de usar la computadora como equipo principal y el teléfono como apoyo. El botón del menú ahora reconoce si está en computadora o en celular.' },
     ],
   },
   {
