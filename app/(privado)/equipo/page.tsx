@@ -77,7 +77,12 @@ export default function Equipo() {
               const soyYo = m.user_id === yo.user_id;
               return (
                 <tr key={m.user_id} style={{ opacity: m.activo ? 1 : 0.5 }}>
-                  <td><b>{m.nombre}</b>{soyYo && <span className="mutado"> (usted)</span>}</td>
+                  <td><b>{m.nombre}</b>{soyYo ? <span className="mutado"> (usted · <a href="/configuracion">corregir mi nombre</a>)</span> : (
+                    <button className="chip" style={{ marginLeft: 6 }} title="Corregir nombre" onClick={() => {
+                      const n = window.prompt('Nombre correcto de ' + m.nombre + ' (así sale en notas, agenda e impresos):', m.nombre);
+                      const limpio = (n || '').trim().replace(/\s+/g, ' ');
+                      if (limpio.length >= 3 && limpio !== m.nombre) cambiar(m, { nombre: limpio });
+                    }}>✏️</button>)}</td>
                   <td>{m.correo || '—'}</td>
                   <td>{soyYo ? nomRol(m.rol) : <select value={m.rol} onChange={(e) => cambiar(m, { rol: e.target.value })} style={{ width: 'auto' }}>{ROLES.map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select>}</td>
                   <td>{soyYo ? '—' : <button className="boton sec chico" onClick={() => { if (m.activo && !confirm('¿Quitarle el acceso a ' + m.nombre + '? Sus datos se conservan.')) return; cambiar(m, { activo: !m.activo }); }}>{m.activo ? '🚫 Quitar acceso' : '✅ Devolver acceso'}</button>}</td>

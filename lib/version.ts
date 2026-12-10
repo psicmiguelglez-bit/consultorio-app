@@ -8,6 +8,12 @@ export type Entrega = { v: string; fecha: string; titulo: string; items: Novedad
 
 export const NOVEDADES: Entrega[] = [
   {
+    v: '1.7', fecha: '2026-12-10', titulo: 'Corregir nombres del equipo',
+    items: [
+      { t: 'Configuración: cada quien puede corregir su nombre tal como sale en notas, agenda e impresos. El administrador también puede corregirlo con ✏️ en Equipo y permisos. Las notas ya firmadas conservan el nombre original.' },
+    ],
+  },
+  {
     v: '1.6', fecha: '2026-12-10', titulo: 'Medicamentos del paciente (PsicoFarma)',
     items: [
       { t: 'Pacientes → «💊 Medicamentos»: registre lo que toma cada paciente (dosis, desde cuándo, quién lo receta) y vea su ficha: efectos secundarios, qué observar en sesión, lo que suele decir el paciente y su efecto cognitivo. Contenido de PsicoFarma MX.' },
