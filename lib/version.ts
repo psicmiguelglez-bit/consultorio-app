@@ -8,6 +8,14 @@ export type Entrega = { v: string; fecha: string; titulo: string; items: Novedad
 
 export const NOVEDADES: Entrega[] = [
   {
+    v: '1.5', fecha: '2026-12-09', titulo: 'Agenda a Google Calendar',
+    items: [
+      { t: 'Agenda: botón «📅 Google Calendar» que descarga la semana en curso y la siguiente para importarlas en Google Calendar («Nombre · Sesión N · $costo · fuente»). Si se vuelve a importar, se actualiza sin duplicar.' },
+      { t: 'Aviso de privacidad y términos de uso de Brújula Clínica (versión en revisión).' },
+      { t: 'Si un enlace de invitación ya se usó, la pantalla explica cómo entrar con correo y contraseña.' },
+    ],
+  },
+  {
     v: '1.4', fecha: '2026-12-08', titulo: 'Finanzas más claras y resumen de citas',
     items: [
       { t: 'Las citas realizadas sin costo se ven en una lista, con enlace para capturar el costo.' },

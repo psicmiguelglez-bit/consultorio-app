@@ -4,6 +4,7 @@ import { crearClienteNavegador } from '@/lib/supabase/client';
 import { miConsultorio, anotarBitacora } from '@/lib/consultorio';
 import { hoyISO, sinAcentos } from '@/lib/opciones';
 import { cons } from '@/lib/marca';
+import { descargarCalendario } from '@/lib/calendarioICS';
 
 type Cita = {
   id: string; fecha: string; hora_inicio: string; hora_fin: string; estatus: string; motivo: string | null; costo: number | null;
@@ -107,6 +108,14 @@ export default function Agenda() {
     setConfirmar({ cita: c, fecha: f, hora: h });
   }
 
+  async function exportarCalendario() {
+    try {
+      const r = await descargarCalendario();
+      setAvisoCal(`Se descargó «Agenda ${r.desde} a ${r.hasta}.ics» con ${r.citas} cita(s). En Google Calendar: ⚙️ Configuración → Importar y exportar → Importar → elija el archivo. Si lo vuelve a importar, las citas se actualizan, no se duplican.`);
+    } catch (e) { setError('No se pudo generar el calendario: ' + (e as Error).message); }
+  }
+  const [avisoCal, setAvisoCal] = useState('');
+
   const rango = useMemo(() => (vista === 'dia' ? [fecha, fecha] : [lunesDe(fecha), sumarDias(lunesDe(fecha), 6)]), [fecha, vista]);
 
   const cargar = useCallback(async () => {
@@ -169,6 +178,7 @@ export default function Agenda() {
             {vista === 'dia' ? fechaLarga(fecha) : `Semana del ${fechaLarga(rango[0])}`}
           </div>
         </div>
+        <button className="boton sec chico" onClick={exportarCalendario} title="Descarga un archivo con las citas de esta semana y la siguiente para importarlo en Google Calendar">📅 Google Calendar</button>
         <button className="boton chico" onClick={() => setNueva({ fecha, hora: '' })}>➕ Agendar cita</button>
       </div>
       <div className="buscador">
@@ -184,6 +194,7 @@ export default function Agenda() {
         {Object.entries(COLOR).map(([k, c]) => <span key={k}><i style={{ background: c }} />{k}</span>)}
       </div>
       {error && <p className="error">{error}</p>}
+      {avisoCal && <p className="aviso" onClick={() => setAvisoCal('')} style={{ cursor: 'pointer' }}>📅 {avisoCal} <span className="mutado">(clic para cerrar)</span></p>}
 
       <div className={'agenda ' + vista} style={{ opacity: cargando ? 0.5 : 1 }}>
         {vista === 'semana' && (
