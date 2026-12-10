@@ -12,7 +12,8 @@ export const NOVEDADES: Entrega[] = [
     items: [
       { t: 'Pacientes → «💊 Medicamentos»: registre lo que toma cada paciente (dosis, desde cuándo, quién lo receta) y vea su ficha: efectos secundarios, qué observar en sesión, lo que suele decir el paciente y su efecto cognitivo. Contenido de PsicoFarma MX.' },
       { t: 'Para la evaluación: carga anticolinérgica total (escala ACB), avisos de medicamentos que pueden bajar el rendimiento en pruebas y combinaciones a vigilar.' },
-      { t: 'Frases de psicoeducación listas para copiar: inicio de antidepresivo, embotamiento, quiere dejar el medicamento, benzodiacepinas y más.' },
+      { t: 'Frases de psicoeducación listas para copiar: inicio de antidepresivo, embotamiento, quiere dejar el medicamento, benzodiacepinas, embarazo y más.' },
+      { t: 'Nuevo apartado «💊 PsicoFarma» (Neuropsicología): consulta de 47 medicamentos actualizados a diciembre de 2026 con avisos de FDA, COFEPRIS y guías recientes, cada uno con su fuente.' },
       { t: 'Agenda: al agendar, «➕ Paciente nuevo» registra con solo el nombre (teléfono y costo opcionales) y agenda en el mismo paso. Su ficha muestra un aviso hasta que se completen sus datos.' },
       { t: 'Primera entrada: nuevo paso «Instalar» con el botón para poner el ícono en la computadora o el celular, y la recomendación de usar la computadora como equipo principal y el teléfono como apoyo. El botón del menú ahora reconoce si está en computadora o en celular.' },
     ],

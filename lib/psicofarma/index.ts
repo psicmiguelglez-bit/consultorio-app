@@ -1,7 +1,8 @@
 // PsicoFarma integrado: catálogo de 42 psicofármacos (contenido del Mtro. Miguel Á. González Ruiz),
 // escala de carga anticolinérgica (ACB), reglas de interacción y frases de psicoeducación.
-// Las presentaciones y vías solo se conservan en los fármacos 1-22: en el programa original
-// estaban desfasadas del 23 en adelante (revisado el 10 dic 2026).
+// Actualización 10 dic 2026: avisos y guías 2024-2026 con fuente (campo act), 5 fármacos nuevos (nuevo: true)
+// y presentaciones reescritas del 23 al 42 (vaRev: true), que en el programa original estaban desfasadas.
+// Todo lo marcado queda pendiente de revisión por el Mtro. González.
 import datos from './datos.json';
 import { sinAcentos } from '@/lib/opciones';
 
@@ -9,9 +10,11 @@ export type Med = {
   id: number; nm: string; cm: string; cl: string; nt: string; tr: string[]; mc: string; ds: string; ef: string;
   ob: string[]; fp: [string, string][]; cg: string; ix: string[]; at: string[]; cp: string[]; ss: string[];
   pk: [string, string][]; acb?: number; va?: { vias: string[]; inicio: string; nota: string };
+  act?: { f: string; t: string; url: string }[]; nuevo?: boolean; vaRev?: boolean;
 };
+export const REVISION = '10 de diciembre de 2026';
 export type Acb = { nm: string; score: number; cat: string; ef: string };
-export type Psicoedu = { sit: string; icon: string; sub: string; frases: { ctx: string; txt: string; why: string }[]; alertas: string[] };
+export type Psicoedu = { nuevo?: boolean; sit: string; icon: string; sub: string; frases: { ctx: string; txt: string; why: string }[]; alertas: string[] };
 export type MedPaciente = {
   id: string; paciente_id: string; med_id: number | null; nombre: string; dosis: string | null; inicio: string | null;
   fin: string | null; motivo_fin: string | null; prescriptor: string | null; notas: string | null; autor: string | null; creado_en: string;
@@ -99,6 +102,8 @@ const CLASES_COG: Record<string, string> = {
   Estabilizador: 'Estabilizador: posible enlentecimiento cognitivo (sobre todo litio y valproato).',
   Anticonvulsivante: 'Anticonvulsivante: posible sedación y enlentecimiento.',
   Antihist: 'Antihistamínico: sedación y efecto anticolinérgico.',
+  Glutamatérgico: 'Esketamina: disociación y sedación las 2 h siguientes; no evaluar el día de la aplicación.',
+  Neuroesteroide: 'Zuranolona: sedación marcada durante los 14 días de tratamiento.',
 };
 export function avisoEvaluacion(m: Med | undefined, acb: number) {
   const r: string[] = [];

@@ -5,7 +5,7 @@ import { crearClienteNavegador } from '@/lib/supabase/client';
 import { miConsultorio, anotarBitacora, verExpediente } from '@/lib/consultorio';
 import { edadDe, hoyISO } from '@/lib/opciones';
 import {
-  LEYENDA, PSICOEDU, acbDe, avisoEvaluacion, buscar, interacciones, medPorId, nivelAcb, semanas,
+  LEYENDA, PSICOEDU, REVISION, acbDe, avisoEvaluacion, buscar, interacciones, medPorId, nivelAcb, semanas,
   type Med, type MedPaciente, type Opcion,
 } from '@/lib/psicofarma';
 import PestanasPacientes from './PestanasPacientes';
@@ -13,7 +13,7 @@ import { LogoCons, NombreCons } from './ConsDatos';
 
 type Pac = { id: string; codigo: string; nombre_completo: string; fecha_nacimiento: string | null; datos: Record<string, string> | null };
 const COLS = 'id, paciente_id, med_id, nombre, dosis, inicio, fin, motivo_fin, prescriptor, notas, autor, creado_en';
-const fechaC = (iso: string | null) => (iso ? new Date(iso.slice(0, 10) + 'T12:00:00').toLocaleDateString('es-MX', { day: 'numeric', month: 'short', year: 'numeric' }) : '');
+export const fechaC = (iso: string | null) => (iso ? new Date(iso.slice(0, 10) + 'T12:00:00').toLocaleDateString('es-MX', { day: 'numeric', month: 'short', year: 'numeric' }) : '');
 
 /** Medicamentos del paciente con la información de PsicoFarma: efectos, qué observar en sesión,
  *  qué decirle al paciente, efecto cognitivo para la evaluación e interacciones. */
@@ -88,7 +88,7 @@ export default function MedicamentosPaciente({ id }: { id: string }) {
               <div key={x.id} className="pf-tarjeta">
                 <div className="pf-tarj-cab">
                   <div>
-                    <b className="pf-nm">{x.nombre}</b>{m && <span className="pf-cl">{m.cl}</span>}{acb > 0 && <span className={'pf-acb n' + Math.min(acb, 3)}>ACB {acb}</span>}
+                    <b className="pf-nm">{x.nombre}</b>{m && <span className="pf-cl">{m.cl}</span>}{m && (m.act?.length || m.nuevo) ? <span className="pf-nuevo" title={'Actualizado ' + REVISION}>🆕 actualizado</span> : null}{acb > 0 && <span className={'pf-acb n' + Math.min(acb, 3)}>ACB {acb}</span>}
                     <div className="pf-meta">
                       {x.dosis && <span>💊 {x.dosis}</span>}
                       {x.inicio && <span>Desde {fechaC(x.inicio)}{s ? ' · semana ' + (s.semanas + 1) : ''}{m?.va?.inicio ? ' (efecto esperado: ' + m.va.inicio + ')' : ''}</span>}
@@ -138,7 +138,7 @@ export default function MedicamentosPaciente({ id }: { id: string }) {
         <div className="no-imprimir">
           <h2>Qué decirle al paciente</h2>
           <select value={situacion} onChange={(e) => setSituacion(Number(e.target.value))} style={{ maxWidth: 460 }}>
-            {PSICOEDU.map((x, i) => <option key={i} value={i}>{x.icon} {x.sit}</option>)}
+            {PSICOEDU.map((x, i) => <option key={i} value={i}>{x.icon} {x.sit}{x.nuevo ? ' (nuevo)' : ''}</option>)}
           </select>
           <p className="mutado" style={{ margin: '6px 0' }}>{pe.sub}</p>
           {pe.frases.map((f, i) => (
@@ -160,8 +160,14 @@ export default function MedicamentosPaciente({ id }: { id: string }) {
   );
 }
 
-function Ficha({ m }: { m: Med }) {
-  return (
+export function Ficha({ m }: { m: Med }) {
+  return (<>
+    {(m.nuevo || m.act?.length) ? (
+      <div className="pf-act">
+        <div className="pf-et">{m.nuevo ? '🆕 Nuevo en el catálogo · por verificar' : '🆕 Actualización ' + REVISION}</div>
+        <ul>{(m.act || []).map((a, i) => <li key={i}><b>{a.f}.</b> {a.t} <a href={a.url} target="_blank" rel="noopener noreferrer" className="no-imprimir">Fuente ↗</a></li>)}</ul>
+      </div>
+    ) : null}
     <div className="pf-ficha">
       <div className="pf-col">
         <Bloque t="Para qué se usa">{m.tr.join(' · ')}</Bloque>
@@ -174,11 +180,11 @@ function Ficha({ m }: { m: Med }) {
         <Bloque t="Qué observar en sesión"><ul>{m.ob.map((t, i) => <li key={i}>{t}</li>)}</ul></Bloque>
         <Bloque t="Lo que puede decir el paciente"><ul>{m.fp.map(([f, s], i) => <li key={i}>«{f}» → <span className="mutado">{s}</span></li>)}</ul></Bloque>
         <Bloque t="Avisos">{<ul>{m.at.map((t, i) => <li key={i}>{t}</li>)}</ul>}</Bloque>
-        {m.va && <Bloque t="Presentación y toma">{m.va.vias.join(' · ')}{m.va.nota ? <div className="mutado" style={{ marginTop: 4 }}>{m.va.nota}</div> : null}</Bloque>}
+        {m.va && <Bloque t={'Presentación y toma' + (m.vaRev ? ' (reescrita ' + REVISION + ')' : '')}>{m.va.vias.join(' · ')}{m.va.nota ? <div className="mutado" style={{ marginTop: 4 }}>{m.va.nota}</div> : null}</Bloque>}
         <Bloque t="Dosis habituales (referencia, las decide el médico)">{m.ds}</Bloque>
       </div>
     </div>
-  );
+  </>);
 }
 function Bloque({ t, children }: { t: string; children: React.ReactNode }) {
   return <div className="pf-bloque"><div className="pf-et">{t}</div><div>{children}</div></div>;

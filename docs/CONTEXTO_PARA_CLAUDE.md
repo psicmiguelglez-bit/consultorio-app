@@ -364,3 +364,4 @@ e9d49ac Google Drive por psicólogo (drive.file)
 - Tabla paciente_medicamentos: ve_clinico (recepción no ve), sin DELETE (se suspende con fin/motivo_fin), autor por trigger, exigir_suscripcion. En respaldo a Drive.
 - UI: components/MedicamentosPaciente.tsx, pestaña en PestanasPacientes, botón en FichaPaciente, DESTINO.medicamentos.
 - Pendiente fase 2: aviso en la Ruta/informe y casilla de efectos en la nota SOAP; fase 3: sección de consulta (trastornos, NT, algoritmos, comparador).
+- Actualización 10 dic 2026 (scripts en /tmp/pfx/act.js y nuevos.js; el JSON ya los trae aplicados): campo act[] {f,t,url} en 21 fármacos, 5 nuevos ids 43-47 (esketamina, lumateperona, xanomelina-trospio, zuranolona, centanafadina; nuevo:true), va reescrita en 17 (vaRev:true), Clonazepam completado, psicoedu «embarazo» (nuevo:true). Página /psicofarma (catálogo + resumen de revisión), oculta a recepción. TODO pendiente de verificación de Miguel.

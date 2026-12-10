@@ -1135,3 +1135,8 @@ html.oscuro .aviso-sus button { background: transparent; }
 .pf-alertas { font-size: 14px; color: #b91c1c; }
 .pf-form { max-width: 560px; width: 100%; }
 @media (max-width: 700px) { .pf-ficha { grid-template-columns: 1fr; } .pf-panel { flex-direction: column; } }
+.pf-act { margin-top: 10px; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 8px; padding: 6px 12px; font-size: 14px; }
+.pf-act ul { margin: 2px 0; padding-left: 18px; } .pf-act li { margin: 3px 0; } .pf-act a { font-size: 12px; margin-left: 4px; }
+.pf-nuevo { margin-left: 6px; font-size: 12px; background: #dbeafe; color: #1e40af; padding: 2px 8px; border-radius: 99px; }
+.pf-cat-cab { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 8px; }
+.pf-cat-cab input[type=search] { max-width: 320px; }

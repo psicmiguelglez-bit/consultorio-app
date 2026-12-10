@@ -26,6 +26,7 @@ const SECCIONES = [
   { t: 'Neuropsicología', links: [
     { href: '/pruebas', t: 'Pruebas del paciente', i: '✏️' },
     { href: '/biblioteca', t: 'Biblioteca', i: '🏛️' },
+    { href: '/psicofarma', t: 'PsicoFarma', i: '💊' },
     { href: '/ruta', t: 'Ruta clínica 6-18', i: '🧭' },
     { href: '/ruta?tablero=TDAH', t: 'TDAH · seguimiento', i: '⚡' },
     { href: '/ruta?tablero=TEA', t: 'TEA · casos', i: '🧩' },
@@ -38,7 +39,7 @@ const SECCIONES = [
 
 // Qué ve cada rol en el menú (los datos además están protegidos en la base de datos)
 const OCULTO: Record<string, string[]> = {
-  recepcion: ['/notas', '/altas', '/finanzas', '/equipo', '/respaldo', '/pruebas', '/biblioteca', '/ruta', '/documentos'],
+  recepcion: ['/psicofarma', '/notas', '/altas', '/finanzas', '/equipo', '/respaldo', '/pruebas', '/biblioteca', '/ruta', '/documentos'],
   psicologo: ['/equipo', '/respaldo'],
   admin: [],
 };
