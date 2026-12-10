@@ -325,6 +325,8 @@ function NuevaCita({ inicial, onCerrar, onListo }: { inicial: { fecha: string; h
   const [motivo, setMotivo] = useState('');
   const [error, setError] = useState('');
   const [guardando, setGuardando] = useState(false);
+  // Paciente nuevo rápido: solo nombre, teléfono y costo; el resto se completa en «Ingreso / actualizar» cuando llegue
+  const [nuevo, setNuevo] = useState<{ nombre: string; tel: string; costo: string } | null>(null);
 
   useEffect(() => {
     crearClienteNavegador().from('pacientes').select('id, nombre_completo, codigo, costo_consulta').eq('estatus', 'ACTIVO').order('nombre_completo')
@@ -338,17 +340,34 @@ function NuevaCita({ inicial, onCerrar, onListo }: { inicial: { fecha: string; h
 
   async function guardar() {
     setError('');
-    if (!pac) { setError('Elija al paciente.'); return; }
+    const nomNuevo = (nuevo?.nombre || '').trim().replace(/\s+/g, ' ');
+    if (nuevo && nomNuevo.length < 3) { setError('Escriba el nombre del paciente nuevo.'); return; }
+    if (!nuevo && !pac) { setError('Elija al paciente.'); return; }
     if (!/^\d{2}:\d{2}$/.test(hora)) { setError('Elija la hora.'); return; }
+    if (nuevo && pacs.some((p) => sinAcentos(p.nombre_completo) === sinAcentos(nomNuevo))
+      && !confirm('Ya hay un paciente activo llamado «' + nomNuevo + '». ¿Registrar otro con el mismo nombre?')) return;
     setGuardando(true);
     try {
       const m = await miConsultorio();
-      const { error } = await crearClienteNavegador().from('citas').insert({
-        consultorio_id: m.consultorio_id, paciente_id: pac.id, fecha, hora_inicio: hora, hora_fin: masMin(hora, dur),
+      const sb = crearClienteNavegador();
+      let elegido = pac as Pac;
+      if (nuevo) {
+        const { data, error: eP } = await sb.from('pacientes').insert({
+          consultorio_id: m.consultorio_id, codigo: '', nombre_completo: nomNuevo, estatus: 'ACTIVO', fecha_ingreso: hoyISO(),
+          telefono: nuevo.tel.replace(/[^\d+]/g, '') || null, costo_consulta: nuevo.costo ? Number(nuevo.costo) : null,
+          datos: { ingreso_pendiente: 'Registrado desde la Agenda; faltan sus datos' },
+        }).select('id, nombre_completo, codigo, costo_consulta').single();
+        if (eP) throw eP;
+        elegido = data as Pac;
+        await anotarBitacora('INGRESO', 'pacientes', elegido.codigo, nomNuevo + ' (rápido, desde la Agenda)');
+        setPac(elegido); setNuevo(null); setPacs((l) => [...l, elegido]);
+      }
+      const { error } = await sb.from('citas').insert({
+        consultorio_id: m.consultorio_id, paciente_id: elegido.id, fecha, hora_inicio: hora, hora_fin: masMin(hora, dur),
         motivo: motivo || null, estatus: 'PROGRAMADA',
       });
       if (error) throw error;
-      await anotarBitacora('AGENDAR', 'citas', pac.codigo, `${fecha} ${hora}`);
+      await anotarBitacora('AGENDAR', 'citas', elegido.codigo, `${fecha} ${hora}`);
       onListo();
     } catch (e) {
       setError((e as Error).message.replace(/^.*?(Ese horario)/, '$1'));
@@ -358,7 +377,17 @@ function NuevaCita({ inicial, onCerrar, onListo }: { inicial: { fecha: string; h
   return (
     <Modal titulo="Agendar cita" onCerrar={onCerrar}>
       <label>Paciente</label>
-      {pac ? (
+      {nuevo ? (
+        <div className="ag-nuevo">
+          <div className="rejilla">
+            <div style={{ gridColumn: '1 / -1' }}><label>Nombre completo</label><input autoFocus value={nuevo.nombre} onChange={(e) => setNuevo({ ...nuevo, nombre: e.target.value })} /></div>
+            <div><label>Teléfono (opcional)</label><input inputMode="tel" value={nuevo.tel} onChange={(e) => setNuevo({ ...nuevo, tel: e.target.value })} /></div>
+            <div><label>Costo de la consulta (opcional)</label><input inputMode="numeric" value={nuevo.costo} onChange={(e) => setNuevo({ ...nuevo, costo: e.target.value.replace(/[^\d.]/g, '') })} placeholder="$" /></div>
+          </div>
+          <p className="mutado" style={{ margin: '4px 0 0', fontSize: 13 }}>Cuando llegue, complete sus datos en su <b>Ingreso / actualizar</b>. No lo registre otra vez.</p>
+          <button className="chip" onClick={() => setNuevo(null)}>← Buscar un paciente registrado</button>
+        </div>
+      ) : pac ? (
         <div className="elegido"><b>{pac.nombre_completo}</b> <span className="mutado">{pac.codigo}</span> <button className="chip" onClick={() => setPac(null)}>Cambiar</button></div>
       ) : (
         <>
@@ -366,6 +395,9 @@ function NuevaCita({ inicial, onCerrar, onListo }: { inicial: { fecha: string; h
           {lista.length > 0 && (
             <div className="sugerencias">{lista.map((p) => <button key={p.id} onClick={() => { setPac(p); setQ(''); }}>{p.nombre_completo} <span className="mutado">· {p.codigo}</span></button>)}</div>
           )}
+          <button className="chip" style={{ marginTop: 6 }} onClick={() => { setNuevo({ nombre: q, tel: '', costo: '' }); setQ(''); }}>
+            ➕ {q.trim() ? 'Registrar «' + q.trim() + '» como paciente nuevo' : 'Paciente nuevo (aún sin datos)'}
+          </button>
         </>
       )}
       <div className="rejilla">

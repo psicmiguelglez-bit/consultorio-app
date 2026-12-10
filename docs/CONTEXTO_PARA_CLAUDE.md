@@ -351,3 +351,7 @@ e9d49ac Google Drive por psicólogo (drive.file)
 - 9 dic: la línea «Versión · Novedades» del Dashboard vuelve a mostrarse, pero SOLO para plataforma_admins (Miguel); los demás no la ven.
 - 9 dic: Agenda → «📅 Google Calendar» descarga .ics (lib/calendarioICS.ts) de la semana en curso + la siguiente, sin canceladas, faltas con «FALTÓ ·», UID = id de la cita (reimportar actualiza). Miguel lo importa a mano en Google Calendar. Envío directo por API descartado por ahora (requiere otro permiso y revisión de Google).
 - 9 dic: página de venta publicada en **/brujula** (pública; middleware la deja pasar). app/brujula/route.ts sirve app/brujula/pagina.html, generado con scripts/venta/build.js a partir de project/Main.dc.html del canvas «Página de venta · Brújula Clínica» (artifact 012c22d2-ec3c-4bd4-93bf-5f8a953d7968). Miguel cambió a mano el fondo de la portada a #dbe3ec; el build pone el texto de la portada oscuro para que se lea. Para actualizar: bajar Main.dc.html del canvas, correr `node build.js` y copiar brujula.html a app/brujula/pagina.html.
+
+## Paciente nuevo rápido desde la Agenda (v1.6, 2026-12-10)
+- NuevaCita (app/(privado)/agenda/page.tsx): botón «➕ Paciente nuevo» → nombre, teléfono y costo; inserta paciente (fecha_ingreso hoy, datos.ingreso_pendiente) y la cita en el mismo paso. Avisa si ya existe un activo con el mismo nombre.
+- FichaPaciente: aviso ámbar si datos.ingreso_pendiente; al guardar la ficha se borra la marca.

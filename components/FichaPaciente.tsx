@@ -85,6 +85,7 @@ export default function FichaPaciente({ id }: { id?: string }) {
       const m = await miConsultorio();
       const datos: Record<string, string> = {};
       Object.entries(d).forEach(([k, v]) => { if (!PRINCIPALES.includes(k) && v !== '') datos[k] = v; });
+      delete datos.ingreso_pendiente; // registrado rápido desde la Agenda: al guardar la ficha ya quedó completo
       const fila = {
         nombre_completo: nombre,
         fecha_nacimiento: d.fecha_nacimiento || null,
@@ -127,6 +128,7 @@ export default function FichaPaciente({ id }: { id?: string }) {
       <div className="fila-titulo">
         <div>
           <h1>{nuevo ? 'Ingreso de paciente' : d.nombre_completo || 'Paciente'}</h1>
+          {!nuevo && d.ingreso_pendiente && <div className="aviso-ambar" style={{ background: '#fef3c7', border: '1px solid #f59e0b', borderRadius: 8, padding: '6px 10px', margin: '6px 0', fontSize: 14 }}>📝 Se registró rápido desde la Agenda: complete sus datos y guarde.</div>}
           {!nuevo && <div className="mutado">ID: <b>{codigo}</b> · Ingreso: {fechaCorta(d.fecha_ingreso)}{edad != null ? ' · ' + edad + ' años' : ''}</div>}
         </div>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>

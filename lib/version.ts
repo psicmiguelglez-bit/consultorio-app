@@ -8,6 +8,12 @@ export type Entrega = { v: string; fecha: string; titulo: string; items: Novedad
 
 export const NOVEDADES: Entrega[] = [
   {
+    v: '1.6', fecha: '2026-12-10', titulo: 'Paciente nuevo desde la Agenda',
+    items: [
+      { t: 'Agenda: al agendar, «➕ Paciente nuevo» registra con solo el nombre (teléfono y costo opcionales) y agenda en el mismo paso. Su ficha muestra un aviso hasta que se completen sus datos.' },
+    ],
+  },
+  {
     v: '1.5', fecha: '2026-12-09', titulo: 'Agenda a Google Calendar',
     items: [
       { t: 'Agenda: botón «📅 Google Calendar» que descarga la semana en curso y la siguiente para importarlas en Google Calendar («Nombre · Sesión N · $costo · fuente»). Si se vuelve a importar, se actualiza sin duplicar.' },
