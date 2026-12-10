@@ -15,7 +15,7 @@ const TABLAS: [string, string][] = [
   ['historial_clinico', 'Historial clínico'], ['notas_sesion', 'Notas de sesión'],
   ['notas_adendas', 'Adendas'], ['referencias', 'Referencias'], ['historial_versiones', 'Versiones del historial'],
   ['ruta_casos', 'Ruta · casos'], ['ruta_sesiones', 'Ruta · sesiones'], ['ruta_puntajes', 'Ruta · puntajes'], ['ruta_escalas', 'Ruta · escalas'],
-  ['ruta_eventos', 'Ruta · eventos'], ['ruta_modulos', 'Ruta · módulos'], ['ruta_config', 'Ruta · config'],
+  ['ruta_eventos', 'Ruta · eventos'], ['ruta_modulos', 'Ruta · módulos'], ['ruta_config', 'Ruta · config'], ['paciente_medicamentos', 'Medicamentos'],
   ['biblioteca_docs', 'Biblioteca'], ['ajustes', 'Ajustes'], ['bitacora', 'Bitácora'],
 ];
 const XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';

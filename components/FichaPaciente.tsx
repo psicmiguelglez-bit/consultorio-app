@@ -134,6 +134,7 @@ export default function FichaPaciente({ id }: { id?: string }) {
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           {!nuevo && <Link href={'/pacientes/' + id} className="boton sec chico">📋 Citas del paciente</Link>}
           {!nuevo && <Link href={'/pacientes/' + id + '/resumen'} className="boton sec chico">🗓️ Resumen de citas</Link>}
+          {!nuevo && <Link href={'/pacientes/' + id + '/medicamentos'} className="boton sec chico">💊 Medicamentos</Link>}
           {!nuevo && <Link href={'/pacientes/' + id + '/historial'} className="boton sec chico">🏥 Historial clínico</Link>}
           {!nuevo && <Link href={'/documentos?p=' + id} className="boton sec chico">📄 Documentos</Link>}
           <Link href="/pacientes" className="boton sec chico">← Pacientes</Link>

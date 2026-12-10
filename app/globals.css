@@ -1105,3 +1105,33 @@ html.oscuro .aviso-sus button { background: transparent; }
 .bv-uso span { font-size: 14px; color: #475569; }
 .bv-instalada { color: #15803d; font-weight: 600; }
 @media (max-width: 600px) { .bv-uso { grid-template-columns: 1fr; } }
+
+/* PsicoFarma · medicamentos del paciente */
+.pf-leyenda { font-size: 13px; color: #475569; background: #f1f5f9; border-left: 3px solid #64748b; padding: 6px 10px; border-radius: 4px; }
+.pf-tarjeta { border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px 12px; margin: 8px 0; break-inside: avoid; }
+.pf-tarj-cab { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.pf-nm { font-size: 17px; }
+.pf-cl { margin-left: 8px; font-size: 12px; background: #e0e7ff; color: #3730a3; padding: 2px 8px; border-radius: 99px; }
+.pf-acb { margin-left: 6px; font-size: 12px; padding: 2px 8px; border-radius: 99px; font-weight: 600; }
+.pf-acb.n1 { background: #dcfce7; color: #166534; } .pf-acb.n2 { background: #fef3c7; color: #92400e; } .pf-acb.n3 { background: #fee2e2; color: #991b1b; }
+.pf-meta { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 14px; color: #475569; margin-top: 4px; }
+.pf-notas { font-size: 14px; margin-top: 4px; font-style: italic; }
+.pf-btns { display: flex; gap: 6px; align-items: flex-start; flex-wrap: wrap; }
+.pf-ficha { display: grid; grid-template-columns: 1fr 1fr; gap: 0 18px; margin-top: 10px; border-top: 1px dashed #cbd5e1; padding-top: 8px; }
+.pf-bloque { margin: 6px 0; font-size: 14px; } .pf-bloque ul { margin: 2px 0; padding-left: 18px; }
+.pf-et { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; color: #64748b; margin: 8px 0 2px; }
+.pf-panel { display: flex; gap: 16px; align-items: flex-start; border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px; }
+.pf-panel ul { margin: 2px 0; padding-left: 18px; font-size: 14px; }
+.pf-acb-total { min-width: 150px; text-align: center; border-radius: 10px; padding: 8px; background: #f0fdf4; }
+.pf-acb-total span, .pf-acb-total small { display: block; font-size: 12px; color: #475569; }
+.pf-acb-total b { display: block; font-size: 38px; line-height: 1.1; color: #15803d; }
+.pf-acb-total.medio { background: #fffbeb; } .pf-acb-total.medio b { color: #b45309; }
+.pf-acb-total.alto { background: #fef2f2; } .pf-acb-total.alto b { color: #b91c1c; }
+.pf-inter { font-size: 14px; padding-left: 18px; } .pf-inter li.alta { color: #b91c1c; font-weight: 600; }
+.pf-susp { width: 100%; font-size: 14px; }
+.pf-frase { border-left: 3px solid #94a3b8; padding: 4px 10px; margin: 8px 0; }
+.pf-frase blockquote { margin: 2px 0; font-size: 15px; }
+.pf-frase small { display: block; color: #64748b; margin-bottom: 4px; }
+.pf-alertas { font-size: 14px; color: #b91c1c; }
+.pf-form { max-width: 560px; width: 100%; }
+@media (max-width: 700px) { .pf-ficha { grid-template-columns: 1fr; } .pf-panel { flex-direction: column; } }

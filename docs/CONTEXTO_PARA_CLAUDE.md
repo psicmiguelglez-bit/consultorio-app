@@ -356,3 +356,11 @@ e9d49ac Google Drive por psicólogo (drive.file)
 - NuevaCita (app/(privado)/agenda/page.tsx): botón «➕ Paciente nuevo» → nombre, teléfono y costo; inserta paciente (fecha_ingreso hoy, datos.ingreso_pendiente) y la cita en el mismo paso. Avisa si ya existe un activo con el mismo nombre.
 - FichaPaciente: aviso ámbar si datos.ingreso_pendiente; al guardar la ficha se borra la marca.
 - Bienvenida: paso final «Instalar» (todos los roles) con <InstalarApp grande />; terminar() ya no redirige, pasa a paso 3 y «Entrar →» va a /inicio. InstalarApp detecta computadora/celular (texto, ícono e instrucciones Chrome/Edge/Safari-Mac).
+
+## PsicoFarma integrado (v1.6, SQL 16 = 0015_medicamentos.sql)
+- Origen: programa propio de Miguel (Apps Script «PsicoFarma MX v7.1»). Se tomó SOLO el contenido (lib/psicofarma/datos.json: 42 fármacos, ACB 31, reglas SIX/PIX, PSICOEDU 8). Su login por correo sin contraseña y su guardado en el Drive de Miguel NO se usan (inseguros).
+- En el original el bloque `va` (vías/presentaciones/inicio) estaba desfasado del fármaco 23 en adelante → solo se conserva en 1-22.
+- Regla 5ht+5ht (síndrome serotoninérgico) restringida a ISRS/IRSN/Tricíclico/SARI/Multimodal (el catálogo marca 5ht también a antipsicóticos).
+- Tabla paciente_medicamentos: ve_clinico (recepción no ve), sin DELETE (se suspende con fin/motivo_fin), autor por trigger, exigir_suscripcion. En respaldo a Drive.
+- UI: components/MedicamentosPaciente.tsx, pestaña en PestanasPacientes, botón en FichaPaciente, DESTINO.medicamentos.
+- Pendiente fase 2: aviso en la Ruta/informe y casilla de efectos en la nota SOAP; fase 3: sección de consulta (trastornos, NT, algoritmos, comparador).

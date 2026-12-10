@@ -20,6 +20,7 @@ type L116 = { id: string; nombre: string; gg: string; ingreso: string | null; se
 const DESTINO: Record<string, { t: string; ruta: (id: string) => string }> = {
   citas: { t: 'Citas del paciente', ruta: (id) => '/pacientes/' + id },
   resumen: { t: 'Resumen de citas', ruta: (id) => '/pacientes/' + id + '/resumen' },
+  medicamentos: { t: 'Medicamentos', ruta: (id) => '/pacientes/' + id + '/medicamentos' },
   historial: { t: 'Historial clínico', ruta: (id) => '/pacientes/' + id + '/historial' },
 };
 
