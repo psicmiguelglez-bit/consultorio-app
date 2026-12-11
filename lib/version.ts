@@ -13,6 +13,7 @@ export const NOVEDADES: Entrega[] = [
       { t: 'Entrada: «¿Olvidó su contraseña?» manda un enlace al correo para elegir una nueva.' },
       { t: 'Equipo y permisos: el administrador puede generar una contraseña temporal (🔑) y mandarla por WhatsApp; al entrar con ella, la plataforma pide elegir una propia.' },
       { t: 'Mi cuenta: cambiar mi contraseña cuando quiera.' },
+      { t: 'Ingreso de adultos y parejas: si los estudios están concluidos, incompletos o en curso, la carrera o el área, y los años de escolaridad (para las normas de las pruebas). Si la religión es «Otra», un recuadro para escribir cuál.' },
       { t: 'Ruta clínica: al contestar «Sí» aparece un recuadro para anotar cuáles o dar ejemplos (rutinas, eventos adversos, sensorial…); el detalle pasa al historial clínico.' },
       { t: 'Ruta clínica: lo que ya se contestó en el triaje (Sesión 0) aparece en la Sesión 1; sueño, convulsiones y medicamentos se copian solos para solo confirmarlos.' },
     ],

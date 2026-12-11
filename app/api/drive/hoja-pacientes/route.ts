@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import ExcelJS from 'exceljs';
 import { miDrive, googleConfigurado, ErrorReconectar } from '@/lib/google';
-import { tipoDe } from '@/lib/opciones';
+import { tipoDe, escolaridadTexto, religionTexto } from '@/lib/opciones';
 
 export const runtime = 'nodejs';
 export const maxDuration = 26;
@@ -62,9 +62,9 @@ const COLUMNAS: Col[] = [
   ['Turno', 10, (_, d) => d('turno')],
   ['Estado civil', 12, (_, d) => d('estado_civil')],
   ['Ocupación', 18, (_, d) => d('ocupacion')],
-  ['Escolaridad', 14, (_, d) => d('escolaridad')],
+  ['Escolaridad', 24, (_, d) => escolaridadTexto({ escolaridad: d('escolaridad'), estudios_estado: d('estudios_estado'), estudios_area: d('estudios_area'), estudios_anios: d('estudios_anios') })],
   ['Lugar de trabajo', 20, (_, d) => d('lugar_trabajo')],
-  ['Religión', 14, (_, d) => d('religion')],
+  ['Religión', 14, (_, d) => religionTexto({ religion: d('religion'), religion_otra: d('religion_otra') })],
   ['Acompañante', 22, (_, d) => d('acompanante')],
   ['Escolaridad de los padres', 18, (_, d) => d('escolaridad_padres')],
   ['Tipo de familia', 16, (_, d) => d('tipo_familia')],

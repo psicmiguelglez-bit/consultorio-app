@@ -7,6 +7,19 @@ export const ESCOLARIDAD = ['Sin estudios', 'Primaria', 'Secundaria', 'Preparato
 export const ESTADO_CIVIL = ['Soltero(a)', 'Casado(a)', 'Unión libre', 'Separado(a)', 'Divorciado(a)', 'Viudo(a)'];
 export const ESTATUS = ['ACTIVO', 'INACTIVO', 'ALTA', 'BAJA'];
 export const TIPOS_FAMILIA = ['Familia Unida', 'Familia Separada', 'Padre Ausente', 'Madre Ausente', 'Viven solos', 'Viven con los Abuelos'];
+export const ESTADO_ESTUDIOS = ['Concluida', 'Incompleta (la dejó)', 'Cursando actualmente'];
+/** «Licenciatura en Artes (cursando actualmente) · 14 años de escolaridad». p = prefijo de pareja ('esposo_') o '' */
+export function escolaridadTexto(d: Record<string, string | undefined>, p = ''): string {
+  const n = p ? d[p + 'estudios'] : d.escolaridad;
+  if (!n) return '';
+  const area = d[p + 'estudios_area'], est = d[p + 'estudios_estado'], anios = d[p + 'estudios_anios'];
+  return n + (area ? ' en ' + area : '') + (est && n !== 'Sin estudios' ? ' (' + est.toLowerCase() + ')' : '') + (anios ? ' · ' + anios + ' años de escolaridad' : '');
+}
+/** Religión; si eligió «Otra», la que escribió */
+export function religionTexto(d: Record<string, string | undefined>, p = ''): string {
+  const r = d[p + 'religion'];
+  return r === 'Otra' && d[p + 'religion_otra'] ? d[p + 'religion_otra']! : r || '';
+}
 export const RELIGIONES = ['Católica', 'Cristiana / Evangélica', 'Testigo de Jehová', 'Mormona', 'Judía', 'Ninguna', 'Otra'];
 export const PAREJA = {
   situacion: ['Casados', 'Unión libre', 'Noviazgo', 'Separados', 'En proceso de divorcio'],

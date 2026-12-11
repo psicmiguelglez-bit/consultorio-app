@@ -3,7 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import Link from 'next/link';
 import { crearClienteNavegador } from '@/lib/supabase/client';
 import { miConsultorio, anotarBitacora } from '@/lib/consultorio';
-import { hoyISO, fechaCorta, edadDe, ESTADO_CIVIL } from '@/lib/opciones';
+import { hoyISO, fechaCorta, edadDe, ESTADO_CIVIL, escolaridadTexto } from '@/lib/opciones';
 import { hora12, pesos, etiquetaEstatus } from '@/lib/fechas';
 import { espaciosLibres, agendarCita } from '@/lib/agenda';
 import {
@@ -95,7 +95,7 @@ export default function HistorialClinico({ id }: { id: string }) {
   const iniciales = p.nombre_completo.split(' ').filter(Boolean).slice(0, 2).map((x) => x[0]).join('').toUpperCase();
   const riesgo = /intento|con plan/i.test(h.IntentosSuicidas || '') || /actuales/i.test(h.Autolesiones || '') ? 'alto'
     : /ideaci/i.test(h.IntentosSuicidas || '') || /pasado/i.test(h.Autolesiones || '') ? 'medio' : 'bajo';
-  const escolaridad = d.grado ? [d.grado, d.grupo, d.escuela].filter(Boolean).join(' · ') : (d.escolaridad || '');
+  const escolaridad = d.grado ? [d.grado, d.grupo, d.escuela].filter(Boolean).join(' · ') : escolaridadTexto(d);
   const motivo = h.MotivoConsulta || d.motivo_consulta || '';
   const dx = (h.DiagnosticoPrincipal || '').match(/^([A-Z]\d+[.\d]*)\s*(.*)$/);
 

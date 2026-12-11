@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { crearClienteNavegador } from '@/lib/supabase/client';
 import { miConsultorio, anotarBitacora } from '@/lib/consultorio';
 import HistorialPaciente from './HistorialPaciente';
-import { SERVICIOS, FUENTES, GENEROS, LATERALIDAD, TURNOS, ESCOLARIDAD, ESTADO_CIVIL, ESTATUS, TIPOS_FAMILIA, RELIGIONES, PAREJA, LEGADO_DATOS, tipoDe, edadDe, hoyISO, fechaCorta } from '@/lib/opciones';
+import { SERVICIOS, FUENTES, GENEROS, LATERALIDAD, TURNOS, ESCOLARIDAD, ESTADO_CIVIL, ESTATUS, TIPOS_FAMILIA, RELIGIONES, ESTADO_ESTUDIOS, PAREJA, LEGADO_DATOS, tipoDe, edadDe, hoyISO, fechaCorta } from '@/lib/opciones';
 import { useCons } from '@/components/ConsDatos';
 
 type Tipo = 'Menor' | 'Adulto' | 'Pareja';
@@ -219,8 +219,12 @@ export default function FichaPaciente({ id }: { id?: string }) {
           <div className="rejilla">
             <Campo k="estado_civil" t="Estado civil" d={d} set={set} ops={ESTADO_CIVIL} />
             <Campo k="escolaridad" t="Escolaridad máxima" d={d} set={set} ops={ESCOLARIDAD} />
+            {d['escolaridad'] && d['escolaridad'] !== 'Sin estudios' && <Campo k='estudios_estado' t="¿Concluida?" d={d} set={set} ops={ESTADO_ESTUDIOS} />}
+            {['Preparatoria / Bachillerato', 'Carrera técnica', 'Licenciatura', 'Posgrado'].includes(d['escolaridad'] || '') && <Campo k='estudios_area' t="Carrera, área o especialidad" d={d} set={set} ph="Ej: Artes visuales, Contaduría, Enfermería" />}
+            {d['escolaridad'] && <Campo k='estudios_anios' t="Años de escolaridad" d={d} set={set} tipo="number" ph="Ej: 14 (para normas de pruebas)" />}
             <Campo k="lugar_trabajo" t="Lugar de trabajo" d={d} set={set} />
             <Campo k="religion" t="Religión" d={d} set={set} ops={RELIGIONES} />
+            {d.religion === 'Otra' && <Campo k="religion_otra" t="¿Cuál religión?" d={d} set={set} />}
             <Campo k="numero_hijos" t="Número de hijos" d={d} set={set} tipo="number" />
             <Campo k="vive_con" t="¿Con quién vive?" d={d} set={set} />
             <Campo k="acompanante" t="Acompañante o responsable (si viene acompañado)" d={d} set={set} ph="Nombre y parentesco. Ej: Laura Pérez (hija)" />
@@ -244,7 +248,11 @@ export default function FichaPaciente({ id }: { id?: string }) {
                     <Campo k={q + '_tel'} t="Teléfono" d={d} set={set} tipo="tel" />
                     <Campo k={q + '_ocupacion'} t="Ocupación" d={d} set={set} />
                     <Campo k={q + '_estudios'} t="Estudios" d={d} set={set} ops={ESCOLARIDAD} />
+                    {d[q + '_estudios'] && d[q + '_estudios'] !== 'Sin estudios' && <Campo k={q + '_estudios_estado'} t="¿Concluidos?" d={d} set={set} ops={ESTADO_ESTUDIOS} />}
+                    {['Preparatoria / Bachillerato', 'Carrera técnica', 'Licenciatura', 'Posgrado'].includes(d[q + '_estudios'] || '') && <Campo k={q + '_estudios_area'} t="Carrera o área" d={d} set={set} />}
+                    {d[q + '_estudios'] && <Campo k={q + '_estudios_anios'} t="Años de escolaridad" d={d} set={set} tipo="number" />}
                     <Campo k={q + '_religion'} t="Religión" d={d} set={set} ops={RELIGIONES} />
+                    {d[q + '_religion'] === 'Otra' && <Campo k={q + '_religion_otra'} t="¿Cuál religión?" d={d} set={set} />}
                   </div>
                 </div>
               ))}
