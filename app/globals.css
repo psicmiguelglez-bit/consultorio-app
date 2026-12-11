@@ -1158,3 +1158,12 @@ html.oscuro .aviso-sus button { background: transparent; }
 .clave-ver { display: flex; gap: 6px; align-items: center; font-weight: 400; font-size: 14px; margin-top: 6px; }
 .clave-ver input { width: auto; }
 .clave-temp { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 26px; letter-spacing: .08em; text-align: center; background: #f1f5f9; border: 1px dashed #94a3b8; border-radius: 10px; padding: 12px; margin: 8px 0; user-select: all; }
+
+/* Recorrido guiado (primera vez) */
+.tour-velo { position: fixed; inset: 0; z-index: 95; background: rgba(15, 23, 42, .45); }
+.tour-luz { position: fixed; z-index: 95; border-radius: 10px; box-shadow: 0 0 0 9999px rgba(15, 23, 42, .45), 0 0 0 3px #fbbf24; pointer-events: none; transition: all .2s ease; }
+.tour-caja { position: fixed; z-index: 96; background: #fff; border-radius: 12px; box-shadow: 0 14px 40px rgba(15, 23, 42, .3); padding: 14px 16px; font-size: 14.5px; }
+.tour-cab { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 15.5px; }
+.tour-caja p { margin: 8px 0 12px; line-height: 1.45; color: #334155; }
+.tour-btns { display: flex; align-items: center; gap: 8px; }
+@media print { .tour { display: none !important; } }

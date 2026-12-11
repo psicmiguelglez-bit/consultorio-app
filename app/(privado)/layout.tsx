@@ -1,5 +1,6 @@
 import { Suspense } from 'react';
 import AyudaPantalla from '@/components/AyudaPantalla';
+import Tutorial from '@/components/Tutorial';
 import { redirect } from 'next/navigation';
 import { crearClienteServidor } from '@/lib/supabase/server';
 import { configurado } from '@/lib/supabase/config';
@@ -76,6 +77,7 @@ export default async function LayoutPrivado({ children }: { children: React.Reac
       </header>
       <div className="layout">
         <Navegacion nombre={nombre} rol={rol} plataforma={esPlataforma} />
+        <Tutorial primeraVez={!user.user_metadata?.tutorial} />
         <main className="contenido">
           <AvisoSuscripcion sus={sus} esAdmin={rol === 'admin'} />
           {children}
