@@ -1167,3 +1167,5 @@ html.oscuro .aviso-sus button { background: transparent; }
 .tour-caja p { margin: 8px 0 12px; line-height: 1.45; color: #334155; }
 .tour-btns { display: flex; align-items: center; gap: 8px; }
 @media print { .tour { display: none !important; } }
+.tour-btns .boton { white-space: nowrap; }
+.tour-btns .enlace-btn { white-space: nowrap; font-size: 13px; }

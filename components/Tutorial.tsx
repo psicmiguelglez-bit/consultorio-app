@@ -1,6 +1,7 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
+import { createPortal } from 'react-dom';
 import { crearClienteNavegador } from '@/lib/supabase/client';
 
 /* Recorrido guiado de lo básico: registrar, buscar y actualizar un paciente, y darle cita.
@@ -103,7 +104,7 @@ export default function Tutorial({ primeraVez }: { primeraVez: boolean }) {
     if (vw < 600) estilo = { left: 12, right: 12, bottom: 12 };
   }
 
-  return (
+  return createPortal(
     <div className="tour" aria-live="polite">
       {rect && !esperandoRuta
         ? <div className="tour-luz" style={{ left: rect.left - pad, top: rect.top - pad, width: rect.width + pad * 2, height: rect.height + pad * 2 }} />
@@ -121,6 +122,7 @@ export default function Tutorial({ primeraVez }: { primeraVez: boolean }) {
           }}>{paso === 0 ? 'Empezar →' : paso === PASOS.length - 1 ? '¡Listo!' : 'Siguiente →'}</button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

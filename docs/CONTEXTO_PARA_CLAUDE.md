@@ -377,3 +377,5 @@ e9d49ac Google Drive por psicólogo (drive.file)
 - Ruta (v1.9): ruCampo 'sino' agrega recuadro <id>_det visible con «Sí» (placeholder por campo con `det`, `det:false` lo quita). Campos con `de` muestran lo del triaje (S0) y con `pre:1` lo copian si está vacío (marca d._deTriaje). hcxValoresDeRuta usa sd() para incluir el detalle; nuevos: hce_desencadenantes, hce_traumatismos, hce_bullying. ruta.js/css ?v=3.
 - v1.9 Ingreso (sugerencia de Adriana, neuropsicóloga): estudios_estado/estudios_area/estudios_anios (y esposo_/esposa_), religion_otra; escolaridadTexto() y religionTexto() en lib/opciones; usados en HistorialClinico y hoja de pacientes.
 - v1.9 Ingreso → Salud: enfermedades_dx (fallback en HistorialClinico «Enfermedades relevantes», CitasPaciente y hoja de pacientes).
+
+- Recorrido guiado (components/Tutorial.tsx, portal en body): sale si user_metadata.tutorial vacío; paso en localStorage «tutorial_paso»; al terminar updateUser({tutorial:"visto"}); repetir con evento window «tutorial:iniciar» (botón en AyudaPantalla). Selectores por clases/href existentes; si cambian, actualizar PASOS.
