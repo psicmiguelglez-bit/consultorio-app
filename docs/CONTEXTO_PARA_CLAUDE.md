@@ -376,3 +376,4 @@ e9d49ac Google Drive por psicólogo (drive.file)
 - Mi cuenta: tarjeta «Cambiar mi contraseña».
 - Ruta (v1.9): ruCampo 'sino' agrega recuadro <id>_det visible con «Sí» (placeholder por campo con `det`, `det:false` lo quita). Campos con `de` muestran lo del triaje (S0) y con `pre:1` lo copian si está vacío (marca d._deTriaje). hcxValoresDeRuta usa sd() para incluir el detalle; nuevos: hce_desencadenantes, hce_traumatismos, hce_bullying. ruta.js/css ?v=3.
 - v1.9 Ingreso (sugerencia de Adriana, neuropsicóloga): estudios_estado/estudios_area/estudios_anios (y esposo_/esposa_), religion_otra; escolaridadTexto() y religionTexto() en lib/opciones; usados en HistorialClinico y hoja de pacientes.
+- v1.9 Ingreso → Salud: enfermedades_dx (fallback en HistorialClinico «Enfermedades relevantes», CitasPaciente y hoja de pacientes).

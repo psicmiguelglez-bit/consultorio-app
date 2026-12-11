@@ -105,7 +105,7 @@ export default function HistorialClinico({ id }: { id: string }) {
     [h.Solicitante, h.InicioProblema, motivo],
     [h.Evolucion, h.FrecuenciaIntensidad, h.FactoresDesencadenantes, h.IntentosSolucion, h.TratamientosAnteriores],
     [h.AntecedentesPrenatales, h.AntecedentesPerinatales, h.DesarrolloPsicomotor],
-    [h.Enfermedades, h.Traumatismos, h.Hospitalizaciones, h.Cirugias, h.Neurologicas, h.MedicamentosActuales, h.Alergias],
+    [h.Enfermedades || d.enfermedades_dx, h.Traumatismos, h.Hospitalizaciones, h.Cirugias, h.Neurologicas, h.MedicamentosActuales, h.Alergias],
     [h.DiagnosticosPrevios, h.PsicoterapiaAnterior, h.HospitalizacionesPsiquiatricas, h.Psicofarmacos, h.IntentosSuicidas, h.Autolesiones],
     [d.tipo_familia || d.vive_con, h.RelacionFamiliar, h.AntecedentesFamiliares],
     [h.Rendimiento, h.Dificultades, h.ConductaEscolar, h.Repitencia, h.Bullying],
@@ -341,7 +341,7 @@ export default function HistorialClinico({ id }: { id: string }) {
           </Sec>
           <Sec n={5}>
             <div className="hc-grid">
-              <F l="Enfermedades relevantes" x={h.Enfermedades} k="Enfermedades" /><F l="Traumatismos craneoencefálicos" x={h.Traumatismos} k="Traumatismos" /><F l="Hospitalizaciones" x={h.Hospitalizaciones} k="Hospitalizaciones" />
+              <F l="Enfermedades relevantes" x={h.Enfermedades || d.enfermedades_dx} k="Enfermedades" /><F l="Traumatismos craneoencefálicos" x={h.Traumatismos} k="Traumatismos" /><F l="Hospitalizaciones" x={h.Hospitalizaciones} k="Hospitalizaciones" />
               <F l="Cirugías" x={h.Cirugias} k="Cirugias" /><F l="Epilepsia / Neurológicas" x={h.Neurologicas} k="Neurologicas" /><F l="Medicación actual" x={h.MedicamentosActuales || d.medicamentos} k="MedicamentosActuales" /><F l="Alergias" x={h.Alergias || d.alergias} k="Alergias" />
             </div>
           </Sec>

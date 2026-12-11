@@ -76,6 +76,7 @@ const COLUMNAS: Col[] = [
   ['Emergencia: parentesco', 12, (_, d) => d('emergencia_parentesco')],
   ['Médico tratante', 20, (_, d) => d('medico_tratante')],
   ['Medicamentos', 24, (_, d) => d('medicamentos')],
+  ['Enfermedades diagnosticadas', 22, (_, d) => d('enfermedades_dx')],
   ['Alergias', 20, (_, d) => d('alergias')],
 ];
 

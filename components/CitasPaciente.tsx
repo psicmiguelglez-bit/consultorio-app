@@ -116,11 +116,12 @@ export default function CitasPaciente({ id }: { id: string }) {
             <Fila l="Fecha de ingreso" v={p.fecha_ingreso ? fechaCorta(p.fecha_ingreso) : ''} />
             <Fila l="Servicio" v={p.tipo_servicio} />
           </div>
-          {(d.medico_tratante || d.medicamentos || d.alergias) && (
+          {(d.medico_tratante || d.medicamentos || d.alergias || d.enfermedades_dx) && (
             <div className="info-card">
               <h4>Salud</h4>
               <Fila l="Médico tratante" v={d.medico_tratante} />
               <Fila l="Medicamentos" v={d.medicamentos} />
+              <Fila l="Enfermedades" v={d.enfermedades_dx} />
               <Fila l="Alergias" v={d.alergias} />
             </div>
           )}

@@ -26,7 +26,7 @@ const NOMBRE_K = new Set(['nombre_completo', 'madre_nombre', 'padre_nombre', 'tu
 const TEL_K = new Set(['telefono', 'madre_telefono', 'padre_telefono', 'emergencia_tel', 'esposo_tel', 'esposa_tel']);
 const TEXTO_K = new Set(['domicilio', 'motivo_consulta', 'temas', 'intervencion', 'cambios', 'tareas', 'observaciones', 'subjetivo', 'objetivo',
   'analisis', 'plan', 'comentarios', 'recomendaciones', 'nota_seguimiento', 'notas', 'detalle',
-  'motivo_pareja', 'hijos_detalle', 'otros_en_casa', 'medicamentos', 'alergias']);
+  'motivo_pareja', 'hijos_detalle', 'otros_en_casa', 'medicamentos', 'alergias', 'enfermedades_dx', 'estudios_area', 'religion_otra']);
 const DINERO_K = new Set(['monto', 'costo', 'costo_consulta']);
 
 function disfrazar(v: unknown, tabla: string, k?: string): unknown {

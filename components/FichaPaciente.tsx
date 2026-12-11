@@ -309,6 +309,7 @@ export default function FichaPaciente({ id }: { id?: string }) {
         <h2>Salud</h2>
         <div className="rejilla">
           <Campo k="medico_tratante" t="Médico tratante" d={d} set={set} ph="Nombre del médico (si aplica)" />
+          <Campo k="enfermedades_dx" t="Enfermedades físicas diagnosticadas" d={d} set={set} ph="Ej: asma, diabetes, hipotiroidismo, epilepsia" ancho />
           <Campo k="medicamentos" t="Medicamentos actuales" d={d} set={set} ph="Nombre y dosis" />
           <Campo k="alergias" t="Alergias" d={d} set={set} ph="Liste las alergias conocidas" ancho />
         </div>
