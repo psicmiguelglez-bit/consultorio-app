@@ -21,6 +21,7 @@ const SECCIONES = [
   { t: 'Administración', links: [
     { href: '/finanzas', t: 'Finanzas y reportes', i: '💰' },
     { href: '/equipo', t: 'Equipo y permisos', i: '👥' },
+    { href: '/escuelas', t: 'Escuelas', i: '🏫' },
     { href: '/respaldo', t: 'Respaldo e importación', i: '💾' },
   ] },
   { t: 'Neuropsicología', links: [
@@ -42,13 +43,13 @@ const SECCIONES = [
 
 // Qué ve cada rol en el menú (los datos además están protegidos en la base de datos)
 const OCULTO: Record<string, string[]> = {
-  recepcion: ['/psicofarma', '/notas', '/altas', '/finanzas', '/equipo', '/respaldo', '/pruebas', '/biblioteca', '/ruta', '/documentos'],
-  psicologo: ['/equipo', '/respaldo'],
+  recepcion: ['/escuelas', '/psicofarma', '/notas', '/altas', '/finanzas', '/equipo', '/respaldo', '/pruebas', '/biblioteca', '/ruta', '/documentos'],
+  psicologo: ['/equipo', '/respaldo', '/escuelas'],
   admin: [],
 };
 const oculto = (rol: string, href: string) => (OCULTO[rol] || OCULTO.recepcion).some((h) => href === h || href.startsWith(h + '?') || href.startsWith(h + '/'));
 
-export default function Navegacion({ nombre, rol = 'admin', plataforma = false }: { nombre: string; rol?: string; plataforma?: boolean }) {
+export default function Navegacion({ nombre, rol = 'admin', plataforma = false, centro = false }: { nombre: string; rol?: string; plataforma?: boolean; centro?: boolean }) {
   const ruta = usePathname();
   const [oscuro, setOscuro] = useState(false);
   useEffect(() => {
@@ -75,7 +76,7 @@ export default function Navegacion({ nombre, rol = 'admin', plataforma = false }
   const ini = nombre.replace(/^(Mtro|Mtra|Lic|Dr|Dra)\.?\s+/i, '').split(' ').filter(Boolean).slice(0, 2).map((x) => x[0]).join('').toUpperCase();
   return (
     <aside className="sidebar">
-      {(plataforma ? [...SECCIONES, { t: 'Plataforma Brújula', links: [{ href: '/plataforma', t: 'Clientes y pagos', i: '🌐' }] }] : SECCIONES).map((s) => ({ ...s, links: s.links.filter((l) => l.href === '/plataforma' || !oculto(rol, l.href)) })).filter((s) => s.links.length).map((s) => (
+      {(plataforma ? [...SECCIONES, { t: 'Plataforma Brújula', links: [{ href: '/plataforma', t: 'Clientes y pagos', i: '🌐' }] }] : SECCIONES).map((s) => ({ ...s, links: s.links.filter((l) => l.href === '/plataforma' || (!oculto(rol, l.href) && (centro || l.href !== '/escuelas'))) })).filter((s) => s.links.length).map((s) => (
         <div key={s.t}>
           <div className="nav-sec">{s.t}</div>
           {s.links.map((l) => (

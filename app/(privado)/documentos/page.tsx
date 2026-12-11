@@ -7,6 +7,8 @@ import { sinAcentos, edadDe } from '@/lib/opciones';
 import { docsHTML, dtHTML, dpHTML } from '@/lib/documentos-legado';
 import { datosDocumento, imprimirHTML, type PacienteDoc } from '@/lib/documentos';
 import { avisoMPHTML, registroViolenciaHTML } from '@/lib/nom046';
+import { autorizacionEscuelaHTML } from '@/lib/autorizacionEscuela';
+import { useCons } from '@/components/ConsDatos';
 
 const SEL = 'id, codigo, nombre_completo, fecha_nacimiento, fecha_ingreso, tipo_paciente, tipo_servicio, datos';
 
@@ -22,6 +24,7 @@ function Pantalla() {
   const [psi, setPsi] = useState('');
   const [pareja2, setPareja2] = useState('');
   const [aviso, setAviso] = useState('');
+  const cdat = useCons();
 
   useEffect(() => {
     miConsultorio().then((m) => setPsi(m.nombre)).catch(() => {});
@@ -55,6 +58,11 @@ function Pantalla() {
     if (cual.startsWith('menor') && edad != null && edad >= 18 && !window.confirm(`Según su fecha de nacimiento tiene ${edad} años. ¿Imprimir de todos modos los documentos para niñas, niños y adolescentes?`)) return;
     if (cual === 'adulto' && edad != null && edad < 18 && !window.confirm(`Según su fecha de nacimiento tiene ${edad} años (no es mayor de edad). ¿Imprimir de todos modos los documentos para adulto?`)) return;
     let html = '';
+    if (cual === 'escuela-autoriza') {
+      imprimirHTML(autorizacionEscuelaHTML(p, psi));
+      anotarBitacora('DOCUMENTO', 'pacientes', p.codigo, 'Autorización para compartir con la escuela');
+      return;
+    }
     if (cual === 'nom046-aviso' || cual === 'nom046-registro') {
       imprimirHTML(cual === 'nom046-aviso' ? avisoMPHTML(p, psi) : registroViolenciaHTML(p, psi));
       anotarBitacora('NOM046', 'pacientes', p.codigo, cual === 'nom046-aviso' ? 'Imprimió aviso al Ministerio Público' : 'Imprimió registro de atención por violencia');
@@ -103,6 +111,7 @@ function Pantalla() {
           <Boton s="menor" cual="menor-eval" t="Evaluación neuropsicológica" d="Consentimiento informado, aviso de privacidad, autorización para la escuela y constancia de inicio" />
           <Boton s="menor" cual="menor-constancia" t="Constancia de inicio (escuela)" d="Solo la carta para la escuela" />
           <Boton s="menor" cual="menor-psico" t="Psicoterapia (niña, niño o adolescente)" d="Consentimiento, aviso de privacidad y acuerdos" />
+          {cdat.centro && <Boton s="menor" cual="escuela-autoriza" t="Autorización para compartir con la escuela" d="Portal de escuelas: qué ve orientación y los maestros, y qué no; se puede retirar" />}
         </div>
         <div className="seccion">
           <h2>🧑 Adultos</h2>

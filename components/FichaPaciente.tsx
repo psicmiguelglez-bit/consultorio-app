@@ -12,7 +12,7 @@ type Tipo = 'Menor' | 'Adulto' | 'Pareja';
 type Datos = Record<string, string>;
 
 // Campos principales (columnas) y el resto va en «datos»
-const PRINCIPALES = ['nombre_completo', 'fecha_nacimiento', 'fecha_ingreso', 'tipo_servicio', 'fuente', 'telefono', 'correo', 'costo_consulta', 'estatus'];
+const PRINCIPALES = ['nombre_completo', 'fecha_nacimiento', 'fecha_ingreso', 'tipo_servicio', 'fuente', 'telefono', 'correo', 'costo_consulta', 'estatus', 'escuela_id', 'autoriza_escuela', 'autoriza_escuela_fecha'];
 
 function Campo({ k, t, d, set, tipo = 'text', ops, ancho, ph }: {
   k: string; t: string; d: Datos; set: (k: string, v: string) => void; tipo?: string; ops?: string[]; ancho?: boolean; ph?: string;
@@ -48,6 +48,11 @@ export default function FichaPaciente({ id }: { id?: string }) {
   const [recarga, setRecarga] = useState(0);
 
   const set = (k: string, v: string) => setD((x) => ({ ...x, [k]: v }));
+  // Escuelas con portal (SQL 20, solo el Centro). Si no hay, la sección Escuela queda como antes.
+  const [escuelas, setEscuelas] = useState<{ id: string; nombre: string }[]>([]);
+  useEffect(() => {
+    crearClienteNavegador().from('escuelas').select('id, nombre').eq('activo', true).order('nombre').then(({ data, error }) => { if (!error) setEscuelas(data || []); });
+  }, []);
 
   useEffect(() => {
     if (!id) return;
@@ -99,6 +104,11 @@ export default function FichaPaciente({ id }: { id?: string }) {
         costo_consulta: d.costo_consulta ? Number(d.costo_consulta) : null,
         estatus: d.estatus || 'ACTIVO',
         datos,
+        ...(escuelas.length ? {
+          escuela_id: d.escuela_id || null,
+          autoriza_escuela: !!d.escuela_id && d.autoriza_escuela === 'true',
+          autoriza_escuela_fecha: d.escuela_id && d.autoriza_escuela === 'true' ? (d.autoriza_escuela_fecha || hoyISO()) : null,
+        } : {}),
       };
       const sb = crearClienteNavegador();
       if (nuevo) {
@@ -205,11 +215,31 @@ export default function FichaPaciente({ id }: { id?: string }) {
           <div className="seccion">
             <h2>Escuela</h2>
             <div className="rejilla">
+              {escuelas.length > 0 && (
+                <div>
+                  <label htmlFor="f_escuela_id">Escuela con portal</label>
+                  <select id="f_escuela_id" value={d.escuela_id || ''} onChange={(e) => { const es = escuelas.find((x) => x.id === e.target.value); setD((x) => ({ ...x, escuela_id: e.target.value, ...(es ? { escuela: es.nombre } : {}) })); }}>
+                    <option value="">(Ninguna / otra escuela)</option>
+                    {escuelas.map((e) => <option key={e.id} value={e.id}>{e.nombre}</option>)}
+                  </select>
+                </div>
+              )}
               <Campo k="escuela" t="Escuela" d={d} set={set} />
               <Campo k="grado" t="Grado" d={d} set={set} />
               <Campo k="grupo" t="Grupo" d={d} set={set} />
               <Campo k="turno" t="Turno" d={d} set={set} ops={TURNOS} />
             </div>
+            {escuelas.length > 0 && d.escuela_id && (
+              <div className="autoriza-esc">
+                <label style={{ display: 'flex', gap: 8, alignItems: 'flex-start', fontWeight: 400 }}>
+                  <input type="checkbox" style={{ width: 'auto', marginTop: 3 }} checked={d.autoriza_escuela === 'true'}
+                    onChange={(e) => setD((x) => ({ ...x, autoriza_escuela: e.target.checked ? 'true' : 'false', autoriza_escuela_fecha: e.target.checked ? (x.autoriza_escuela_fecha || hoyISO()) : '' }))} />
+                  <span><b>El padre, madre o tutor firmó la autorización para compartir con la escuela</b> el seguimiento (fecha de ingreso, asistencias, si sigue o terminó) y la retroalimentación del psicólogo.
+                    <br /><span className="mutado">Sin esta casilla el alumno no aparece en el portal de la escuela. El formato está en Documentos → «Autorización para compartir con la escuela».</span></span>
+                </label>
+                {d.autoriza_escuela === 'true' && <div style={{ maxWidth: 220, marginTop: 6 }}><Campo k="autoriza_escuela_fecha" t="Fecha de la autorización" d={d} set={set} tipo="date" /></div>}
+              </div>
+            )}
           </div>
         </>
       )}

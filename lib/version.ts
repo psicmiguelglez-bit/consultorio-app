@@ -8,6 +8,15 @@ export type Entrega = { v: string; fecha: string; titulo: string; items: Novedad
 
 export const NOVEDADES: Entrega[] = [
   {
+    v: '1.11', fecha: '2026-12-11', titulo: 'Portal para escuelas',
+    items: [
+      { t: 'Nuevo «🏫 Escuelas» (administración): dé de alta escuelas e invite a orientación y a los maestros con su propio usuario.', centro: true },
+      { t: 'Orientación ve la lista de alumnos de su escuela: fecha de ingreso, citas asistidas y si sigue, terminó o dejó de asistir. Cada maestro ve solo los alumnos que usted le asigne.', centro: true },
+      { t: 'Pestaña «🏫 Escuela» del paciente: retroalimentación y sugerencias para el salón, y las respuestas del maestro.', centro: true },
+      { t: 'Solo aparecen los alumnos cuyo tutor firmó la autorización (casilla en el ingreso y formato nuevo en Documentos). Nadie de la escuela ve el expediente.', centro: true },
+    ],
+  },
+  {
     v: '1.10', fecha: '2026-12-11', titulo: 'Buzón de sugerencias con estrellas',
     items: [
       { t: 'Nuevo «💡 Sugerencias y mejoras» en el menú: envíe ideas, errores u opiniones y vea la respuesta.' },

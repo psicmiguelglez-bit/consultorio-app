@@ -26,7 +26,12 @@ export default async function LayoutPrivado({ children }: { children: React.Reac
     .eq('user_id', user.id).eq('activo', true).limit(1).maybeSingle();
   // Si todavía no se corre el SQL 12 (columnas nuevas), seguir funcionando como antes
   if (error) ({ data: miembro } = await supabase.from('miembros').select('nombre, rol, consultorios(id, nombre)').eq('user_id', user.id).eq('activo', true).limit(1).maybeSingle());
-  if (!miembro) return <SinConsultorio correo={user.email || ''} />;
+  if (!miembro) {
+    // Cuenta escolar (orientador o maestro, SQL 20): no es miembro del consultorio; va a su portal
+    const { data: acc } = await supabase.rpc('escuela_mis_accesos');
+    if (Array.isArray(acc) && acc.length) redirect('/escuela');
+    return <SinConsultorio correo={user.email || ''} />;
+  }
   const c = (miembro.consultorios as unknown as Cons | null) || ({ id: '' } as Cons);
   const plataforma = c.marca_plataforma !== false && c.marca_plataforma !== undefined;
   const nombreCons = c.nombre || 'Consultorio';
@@ -76,7 +81,7 @@ export default async function LayoutPrivado({ children }: { children: React.Reac
         </div>
       </header>
       <div className="layout">
-        <Navegacion nombre={nombre} rol={rol} plataforma={esPlataforma} />
+        <Navegacion nombre={nombre} rol={rol} plataforma={esPlataforma} centro={!plataforma} />
         <Tutorial primeraVez={!user.user_metadata?.tutorial} />
         <main className="contenido">
           <AvisoSuscripcion sus={sus} esAdmin={rol === 'admin'} />

@@ -32,7 +32,7 @@ export default function Equipo() {
     const m = await miConsultorio(); setYo(m);
     const [{ data: ms }, { data: iv, error: e1 }, { data: pa }, { data: c }] = await Promise.all([
       sb.from('miembros').select('user_id, nombre, correo, rol, activo').eq('consultorio_id', m.consultorio_id).order('nombre'),
-      sb.from('invitaciones').select('*').order('creada_en', { ascending: false }),
+      sb.from('invitaciones').select('*').neq('tipo', 'escuela').order('creada_en', { ascending: false }),
       sb.rpc('es_plataforma_admin'),
       sb.from('consultorios').select('*').eq('id', m.consultorio_id).maybeSingle(),
     ]);

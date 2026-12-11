@@ -3,8 +3,8 @@ import { useEffect, useState } from 'react';
 import { crearClienteNavegador } from '@/lib/supabase/client';
 import FormularioEntrada from './formulario';
 
-type Info = { ok: boolean; error?: string; email?: string; tipo?: string; rol?: string; nombre?: string; consultorio?: string };
-const ROL: Record<string, string> = { admin: 'administrador', psicologo: 'psicólogo', recepcion: 'recepción' };
+type Info = { ok: boolean; error?: string; email?: string; tipo?: string; rol?: string; nombre?: string; consultorio?: string; escuela?: string };
+const ROL: Record<string, string> = { admin: 'administrador', psicologo: 'psicólogo', recepcion: 'recepción', orientador: 'orientación / dirección', maestro: 'maestro(a)' };
 
 /** Registro con invitación: crea el usuario y lo liga a su consultorio */
 export default function Registro({ codigo }: { codigo: string }) {
@@ -73,7 +73,9 @@ export default function Registro({ codigo }: { codigo: string }) {
       <p style={{ marginTop: 0 }}>
         {info.tipo === 'consultorio'
           ? <>Invitación para crear su consultorio <b>{info.consultorio}</b>. Usted será su administrador(a) y solo usted verá sus pacientes.</>
-          : <>Invitación para unirse a <b>{info.consultorio}</b> como <b>{ROL[info.rol || ''] || info.rol}</b>.</>}
+          : info.tipo === 'escuela'
+            ? <>Invitación de <b>{info.consultorio}</b> para el <b>portal de escuelas</b> de <b>{info.escuela}</b> como <b>{ROL[info.rol || ''] || info.rol}</b>. Podrá ver el seguimiento de los alumnos que los padres autorizaron compartir.</>
+            : <>Invitación para unirse a <b>{info.consultorio}</b> como <b>{ROL[info.rol || ''] || info.rol}</b>.</>}
       </p>
       <label>Correo</label><input value={info.email} disabled />
       <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontWeight: 400 }}><input type="checkbox" checked={yaTengo} onChange={(e) => setYaTengo(e.target.checked)} style={{ width: 'auto' }} /> Ya tengo usuario en esta plataforma</label>

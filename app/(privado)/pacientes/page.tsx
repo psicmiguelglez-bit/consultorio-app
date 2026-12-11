@@ -21,6 +21,7 @@ const DESTINO: Record<string, { t: string; ruta: (id: string) => string }> = {
   citas: { t: 'Citas del paciente', ruta: (id) => '/pacientes/' + id },
   resumen: { t: 'Resumen de citas', ruta: (id) => '/pacientes/' + id + '/resumen' },
   medicamentos: { t: 'Medicamentos', ruta: (id) => '/pacientes/' + id + '/medicamentos' },
+  escuela: { t: 'Escuela', ruta: (id) => '/pacientes/' + id + '/escuela' },
   historial: { t: 'Historial clínico', ruta: (id) => '/pacientes/' + id + '/historial' },
 };
 
