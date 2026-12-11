@@ -85,6 +85,7 @@ export default function FichaPaciente({ id }: { id?: string }) {
       const m = await miConsultorio();
       const datos: Record<string, string> = {};
       Object.entries(d).forEach(([k, v]) => { if (!PRINCIPALES.includes(k) && v !== '') datos[k] = v; });
+      if (datos.problema_salud === 'No') { delete datos.medico_tratante; delete datos.enfermedades_dx; delete datos.medicamentos; }
       delete datos.ingreso_pendiente; // registrado rápido desde la Agenda: al guardar la ficha ya quedó completo
       const fila = {
         nombre_completo: nombre,
@@ -308,10 +309,13 @@ export default function FichaPaciente({ id }: { id?: string }) {
       <div className="seccion">
         <h2>Salud</h2>
         <div className="rejilla">
-          <Campo k="medico_tratante" t="Médico tratante" d={d} set={set} ph="Nombre del médico (si aplica)" />
-          <Campo k="enfermedades_dx" t="Enfermedades físicas diagnosticadas" d={d} set={set} ph="Ej: asma, diabetes, hipotiroidismo, epilepsia" ancho />
-          <Campo k="medicamentos" t="Medicamentos actuales" d={d} set={set} ph="Nombre y dosis" />
-          <Campo k="alergias" t="Alergias" d={d} set={set} ph="Liste las alergias conocidas" ancho />
+          <Campo k="problema_salud" t={tipo === 'Pareja' ? '¿Alguno tiene actualmente un problema de salud?' : '¿Actualmente tiene algún problema de salud?'} d={d} set={set} ops={['Sí', 'No']} />
+          {(d.problema_salud === 'Sí' || (!d.problema_salud && (d.medico_tratante || d.enfermedades_dx || d.medicamentos))) && (<>
+            <Campo k="medico_tratante" t="Médico tratante" d={d} set={set} ph="Nombre del médico (si aplica)" />
+            <Campo k="enfermedades_dx" t="Enfermedades físicas diagnosticadas" d={d} set={set} ph="Ej: asma, diabetes, hipotiroidismo, epilepsia" ancho />
+            <Campo k="medicamentos" t="Medicamentos actuales" d={d} set={set} ph="Nombre y dosis" />
+          </>)}
+          <Campo k="alergias" t="Alergias" d={d} set={set} ph="Liste las alergias conocidas (o «Ninguna»)" ancho />
         </div>
       </div>
 

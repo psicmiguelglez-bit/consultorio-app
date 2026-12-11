@@ -11,6 +11,7 @@ export const NOVEDADES: Entrega[] = [
     v: '1.9', fecha: '2026-12-10', titulo: 'Recorrido guiado, recuperar la contraseña y Ruta más ágil',
     items: [
       { t: 'Recorrido guiado de 1 minuto la primera vez: cómo registrar, buscar y actualizar a un paciente y darle cita. Se repite desde «❓ Ayuda».' },
+      { t: 'Ingreso, Salud: primero pregunta si tiene algún problema de salud; solo si es «Sí» aparecen médico, enfermedades y medicamentos.' },
       { t: 'Entrada: «¿Olvidó su contraseña?» manda un enlace al correo para elegir una nueva.' },
       { t: 'Equipo y permisos: el administrador puede generar una contraseña temporal (🔑) y mandarla por WhatsApp; al entrar con ella, la plataforma pide elegir una propia.' },
       { t: 'Mi cuenta: cambiar mi contraseña cuando quiera.' },
