@@ -35,6 +35,9 @@ const SECCIONES = [
     { href: '/ruta?vista=guia', t: 'Guía de sesiones', i: '📚' },
     { href: '/ruta?vista=dxnp', t: 'Diagnóstico neuropsicológico', i: '🩺' },
   ] },
+  { t: 'Mejoras', links: [
+    { href: '/sugerencias', t: 'Sugerencias y mejoras', i: '💡' },
+  ] },
 ];
 
 // Qué ve cada rol en el menú (los datos además están protegidos en la base de datos)

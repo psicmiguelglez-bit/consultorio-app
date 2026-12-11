@@ -379,3 +379,5 @@ e9d49ac Google Drive por psicólogo (drive.file)
 - v1.9 Ingreso → Salud: enfermedades_dx (fallback en HistorialClinico «Enfermedades relevantes», CitasPaciente y hoja de pacientes).
 
 - Recorrido guiado (components/Tutorial.tsx, portal en body): sale si user_metadata.tutorial vacío; paso en localStorage «tutorial_paso»; al terminar updateUser({tutorial:"visto"}); repetir con evento window «tutorial:iniciar» (botón en AyudaPantalla). Selectores por clases/href existentes; si cambian, actualizar PASOS.
+
+- Buzón de sugerencias (SQL 19, migración 0018): tabla sugerencias, RPC enviar_sugerencia / plataforma_calificar_sugerencia / plataforma_participacion. Puntos 1/3/5. Niveles y beneficios en lib/participacion.ts (BENEFICIOS_ACTIVOS=false hasta que el Mtro. confirme). Página /sugerencias (vista admin si es_plataforma_admin). Enlace desde AyudaPantalla con ?desde=.

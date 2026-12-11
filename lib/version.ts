@@ -8,6 +8,14 @@ export type Entrega = { v: string; fecha: string; titulo: string; items: Novedad
 
 export const NOVEDADES: Entrega[] = [
   {
+    v: '1.10', fecha: '2026-12-11', titulo: 'Buzón de sugerencias con estrellas',
+    items: [
+      { t: 'Nuevo «💡 Sugerencias y mejoras» en el menú: envíe ideas, errores u opiniones y vea la respuesta.' },
+      { t: 'Cada sugerencia suma puntos y llena sus estrellas: 1 por enviarla, 3 si se acepta, 5 si ya quedó hecha.' },
+      { t: 'Desde «❓ Ayuda» de cualquier pantalla puede sugerir una mejora para esa misma pantalla.' },
+    ],
+  },
+  {
     v: '1.9', fecha: '2026-12-10', titulo: 'Recorrido guiado, recuperar la contraseña y Ruta más ágil',
     items: [
       { t: 'Recorrido guiado de 1 minuto la primera vez: cómo registrar, buscar y actualizar a un paciente y darle cita. Se repite desde «❓ Ayuda».' },
