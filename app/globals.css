@@ -1221,3 +1221,11 @@ html.oscuro .aviso-sus button { background: transparent; }
 .esc-tarjeta-cab { display: flex; justify-content: space-between; gap: 8px; align-items: flex-start; margin-bottom: 2px; }
 @media (max-width: 700px) { .esc-tarjetas { display: flex; } .esc-tabla { display: none; } }
 @media (max-width: 640px) { .esc-resumen { grid-template-columns: repeat(2, 1fr); } .esc-nota { max-width: 100%; } }
+
+/* Pruebas en línea (SQL 21) */
+.pel { border-left: 4px solid #0369a1; }
+.pel-form { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
+.pel-form select { width: auto; min-width: 200px; }
+.pel-est { color: #fff; border-radius: 10px; padding: 2px 9px; font-size: 12px; white-space: nowrap; }
+.pel-config { margin-top: 12px; font-size: 14px; }
+.pel-config summary { cursor: pointer; color: var(--pizarra, #334155); font-weight: 600; }

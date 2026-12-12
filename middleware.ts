@@ -23,6 +23,7 @@ export async function middleware(request: NextRequest) {
   const legal = ruta === '/privacidad' || ruta === '/terminos' || ruta === '/brujula';
   if (legal) return respuesta;   // páginas públicas (Google las pide)
   if (ruta === '/entrar/nueva-clave') return respuesta;   // enlace de recuperación: abre con o sin sesión
+  if (ruta.startsWith('/c/') || ruta === '/api/prueba-contestada') return respuesta;   // pruebas en línea (familias y Apps Script, sin sesión)
   const publica = ruta === '/entrar';
 
   if (!user && !publica) {

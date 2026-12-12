@@ -8,6 +8,14 @@ export type Entrega = { v: string; fecha: string; titulo: string; items: Novedad
 
 export const NOVEDADES: Entrega[] = [
   {
+    v: '1.12', fecha: '2026-12-12', titulo: 'Pruebas en línea',
+    items: [
+      { t: 'En «Pruebas del paciente», nuevo «📲 Pruebas en línea»: mande el link de cada prueba por WhatsApp, cópielo o ábralo en la tablet del consultorio.', centro: true },
+      { t: 'El link es corto y no lleva el nombre del paciente; abre la prueba con el ID ya puesto.', centro: true },
+      { t: 'Vea de un vistazo si lo enviaron, lo abrieron, va a medias o ya está contestado, y reenvíe con un clic.', centro: true },
+    ],
+  },
+  {
     v: '1.11', fecha: '2026-12-11', titulo: 'Portal para escuelas',
     items: [
       { t: 'Nuevo «🏫 Escuelas» (administración): dé de alta escuelas e invite a orientación y a los maestros con su propio usuario.', centro: true },

@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { crearClienteNavegador } from '@/lib/supabase/client';
 import { anotarBitacora } from '@/lib/consultorio';
 import { leerDisponibles } from '@/lib/disponibles';
+import PruebasEnLinea from '@/components/PruebasEnLinea';
 import { AFECTACIONES, adivinarAfectaciones, planEscalonado, alertasRiesgo, elevada, devuelta, type Afectacion, type EscalaRuta, type Sugerencia, type Informante } from '@/lib/escalonado';
 
 type Pac = { id: string; codigo: string; nombre_completo: string; fecha_nacimiento: string | null; datos: Record<string, unknown> | null };
@@ -162,6 +163,8 @@ function Plan({ codigo }: { codigo: string }) {
           </div>
         </div>
       </div></div>
+
+      <PruebasEnLinea codigo={pac.codigo} />
 
       {riesgo.map((r) => <div key={r} className="error" style={{ marginBottom: 10, fontWeight: 600 }}>🚨 {r}</div>)}
       {!caso && <div className="bib-aviso" style={{ marginBottom: 12 }}>Este paciente aún no tiene caso abierto en la Ruta clínica. Puede ver el plan, pero para agregar pruebas primero abra el caso con «🧭 Abrir caso en la Ruta».</div>}
