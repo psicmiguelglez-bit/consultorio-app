@@ -8,6 +8,7 @@ const SECCIONES = [
   { t: 'Hoy', links: [
     { href: '/inicio', t: 'Dashboard', i: '📊' },
     { href: '/agenda', t: 'Agenda', i: '📅' },
+    { href: '/pendientes', t: 'Pendientes', i: '✅' },
     { href: '/notas', t: 'Notas del día', i: '📝' },
     { href: '/estatus', t: 'Estatus de citas', i: '⚙️' },
     { href: '/movil', t: 'Agenda móvil', i: '📱' },
@@ -27,6 +28,7 @@ const SECCIONES = [
   { t: 'Neuropsicología', links: [
     { href: '/pruebas', t: 'Pruebas del paciente', i: '✏️' },
     { href: '/biblioteca', t: 'Biblioteca', i: '🏛️' },
+    { href: '/materiales', t: 'Materiales de intervención', i: '🧰' },
     { href: '/psicofarma', t: 'PsicoFarma', i: '💊' },
     { href: '/ruta', t: 'Ruta clínica 6-18', i: '🧭' },
     { href: '/ruta?tablero=TDAH', t: 'TDAH · seguimiento', i: '⚡' },
@@ -43,7 +45,7 @@ const SECCIONES = [
 
 // Qué ve cada rol en el menú (los datos además están protegidos en la base de datos)
 const OCULTO: Record<string, string[]> = {
-  recepcion: ['/escuelas', '/psicofarma', '/notas', '/altas', '/finanzas', '/equipo', '/respaldo', '/pruebas', '/biblioteca', '/ruta', '/documentos'],
+  recepcion: ['/escuelas', '/psicofarma', '/notas', '/altas', '/finanzas', '/equipo', '/respaldo', '/pruebas', '/biblioteca', '/materiales', '/ruta', '/documentos'],
   psicologo: ['/equipo', '/respaldo', '/escuelas'],
   admin: [],
 };

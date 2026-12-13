@@ -7,6 +7,8 @@ import { pesos } from '@/lib/fechas';
 import PestanasFinanzas from '@/components/PestanasFinanzas';
 import { LogoCons, NombreCons } from '@/components/ConsDatos';
 import { costoCita, adeudosAl, todas, type Adeudo } from '@/lib/finanzas';
+import { VerRecibo, EmitirRecibo } from '@/components/Recibos';
+import { folioTxt } from '@/lib/recibos';
 
 type Cita = { id: string; fecha: string; hora_inicio: string; estatus: string; costo: number | null; paciente_id: string; pacientes: { nombre_completo: string; fuente: string | null; costo_consulta: number | null } | null };
 type Pago = { id: string; fecha: string; monto: number; metodo: string; concepto: string | null; cita_id: string | null; paciente_id: string; anulado: boolean; pacientes: { nombre_completo: string } | null };
@@ -25,6 +27,9 @@ export default function PagosAdeudos() {
   const [serie, setSerie] = useState<{ ym: string; dev: number; cob: number }[]>([]);
   const [adeudos, setAdeudos] = useState<Adeudo[]>([]);
   const [cobrar, setCobrar] = useState<{ cita?: Cita; libre?: boolean } | null>(null);
+  const [folios, setFolios] = useState<Record<string, { id: string; folio: number }>>({});
+  const [verRecibo, setVerRecibo] = useState<string | null>(null);
+  const [emitir, setEmitir] = useState<Pago | null>(null);
   const [error, setError] = useState('');
   const [cargando, setCargando] = useState(true);
 
@@ -44,6 +49,12 @@ export default function PagosAdeudos() {
     if (conf.data && (conf.data as { porcentaje_centro: number }).porcentaje_centro != null) setPc(Number((conf.data as { porcentaje_centro: number }).porcentaje_centro));
     setCitas(C.filter((x) => x.fecha.startsWith(mes)));
     setPagos(P.filter((x) => x.fecha.startsWith(mes)));
+    // Recibos ya emitidos (SQL 22); si todavía no se corre, la columna queda vacía
+    sb.from('recibos').select('id, folio, pago_id').gte('fecha', mes + '-01').lte('fecha', hasta).then(({ data }) => {
+      const f: Record<string, { id: string; folio: number }> = {};
+      ((data as { id: string; folio: number; pago_id: string }[]) || []).forEach((x) => { f[x.pago_id] = { id: x.id, folio: x.folio }; });
+      setFolios(f);
+    });
     setSerie(Array.from({ length: 6 }, (_, i) => {
       const ym = mesMas(mes, i - 5);
       return {
@@ -98,7 +109,7 @@ export default function PagosAdeudos() {
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           <button className="boton sec chico" onClick={exportarCSV}>⬇ Excel (CSV)</button>
           <button className="boton sec chico" onClick={() => window.print()}>🖨 Imprimir</button>
-          <button className="boton chico" onClick={() => setCobrar({ libre: true })}>💵 Registrar pago</button>
+          <button data-tour="pago-nuevo" className="boton chico" onClick={() => setCobrar({ libre: true })}>💵 Registrar pago</button>
         </div>
       </div>
       <div className="buscador no-imprimir">
@@ -177,11 +188,13 @@ export default function PagosAdeudos() {
         <h2>Pagos del mes</h2>
         {pagos.length === 0 ? <p className="mutado">Sin pagos registrados.</p> : (
           <table className="tabla compacta">
-            <thead><tr><th>Fecha</th><th>Paciente</th><th>Concepto</th><th>Método</th><th>Monto</th><th className="no-imprimir" /></tr></thead>
+            <thead><tr><th>Fecha</th><th>Paciente</th><th>Concepto</th><th>Método</th><th>Monto</th><th>Recibo</th><th className="no-imprimir" /></tr></thead>
             <tbody>
               {pagos.map((p) => (
                 <tr key={p.id} style={p.anulado ? { textDecoration: 'line-through', opacity: 0.5 } : undefined}>
                   <td>{fechaCorta(p.fecha).slice(0, 5)}</td><td>{p.pacientes?.nombre_completo}</td><td>{p.concepto || ''}</td><td>{p.metodo}</td><td><b>{pesos(Number(p.monto))}</b></td>
+                  <td>{folios[p.id] ? <button className="chip no-imprimir" onClick={() => setVerRecibo(folios[p.id].id)}>🧾 {folioTxt(folios[p.id].folio)}</button>
+                    : !p.anulado ? <button className="chip no-imprimir" onClick={() => setEmitir(p)}>🧾 Recibo</button> : null}</td>
                   <td className="no-imprimir">{!p.anulado && <button className="chip" onClick={() => anular(p)}>Anular</button>}</td>
                 </tr>
               ))}
@@ -190,6 +203,9 @@ export default function PagosAdeudos() {
         )}
       </div>
 
+      {verRecibo && <VerRecibo id={verRecibo} onCerrar={() => setVerRecibo(null)} onCambio={cargar} />}
+      {emitir && <EmitirRecibo pago={{ id: emitir.id, paciente_id: emitir.paciente_id, monto: Number(emitir.monto), fecha: emitir.fecha, nombre: emitir.pacientes?.nombre_completo || '' }}
+        onCerrar={() => setEmitir(null)} onListo={(id) => { setEmitir(null); cargar(); setVerRecibo(id); }} />}
       {cobrar && <ModalPago cita={cobrar.cita} onCerrar={() => setCobrar(null)} onListo={() => { setCobrar(null); cargar(); }} />}
     </div>
   );

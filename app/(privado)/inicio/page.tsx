@@ -6,6 +6,7 @@ import { crearClienteNavegador } from '@/lib/supabase/client';
 import { miConsultorio, anotarBitacora } from '@/lib/consultorio';
 import { hoyISO, tipoDe } from '@/lib/opciones';
 import Novedades from '@/components/Novedades';
+import Practica from '@/components/Practica';
 import { sumarDias, lunesDe, hora12, fechaLarga, COLOR_SERVICIO, etiquetaEstatus } from '@/lib/fechas';
 import Grafica from '@/components/Grafica';
 import AgendaRecepcion from '@/components/AgendaRecepcion';
@@ -139,6 +140,7 @@ export default function Dashboard() {
         </div>
       </div>
       {error && <p className="error">{error}</p>}
+      <Practica />
 
       <div className="dash-stats">
         <div className="dash-stat"><div className="dash-stat-lbl">Citas hoy</div><div className="dash-stat-val">{k.hoy.length}</div><div className="dash-stat-foot">Programadas para hoy</div></div>

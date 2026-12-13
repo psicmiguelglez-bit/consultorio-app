@@ -29,7 +29,7 @@ export default function AyudaPantalla() {
           <div className="ayuda-et">Qué puede hacer aquí</div>
           <ol>{a.pasos.map((x, i) => <li key={i}>{x}</li>)}</ol>
           {a.tips?.length ? (<><div className="ayuda-et">Bueno saber</div><ul>{a.tips.map((x, i) => <li key={i}>{x}</li>)}</ul></>) : null}
-          <button type="button" className="boton sec chico" style={{ width: '100%', marginTop: 12 }} onClick={() => { setAbierta(false); window.dispatchEvent(new Event('tutorial:iniciar')); }}>▶ Ver el recorrido básico (1 minuto)</button>
+          <button type="button" className="boton sec chico" style={{ width: '100%', marginTop: 12 }} onClick={() => { setAbierta(false); window.dispatchEvent(new CustomEvent('tutorial:iniciar', { detail: 'basico' })); }}>▶ Ver el recorrido básico (1 minuto)</button>
           {path !== '/sugerencias' && <a className="boton sec chico" style={{ width: '100%', marginTop: 8, textAlign: 'center', boxSizing: 'border-box' }} href={'/sugerencias?desde=' + encodeURIComponent(path + (params?.toString() ? '?' + params.toString() : ''))}>💡 Sugerir una mejora para esta pantalla</a>}
         </aside>
       </>)}

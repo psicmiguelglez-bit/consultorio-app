@@ -1,6 +1,7 @@
 import { Suspense } from 'react';
 import AyudaPantalla from '@/components/AyudaPantalla';
 import Tutorial from '@/components/Tutorial';
+import Guias from '@/components/Guias';
 import { redirect } from 'next/navigation';
 import { crearClienteServidor } from '@/lib/supabase/server';
 import { configurado } from '@/lib/supabase/config';
@@ -75,6 +76,7 @@ export default async function LayoutPrivado({ children }: { children: React.Reac
           <div><b>{nombreCons}</b><small>{plataforma ? MARCA.nombre : 'Sistema de Gestión'}</small></div>
         </div>
         <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+          <Guias rol={rol} />
           <Suspense fallback={null}><AyudaPantalla /></Suspense>
           <BotonPresentacion />
           <form action="/salir" method="post"><button className="boton sec chico" type="submit">Cerrar sesión</button></form>

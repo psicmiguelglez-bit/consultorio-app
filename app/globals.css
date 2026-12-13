@@ -1229,3 +1229,93 @@ html.oscuro .aviso-sus button { background: transparent; }
 .pel-est { color: #fff; border-radius: 10px; padding: 2px 9px; font-size: 12px; white-space: nowrap; }
 .pel-config { margin-top: 12px; font-size: 14px; }
 .pel-config summary { cursor: pointer; color: var(--pizarra, #334155); font-weight: 600; }
+
+/* ===== Recibos (SQL 22) ===== */
+.recibo-hoja { position: relative; border: 1px solid var(--borde); border-radius: 12px; padding: 20px 24px; background: #fff; color: #111; overflow: hidden; }
+.recibo-cab { display: flex; gap: 14px; align-items: flex-start; border-bottom: 2px solid #222; padding-bottom: 10px; }
+.recibo-cab img { height: 54px; width: auto; }
+.recibo-cons { flex: 1; display: flex; flex-direction: column; font-size: 12.5px; } .recibo-cons b { font-size: 16px; }
+.recibo-folio { text-align: right; display: flex; flex-direction: column; } .recibo-folio small { font-weight: 700; letter-spacing: .6px; font-size: 11px; color: #555; }
+.recibo-folio b { font-size: 20px; color: #b42318; } .recibo-folio span { font-size: 12.5px; }
+.recibo-cuerpo { padding: 14px 0 6px; font-size: 14px; } .recibo-cuerpo p { margin: 0 0 6px; }
+.recibo-monto { display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; background: #f4f6f9; border-radius: 8px; padding: 10px 12px; margin-bottom: 12px; }
+.recibo-monto b { font-size: 24px; } .recibo-monto span { font-size: 12.5px; font-weight: 600; }
+.recibo-tabla { width: 100%; border-collapse: collapse; font-size: 13px; } .recibo-tabla th { text-align: left; width: 150px; color: #555; font-weight: 600; padding: 5px 0; vertical-align: top; } .recibo-tabla td { padding: 5px 0; border-bottom: 1px dotted #ccc; }
+.recibo-pie { margin-top: 26px; font-size: 11.5px; color: #444; } .recibo-pie p { margin: 10px 0 0; }
+.recibo-firma { display: flex; flex-direction: column; align-items: center; width: 280px; margin: 0 auto; text-align: center; } .recibo-firma span { display: block; width: 100%; border-top: 1px solid #222; margin-bottom: 4px; }
+.recibo-sello { position: absolute; top: 40%; left: 50%; transform: translate(-50%, -50%) rotate(-18deg); font-size: 54px; font-weight: 800; color: rgba(180, 35, 24, .18); border: 6px solid rgba(180, 35, 24, .18); padding: 4px 18px; border-radius: 10px; pointer-events: none; }
+.recibo-cancel { color: #b42318; font-weight: 600; }
+#recibo-print { display: none; }
+@media print {
+  body.imp-recibo > *:not(#recibo-print) { display: none !important; }
+  body.imp-recibo #recibo-print { display: block !important; }
+  #recibo-print .recibo-hoja { border: 1px solid #999; }
+}
+
+/* ===== Pendientes (tablero) ===== */
+.pend-nueva { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; padding: 12px 14px; }
+.pend-nueva > input { flex: 1; min-width: 220px; }
+.pend-mini { display: flex; flex-direction: column; font-size: 12px; color: var(--acero); gap: 2px; margin: 0; }
+.pend-mini input, .pend-mini select { width: auto; }
+.pend-tablero { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-bottom: 12px; }
+.pend-col { background: #f6f7fa; border: 1px solid var(--borde); border-radius: 14px; padding: 12px; min-height: 220px; transition: background .15s; }
+.pend-col.sobre { background: #eef4ff; border-color: #93b4f5; }
+.pend-col-cab { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+.pend-col-cab i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.pend-cuenta { background: #fff; border: 1px solid var(--borde); border-radius: 10px; padding: 0 8px; font-size: 12.5px; font-weight: 700; }
+.pend-vacio { color: var(--acero); text-align: center; padding: 28px 0; font-size: 13px; border: 1px dashed var(--borde); border-radius: 10px; }
+.pend-tarjeta { background: #fff; border: 1px solid var(--borde); border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; cursor: grab; box-shadow: 0 1px 2px rgba(0,0,0,.04); }
+.pend-tarjeta:hover { border-color: #a5b4c8; }
+.pend-tarjeta.vencida { border-left: 4px solid #b42318; }
+.pend-tarjeta.hecha .pend-tit { text-decoration: line-through; color: var(--acero); }
+.pend-tit { font-size: 14px; font-weight: 600; word-break: break-word; }
+.pend-meta { display: flex; flex-wrap: wrap; gap: 8px; font-size: 12px; color: var(--acero); margin-top: 4px; }
+.pend-venc { color: #b42318; font-weight: 700; }
+.pend-flechas { display: flex; justify-content: flex-end; gap: 6px; margin-top: 6px; }
+.pend-flechas .chip { padding: 2px 10px; }
+@media (max-width: 800px) { .pend-tablero { grid-template-columns: 1fr; } }
+
+/* ===== Materiales ===== */
+.mat-rejilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; margin-bottom: 14px; }
+.mat-tarjeta { display: flex; gap: 14px; align-items: flex-start; text-align: left; background: #fff; border: 1px solid var(--borde); border-radius: 16px; padding: 18px; cursor: pointer; font: inherit; color: inherit; box-shadow: 0 1px 3px rgba(0,0,0,.04); transition: transform .12s, box-shadow .12s; }
+.mat-tarjeta:hover { transform: translateY(-1px); box-shadow: 0 6px 18px rgba(15,23,42,.08); }
+.mat-icono { width: 52px; height: 52px; border-radius: 14px; display: inline-flex; align-items: center; justify-content: center; font-size: 26px; flex: none; }
+.mat-txt { display: flex; flex-direction: column; gap: 3px; min-width: 0; } .mat-txt b { font-size: 16px; }
+.mat-desc { font-size: 13px; color: var(--acero); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.mat-cuenta { font-size: 12.5px; font-weight: 600; margin-top: 2px; }
+.mat-obj h2 { font-size: 15px; }
+.mat-act { background: #f6f7fa; border-radius: 8px; padding: 8px 10px; font-size: 13.5px; margin-top: 6px; white-space: pre-wrap; }
+.mat-archivos { display: flex; flex-direction: column; gap: 4px; margin: 8px 0; }
+.mat-archivo { display: flex; gap: 10px; align-items: center; font-size: 13.5px; } .mat-archivo .enlace-btn { padding: 0; text-align: left; }
+.mat-elige { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+.mat-color { width: 30px; height: 30px; border-radius: 50%; border: 2px solid; cursor: pointer; } .mat-color.on { outline: 3px solid var(--pizarra); outline-offset: 2px; }
+
+/* ===== Recorrido guiado (ventana «1 de N») ===== */
+.tour-caja { border-radius: 18px; padding: 18px 20px 16px; background: #fffdf9; }
+.tour-et { font-size: 11.5px; letter-spacing: .7px; text-transform: uppercase; color: var(--acero); font-weight: 700; padding-right: 28px; }
+.tour-x { position: absolute; top: 12px; right: 12px; border: 0; background: none; font-size: 16px; color: var(--acero); cursor: pointer; padding: 4px 6px; }
+.tour-tit { margin: 8px 0 0; font-size: 20px; line-height: 1.25; color: var(--pizarra, #1e293b); }
+.tour-caja p { font-size: 14.5px; }
+.tour-n { font-size: 13px; }
+.tour-saltar { padding: 0 !important; text-decoration: none; color: var(--pizarra, #1e293b); font-weight: 600; }
+
+/* ===== Panel «🎓 Guías» ===== */
+.guias-panel { position: fixed; top: 0; right: 0; bottom: 0; width: min(440px, 100vw); background: #fffdf9; z-index: 80; box-shadow: -12px 0 40px rgba(15, 23, 42, .18); overflow-y: auto; padding: 22px 22px 30px; }
+.guias-fondo { position: fixed; inset: 0; background: rgba(15, 23, 42, .4); z-index: 79; }
+.guias-panel h2 { margin: 0 0 4px; font-size: 22px; }
+.guias-et { font-size: 12px; letter-spacing: .7px; text-transform: uppercase; color: var(--acero); font-weight: 700; margin: 20px 0 8px; }
+.guia { display: flex; gap: 14px; padding: 14px 0; border-bottom: 1px solid #ece8e1; }
+.guia-ico { width: 46px; height: 46px; border-radius: 12px; background: #efece6; display: inline-flex; align-items: center; justify-content: center; font-size: 22px; flex: none; }
+.guia-txt { flex: 1; min-width: 0; } .guia-txt b { font-size: 15.5px; } .guia-txt p { margin: 3px 0 8px; font-size: 13.5px; color: var(--acero); }
+.guia-estado { font-size: 12.5px; color: var(--acero); margin-left: 8px; white-space: nowrap; } .guia-estado.hecho { color: #15803d; font-weight: 600; }
+
+/* ===== Tarjeta «Configure su práctica» (Dashboard) ===== */
+.practica { display: flex; align-items: center; gap: 16px; background: #fff; border: 1px solid var(--borde); border-left: 5px solid #f59e0b; border-radius: 16px; padding: 16px 18px; margin-bottom: 20px; flex-wrap: wrap; position: relative; }
+.practica-ico { width: 48px; height: 48px; border-radius: 50%; background: #fff4e6; display: inline-flex; align-items: center; justify-content: center; font-size: 22px; flex: none; }
+.practica-txt { flex: 1; min-width: 200px; } .practica-txt b { font-size: 16px; } .practica-txt div { font-size: 13.5px; color: var(--acero); margin-top: 2px; }
+.practica-barra { display: flex; gap: 5px; align-items: center; }
+.practica-barra i { width: 46px; height: 7px; border-radius: 4px; background: #e5e7eb; display: inline-block; } .practica-barra i.on { background: #14b8a6; }
+.practica-barra b { margin-left: 8px; font-size: 14px; min-width: 40px; }
+.practica-x { position: absolute; top: 6px; right: 8px; border: 0; background: none; color: var(--acero); cursor: pointer; font-size: 14px; }
+.practica-lista { width: 100%; display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13px; }
+.practica-lista span.hecho { color: #15803d; text-decoration: line-through; }
