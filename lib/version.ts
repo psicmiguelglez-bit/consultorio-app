@@ -8,6 +8,16 @@ export type Entrega = { v: string; fecha: string; titulo: string; items: Novedad
 
 export const NOVEDADES: Entrega[] = [
   {
+    v: '1.14', fecha: '2026-12-13', titulo: 'Historial clínico y diagnóstico más precisos',
+    items: [
+      { t: 'Historial clínico con preguntas nuevas: quién refiere y la pregunta que debe contestar la evaluación, desarrollo, traumatismos de cráneo, visión y audición, riesgo actual y validez de los resultados.' },
+      { t: 'Diagnóstico con certeza, especificadores, código CIE-11, diagnóstico diferencial, diagnóstico neuropsicológico y respuesta a la pregunta de evaluación.' },
+      { t: 'Plan de intervención con enfoque de rehabilitación, línea base, indicadores de éxito y fecha de revaloración. Asentimiento del menor y límites de confidencialidad en consentimientos.' },
+      { t: 'El diagnóstico neuropsicológico revisa que se conteste la pregunta, se gradúe la gravedad con puntaje y se usen solo categorías reconocidas.' },
+      { t: 'Nueva prueba en consulta: NEUROPSI Atención y Memoria.', centro: true },
+    ],
+  },
+  {
     v: '1.13', fecha: '2026-12-13', titulo: 'Resumen de paciente y Pendientes',
     items: [
       { t: 'Nuevo «🪪 Resumen de paciente» en el Dashboard: datos generales, tutor, escuela, motivo, hipótesis, citas y notas de ayuda en una sola hoja imprimible.' },
