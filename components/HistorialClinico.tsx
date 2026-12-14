@@ -7,7 +7,7 @@ import { hoyISO, fechaCorta, edadDe, ESTADO_CIVIL, escolaridadTexto } from '@/li
 import { hora12, pesos, etiquetaEstatus } from '@/lib/fechas';
 import { espaciosLibres, agendarCita } from '@/lib/agenda';
 import {
-  EDITOR_HC, SECCIONES_HC, telWhatsApp, faltaTabla, AVISO_SQL, mensajeRecordatorioCita, type Nota,
+  EDITOR_HC, SECCIONES_HC, camposDe, telWhatsApp, faltaTabla, AVISO_SQL, mensajeRecordatorioCita, type Nota,
 } from '@/lib/expediente';
 import PestanasPacientes from './PestanasPacientes';
 import NotaDetalle from './NotaDetalle';
@@ -93,7 +93,9 @@ export default function HistorialClinico({ id }: { id: string }) {
   const edad = edadDe(p.fecha_nacimiento);
   const esMenor = p.tipo_paciente === 'Menor' || (edad != null && edad < 18);
   const iniciales = p.nombre_completo.split(' ').filter(Boolean).slice(0, 2).map((x) => x[0]).join('').toUpperCase();
-  const riesgo = /intento|con plan/i.test(h.IntentosSuicidas || '') || /actuales/i.test(h.Autolesiones || '') ? 'alto'
+  // El riesgo valorado por el clínico manda; si no hay, se estima con ideación y autolesiones
+  const riesgo = /alto/i.test(h.RiesgoActual || '') ? 'alto' : /moderado/i.test(h.RiesgoActual || '') ? 'medio' : /bajo|sin riesgo/i.test(h.RiesgoActual || '') ? 'bajo'
+    : /intento|con plan/i.test(h.IntentosSuicidas || '') || /actuales/i.test(h.Autolesiones || '') ? 'alto'
     : /ideaci/i.test(h.IntentosSuicidas || '') || /pasado/i.test(h.Autolesiones || '') ? 'medio' : 'bajo';
   const escolaridad = d.grado ? [d.grado, d.grupo, d.escuela].filter(Boolean).join(' · ') : escolaridadTexto(d);
   const motivo = h.MotivoConsulta || d.motivo_consulta || '';
@@ -102,22 +104,23 @@ export default function HistorialClinico({ id }: { id: string }) {
   // Campos que cuentan para el avance de cada una de las 18 secciones
   const campos: (string | undefined | null)[][] = [
     [p.nombre_completo, p.codigo, p.fecha_nacimiento, d.genero, p.telefono, d.domicilio],
-    [h.Solicitante, h.InicioProblema, motivo],
-    [h.Evolucion, h.FrecuenciaIntensidad, h.FactoresDesencadenantes, h.IntentosSolucion, h.TratamientosAnteriores],
-    [h.AntecedentesPrenatales, h.AntecedentesPerinatales, h.DesarrolloPsicomotor],
-    [h.Enfermedades || d.enfermedades_dx, h.Traumatismos, h.Hospitalizaciones, h.Cirugias, h.Neurologicas, h.MedicamentosActuales, h.Alergias],
-    [h.DiagnosticosPrevios, h.PsicoterapiaAnterior, h.HospitalizacionesPsiquiatricas, h.Psicofarmacos, h.IntentosSuicidas, h.Autolesiones],
+    [h.Solicitante, h.InicioProblema, motivo, h.PreguntaEvaluacion],
+    [h.Evolucion, h.FrecuenciaIntensidad, h.Contextos, h.ImpactoFuncional, h.FactoresDesencadenantes, h.IntentosSolucion, h.TratamientosAnteriores],
+    esMenor ? [h.AntecedentesPrenatales, h.AntecedentesPerinatales, h.DesarrolloPsicomotor, h.DesarrolloLenguaje, h.DesarrolloSocial, h.Lateralidad, h.Sueno]
+      : [h.AntecedentesPrenatales, h.AntecedentesPerinatales, h.DesarrolloPsicomotor, h.Lateralidad, h.Sueno],
+    [h.Enfermedades || d.enfermedades_dx, h.VisionAudicion, h.Traumatismos, h.Hospitalizaciones, h.Cirugias, h.Neurologicas, h.MedicamentosActuales, h.Alergias],
+    [h.DiagnosticosPrevios, h.PsicoterapiaAnterior, h.HospitalizacionesPsiquiatricas, h.Psicofarmacos, h.IntentosSuicidas, h.Autolesiones, h.RiesgoActual],
     [d.tipo_familia || d.vive_con, h.RelacionFamiliar, h.AntecedentesFamiliares],
-    [h.Rendimiento, h.Dificultades, h.ConductaEscolar, h.Repitencia, h.Bullying],
+    [h.EscolaridadAnos, h.Idiomas, h.Rendimiento, h.Dificultades, h.ConductaEscolar, h.Repitencia, h.Bullying],
     [d.ocupacion, h.EstabilidadLaboral, h.EstresLaboral],
-    [h.RelacionesSociales, h.ActividadesRecreativas, h.ApoyoSocial],
-    [h.AparienciaConducta, h.Orientacion, h.Atencion, h.Memoria, h.Lenguaje, h.Pensamiento, h.AfectoEstadoAnimo, h.JuicioInsight],
-    [h.PruebasAplicadas, h.Puntuaciones, h.Interpretacion],
+    [h.RelacionesSociales, h.ActividadesRecreativas, h.Autonomia, h.ApoyoSocial],
+    [h.AparienciaConducta, h.NivelConciencia, h.Cooperacion, h.Orientacion, h.Atencion, h.Memoria, h.Lenguaje, h.Pensamiento, h.AfectoEstadoAnimo, h.JuicioInsight],
+    [h.PruebasAplicadas, h.ValidezResultados, h.Puntuaciones, h.Interpretacion],
     [h.FormulacionQue, h.FormulacionPorque, h.FormulacionFactores],
-    [h.DiagnosticoPrincipal, h.DiagnosticosSecundarios],
-    [h.ObjetivosTerapeuticos, h.Tecnicas, h.FrecuenciaTratamiento, h.DuracionTratamiento],
+    [h.CertezaDx, h.DiagnosticoPrincipal, h.DiagnosticoDiferencial],
+    [h.ObjetivosTerapeuticos, h.Tecnicas, h.IndicadoresExito, h.FrecuenciaTratamiento, h.DuracionTratamiento],
     [notas.length ? 'x' : ''],
-    [h.ConsentimientoInformado, h.AvisoPrivacidad, h.ContratoTerapeutico],
+    esMenor ? [h.ConsentimientoInformado, h.AsentimientoMenor, h.AvisoPrivacidad, h.ContratoTerapeutico] : [h.ConsentimientoInformado, h.AvisoPrivacidad, h.ContratoTerapeutico],
     [p.costo_consulta != null ? 'x' : '', citas.length ? 'x' : ''],
   ];
   const pct = campos.map((cs) => Math.round((100 * cs.filter(lleno).length) / cs.length));
@@ -288,7 +291,7 @@ export default function HistorialClinico({ id }: { id: string }) {
             {tab === 'versiones' && <VersionesHC pacienteId={id} />}
 
             {tab === 'editar' && (
-              <EditorHC id={id} inicial={h} motivoFicha={d.motivo_consulta || ''} onGuardado={(nuevo, t) => { setH(nuevo); if (t) setActualizado(t); }}
+              <EditorHC id={id} esMenor={esMenor} inicial={h} motivoFicha={d.motivo_consulta || ''} onGuardado={(nuevo, t) => { setH(nuevo); if (t) setActualizado(t); }}
                 onCerrar={() => { setTab('notas'); cargar(); }} />
             )}
           </div>
@@ -326,71 +329,97 @@ export default function HistorialClinico({ id }: { id: string }) {
             )}
           </Sec>
           <Sec n={2}>
-            <div className="hc-grid"><F l="Quién solicita" x={h.Solicitante} k="Solicitante" /><F l="Inicio del problema" x={h.InicioProblema} k="InicioProblema" /></div>
-            <div className="hc-grid g1" style={{ marginTop: 14 }}><F l="Motivo principal" x={motivo} k="MotivoConsulta" /></div>
+            <div className="hc-grid"><F l="Quién solicita" x={h.Solicitante} k="Solicitante" /><F l="Quién lo refiere" x={h.FuenteReferencia} k="FuenteReferencia" /><F l="Inicio del problema" x={h.InicioProblema} k="InicioProblema" /></div>
+            <div className="hc-grid g1" style={{ marginTop: 14 }}>
+              <F l="Motivo (palabras del paciente o la familia)" x={motivo} k="MotivoConsulta" />
+              <F l="Lo que pide quien refiere" x={h.MotivoReferente} k="MotivoReferente" />
+              <F l="Pregunta que la evaluación debe responder" x={h.PreguntaEvaluacion} k="PreguntaEvaluacion" />
+              <F l="Versión del paciente (conciencia del problema)" x={h.ConcienciaProblema} k="ConcienciaProblema" />
+            </div>
           </Sec>
           <Sec n={3}>
             <div className="hc-grid g1">
               <F l="Evolución temporal" x={h.Evolucion} k="Evolucion" /><F l="Frecuencia e intensidad" x={h.FrecuenciaIntensidad} k="FrecuenciaIntensidad" />
+              <F l="Contextos en que aparece" x={h.Contextos} k="Contextos" /><F l="Impacto en la vida diaria" x={h.ImpactoFuncional} k="ImpactoFuncional" />
               <F l="Factores desencadenantes" x={h.FactoresDesencadenantes} k="FactoresDesencadenantes" /><F l="Intentos previos de solución" x={h.IntentosSolucion} k="IntentosSolucion" />
               <F l="Tratamientos anteriores" x={h.TratamientosAnteriores} k="TratamientosAnteriores" />
             </div>
           </Sec>
           <Sec n={4}>
-            <div className="hc-grid g1"><F l="Antecedentes prenatales" x={h.AntecedentesPrenatales} k="AntecedentesPrenatales" /><F l="Antecedentes perinatales" x={h.AntecedentesPerinatales} k="AntecedentesPerinatales" /><F l="Desarrollo psicomotor" x={h.DesarrolloPsicomotor} k="DesarrolloPsicomotor" /></div>
+            <div className="hc-grid g1"><F l="Antecedentes prenatales" x={h.AntecedentesPrenatales} k="AntecedentesPrenatales" /><F l="Antecedentes perinatales" x={h.AntecedentesPerinatales} k="AntecedentesPerinatales" /><F l="Desarrollo motor" x={h.DesarrolloPsicomotor} k="DesarrolloPsicomotor" />
+              {esMenor && <><F l="Desarrollo del lenguaje" x={h.DesarrolloLenguaje} k="DesarrolloLenguaje" /><F l="Desarrollo social y juego" x={h.DesarrolloSocial} k="DesarrolloSocial" /></>}</div>
+            <div className="hc-grid" style={{ marginTop: 14 }}><F l="Lateralidad" x={h.Lateralidad} k="Lateralidad" /><F l="Sueño" x={h.Sueno} k="Sueno" />
+              {esMenor && <><F l="Control de esfínteres" x={h.ControlEsfinteres} k="ControlEsfinteres" /><F l="Pantallas al día" x={h.Pantallas} k="Pantallas" /></>}</div>
           </Sec>
           <Sec n={5}>
             <div className="hc-grid">
-              <F l="Enfermedades relevantes" x={h.Enfermedades || d.enfermedades_dx} k="Enfermedades" /><F l="Traumatismos craneoencefálicos" x={h.Traumatismos} k="Traumatismos" /><F l="Hospitalizaciones" x={h.Hospitalizaciones} k="Hospitalizaciones" />
-              <F l="Cirugías" x={h.Cirugias} k="Cirugias" /><F l="Epilepsia / Neurológicas" x={h.Neurologicas} k="Neurologicas" /><F l="Medicación actual" x={h.MedicamentosActuales || d.medicamentos} k="MedicamentosActuales" /><F l="Alergias" x={h.Alergias || d.alergias} k="Alergias" />
+              <F l="Enfermedades relevantes" x={h.Enfermedades || d.enfermedades_dx} k="Enfermedades" /><F l="Vista y audición" x={h.VisionAudicion} k="VisionAudicion" /><F l="Traumatismos craneoencefálicos" x={h.Traumatismos} k="Traumatismos" /><F l="Hospitalizaciones" x={h.Hospitalizaciones} k="Hospitalizaciones" />
+              <F l="Cirugías" x={h.Cirugias} k="Cirugias" /><F l="Epilepsia / Neurológicas" x={h.Neurologicas} k="Neurologicas" /><F l="Estudios realizados" x={h.EstudiosMedicos} k="EstudiosMedicos" /><F l="Medicación actual" x={h.MedicamentosActuales || d.medicamentos} k="MedicamentosActuales" />
+              {!esMenor && <F l="Consumo de sustancias" x={h.ConsumoSustancias} k="ConsumoSustancias" />}<F l="Alergias" x={h.Alergias || d.alergias} k="Alergias" />
             </div>
           </Sec>
           <Sec n={6}>
             <div className="hc-grid">
-              <F l="Diagnósticos previos" x={h.DiagnosticosPrevios} k="DiagnosticosPrevios" /><F l="Psicoterapia anterior" x={h.PsicoterapiaAnterior} k="PsicoterapiaAnterior" /><F l="Hospitalizaciones psiquiátricas" x={h.HospitalizacionesPsiquiatricas} k="HospitalizacionesPsiquiatricas" />
-              <F l="Uso de psicofármacos" x={h.Psicofarmacos} k="Psicofarmacos" /><F l="Intentos suicidas" x={h.IntentosSuicidas} k="IntentosSuicidas" /><F l="Autolesiones" x={h.Autolesiones} k="Autolesiones" />
+              <F l="Diagnósticos previos" x={h.DiagnosticosPrevios} k="DiagnosticosPrevios" /><F l="Evaluaciones previas" x={h.EvaluacionesPrevias} k="EvaluacionesPrevias" /><F l="Psicoterapia anterior" x={h.PsicoterapiaAnterior} k="PsicoterapiaAnterior" /><F l="Hospitalizaciones psiquiátricas" x={h.HospitalizacionesPsiquiatricas} k="HospitalizacionesPsiquiatricas" />
+              <F l="Uso de psicofármacos" x={h.Psicofarmacos} k="Psicofarmacos" /><F l="Ideación o intentos suicidas" x={h.IntentosSuicidas} k="IntentosSuicidas" /><F l="Autolesiones" x={h.Autolesiones} k="Autolesiones" /><F l="Riesgo actual (valoración clínica)" x={h.RiesgoActual} k="RiesgoActual" />
             </div>
+            <div className="hc-grid g1" style={{ marginTop: 14 }}><F l="Exposición a violencia o eventos adversos" x={h.EventosAdversos} k="EventosAdversos" /></div>
           </Sec>
           <Sec n={7}>
-            <div className="hc-grid g1"><F l="Estructura familiar" x={d.tipo_familia || d.vive_con} pk="tipo_familia" /><F l="Relación entre miembros" x={h.RelacionFamiliar} k="RelacionFamiliar" /><F l="Antecedentes psiquiátricos familiares" x={h.AntecedentesFamiliares} k="AntecedentesFamiliares" /></div>
+            <div className="hc-grid g1"><F l="Estructura familiar" x={d.tipo_familia || d.vive_con} pk="tipo_familia" /><F l="Dinámica familiar" x={h.RelacionFamiliar} k="RelacionFamiliar" />
+              {esMenor && <><F l="Pautas de crianza" x={h.PautasCrianza} k="PautasCrianza" /><F l="Escolaridad de los padres" x={h.EscolaridadPadres} k="EscolaridadPadres" /></>}
+              <F l="Cambios o eventos familiares" x={h.EventosFamiliares} k="EventosFamiliares" /><F l="Antecedentes familiares" x={h.AntecedentesFamiliares} k="AntecedentesFamiliares" /></div>
           </Sec>
           <Sec n={8}>
             <div className="hc-grid">
               <F l="Escuela actual" x={[d.escuela, [d.grado, d.grupo].filter(Boolean).join(' '), d.turno].filter(Boolean).join(' · ')} />
+              <F l="Años de escolaridad" x={h.EscolaridadAnos} k="EscolaridadAnos" /><F l="Idiomas" x={h.Idiomas} k="Idiomas" />
               <F l="Rendimiento académico" x={h.Rendimiento} k="Rendimiento" /><F l="Materias con dificultad" x={h.Dificultades} k="Dificultades" />
-              <F l="Conducta en clase" x={h.ConductaEscolar} k="ConductaEscolar" /><F l="Repitencia" x={h.Repitencia} k="Repitencia" /><F l="Bullying" x={h.Bullying} k="Bullying" />
+              <F l="Conducta en clase" x={h.ConductaEscolar} k="ConductaEscolar" />{esMenor && <F l="Apoyos escolares" x={h.Apoyos} k="Apoyos" />}<F l="Cambios de escuela" x={h.CambiosEscuela} k="CambiosEscuela" />
+              <F l="Repitencia" x={h.Repitencia} k="Repitencia" /><F l="Bullying" x={h.Bullying} k="Bullying" />
             </div>
           </Sec>
           <Sec n={9}>
-            <div className="hc-grid"><F l="Ocupación actual" x={d.ocupacion} pk="ocupacion" /><F l="Estabilidad laboral" x={h.EstabilidadLaboral} k="EstabilidadLaboral" /><F l="Estrés laboral" x={h.EstresLaboral} k="EstresLaboral" /></div>
+            <div className="hc-grid"><F l="Ocupación actual" x={d.ocupacion} pk="ocupacion" /><F l="Estabilidad laboral" x={h.EstabilidadLaboral} k="EstabilidadLaboral" /><F l="Estrés laboral" x={h.EstresLaboral} k="EstresLaboral" />
+              {!esMenor && <><F l="Ocupación previa" x={h.OcupacionPrevia} k="OcupacionPrevia" /><F l="Cambios en el desempeño laboral" x={h.DesempenoLaboral} k="DesempenoLaboral" /></>}</div>
           </Sec>
           <Sec n={10}>
-            <div className="hc-grid g1"><F l="Amigos / Relaciones" x={h.RelacionesSociales} k="RelacionesSociales" /><F l="Actividades recreativas" x={h.ActividadesRecreativas} k="ActividadesRecreativas" /><F l="Apoyo social" x={h.ApoyoSocial} k="ApoyoSocial" /></div>
+            <div className="hc-grid g1"><F l="Amigos / Relaciones" x={h.RelacionesSociales} k="RelacionesSociales" /><F l="Actividades recreativas" x={h.ActividadesRecreativas} k="ActividadesRecreativas" /><F l="Autonomía en la vida diaria" x={h.Autonomia} k="Autonomia" /><F l="Apoyo social" x={h.ApoyoSocial} k="ApoyoSocial" /></div>
           </Sec>
           <Sec n={11}>
-            <div className="hc-grid"><F l="Orientación" x={h.Orientacion} k="Orientacion" /><F l="Atención" x={h.Atencion} k="Atencion" /><F l="Memoria" x={h.Memoria} k="Memoria" /><F l="Lenguaje" x={h.Lenguaje} k="Lenguaje" /><F l="Juicio e Insight" x={h.JuicioInsight} k="JuicioInsight" /></div>
+            <div className="hc-grid"><F l="Nivel de alerta" x={h.NivelConciencia} k="NivelConciencia" /><F l="Cooperación" x={h.Cooperacion} k="Cooperacion" /><F l="Orientación" x={h.Orientacion} k="Orientacion" /><F l="Atención" x={h.Atencion} k="Atencion" />
+              <F l="Psicomotricidad" x={h.Psicomotricidad} k="Psicomotricidad" /><F l="Memoria" x={h.Memoria} k="Memoria" /><F l="Lenguaje" x={h.Lenguaje} k="Lenguaje" /><F l="Sensopercepción" x={h.Sensopercepcion} k="Sensopercepcion" /><F l="Juicio e Insight" x={h.JuicioInsight} k="JuicioInsight" /></div>
             <div className="hc-grid g1" style={{ marginTop: 14 }}><F l="Apariencia y conducta" x={h.AparienciaConducta} k="AparienciaConducta" /><F l="Pensamiento" x={h.Pensamiento} k="Pensamiento" /><F l="Afecto y estado de ánimo" x={h.AfectoEstadoAnimo} k="AfectoEstadoAnimo" /></div>
           </Sec>
           <Sec n={12}>
-            <div className="hc-grid g1"><F l="Pruebas aplicadas" x={h.PruebasAplicadas} k="PruebasAplicadas" /><F l="Puntuaciones" x={h.Puntuaciones} k="Puntuaciones" /><F l="Interpretación clínica" x={h.Interpretacion} k="Interpretacion" /></div>
+            <div className="hc-grid g1"><F l="Pruebas aplicadas (edición y normas)" x={h.PruebasAplicadas} k="PruebasAplicadas" /></div>
+            <div className="hc-grid" style={{ marginTop: 14 }}><F l="Lengua de la evaluación" x={h.LenguaEvaluacion} k="LenguaEvaluacion" /><F l="Validez de los resultados" x={h.ValidezResultados} k="ValidezResultados" /></div>
+            <div className="hc-grid g1" style={{ marginTop: 14 }}><F l="Puntuaciones por dominio" x={h.Puntuaciones} k="Puntuaciones" /><F l="Interpretación clínica" x={h.Interpretacion} k="Interpretacion" /><F l="Fortalezas" x={h.Fortalezas} k="Fortalezas" /></div>
           </Sec>
           <Sec n={13}>
             <div className="hc-form3">
               <div className="hc-fcol"><div className="hc-fcol-tit">¿Qué pasa?</div><Editable className="hc-fcol-val" valor={h.FormulacionQue} k="FormulacionQue" /></div>
               <div className="hc-fcol"><div className="hc-fcol-tit">¿Por qué?</div><Editable className="hc-fcol-val" valor={h.FormulacionPorque} k="FormulacionPorque" /></div>
               <div className="hc-fcol"><div className="hc-fcol-tit">¿Qué lo mantiene?</div><Editable className="hc-fcol-val" valor={h.FormulacionFactores} k="FormulacionFactores" /></div>
+              <div className="hc-fcol"><div className="hc-fcol-tit">¿Qué lo protege?</div><Editable className="hc-fcol-val" valor={h.FormulacionProtectores} k="FormulacionProtectores" /></div>
             </div>
           </Sec>
           <Sec n={14}>
             <div className="hc-diag">
-              <div className="hc-diag-code">{dx ? dx[1] : '—'}</div>
+              <div className="hc-field-lbl" style={{ marginBottom: 6 }}>Grado de certeza</div><Editable className="hc-field-val" valor={h.CertezaDx} k="CertezaDx" />
+              <div className="hc-diag-code" style={{ marginTop: 10 }}>{dx ? dx[1] : '—'}{h.CodigoCIE11 ? <span style={{ fontSize: 13, fontWeight: 500, marginLeft: 10 }}>CIE-11 {h.CodigoCIE11}</span> : null}</div>
               <Editable className="hc-diag-name" valor={h.DiagnosticoPrincipal} k="DiagnosticoPrincipal" mostrar={dx ? dx[2] || '--' : undefined} />
-              <div style={{ marginTop: 12 }}><div className="hc-field-lbl">Diagnósticos secundarios</div><Editable className="hc-field-val" valor={h.DiagnosticosSecundarios} k="DiagnosticosSecundarios" /></div>
+              <div className="hc-grid" style={{ marginTop: 12 }}><F l="Especificadores y gravedad" x={h.Especificadores} k="Especificadores" /><F l="Código CIE-11" x={h.CodigoCIE11} k="CodigoCIE11" /></div>
+              <div style={{ marginTop: 12 }}><div className="hc-field-lbl">Diagnósticos secundarios o comórbidos</div><Editable className="hc-field-val" valor={h.DiagnosticosSecundarios} k="DiagnosticosSecundarios" /></div>
+              <div style={{ marginTop: 12 }}><div className="hc-field-lbl">Diagnósticos considerados y descartados</div><Editable className="hc-field-val" valor={h.DiagnosticoDiferencial} k="DiagnosticoDiferencial" /></div>
+              <div style={{ marginTop: 12 }}><div className="hc-field-lbl">Diagnóstico neuropsicológico</div><Editable className="hc-field-val" valor={h.DiagnosticoNeuropsicologico} k="DiagnosticoNeuropsicologico" /></div>
+              <div style={{ marginTop: 12 }}><div className="hc-field-lbl">Respuesta a la pregunta de la evaluación</div><Editable className="hc-field-val" valor={h.RespuestaPregunta} k="RespuestaPregunta" /></div>
             </div>
           </Sec>
           <Sec n={15}>
-            <div className="hc-grid g1"><F l="Objetivos terapéuticos" x={h.ObjetivosTerapeuticos} k="ObjetivosTerapeuticos" /><F l="Técnicas a utilizar" x={h.Tecnicas} k="Tecnicas" /></div>
-            <div className="hc-grid g2" style={{ marginTop: 14 }}><F l="Frecuencia de sesiones" x={h.FrecuenciaTratamiento} k="FrecuenciaTratamiento" /><F l="Duración estimada" x={h.DuracionTratamiento} k="DuracionTratamiento" /></div>
+            <div className="hc-grid"><F l="Tipo de intervención" x={h.TipoIntervencion} k="TipoIntervencion" /><F l="Enfoque de rehabilitación" x={h.EnfoqueRehabilitacion} k="EnfoqueRehabilitacion" /></div>
+            <div className="hc-grid g1" style={{ marginTop: 14 }}><F l="Línea base funcional" x={h.LineaBase} k="LineaBase" /><F l="Objetivos terapéuticos" x={h.ObjetivosTerapeuticos} k="ObjetivosTerapeuticos" /><F l="Técnicas a utilizar" x={h.Tecnicas} k="Tecnicas" /><F l="Indicadores de avance y criterio de alta" x={h.IndicadoresExito} k="IndicadoresExito" /></div>
+            <div className="hc-grid" style={{ marginTop: 14 }}><F l="Frecuencia de sesiones" x={h.FrecuenciaTratamiento} k="FrecuenciaTratamiento" /><F l="Duración estimada" x={h.DuracionTratamiento} k="DuracionTratamiento" /><F l="Revaloración" x={h.Revaloracion} k="Revaloracion" /></div>
           </Sec>
           <Sec n={16}>
             {notas.length === 0 ? <p className="mutado">Sin notas de evolución registradas</p> : notas.map((n, i) => (
@@ -411,8 +440,8 @@ export default function HistorialClinico({ id }: { id: string }) {
           </Sec>
           <Sec n={17}>
             <div className="hc-consent3">
-              {([['📄', 'Consentimiento informado', 'ConsentimientoInformado'], ['🔒', 'Aviso de privacidad', 'AvisoPrivacidad'], ['🤝', 'Contrato terapéutico', 'ContratoTerapeutico']] as const).map(([i, l, k]) => (
-                <div key={l} className={'hc-ccard' + (/firmado/i.test(h[k] || '') ? ' ok' : '')}><div className="hc-cicon">{i}</div><div className="hc-clbl">{l}</div>
+              {([['📄', 'Consentimiento informado', 'ConsentimientoInformado'], ...(esMenor ? [['🧒', 'Asentimiento del menor', 'AsentimientoMenor'] as const] : []), ['🔒', 'Aviso de privacidad', 'AvisoPrivacidad'], ['🗝', 'Límites de la confidencialidad explicados', 'LimitesConfidencialidad'], ['🤝', 'Contrato terapéutico', 'ContratoTerapeutico']] as const).map(([i, l, k]) => (
+                <div key={l} className={'hc-ccard' + (/firmado|obtenido|^sí$/i.test(h[k] || '') ? ' ok' : '')}><div className="hc-cicon">{i}</div><div className="hc-clbl">{l}</div>
                   <Editable className="hc-cval" valor={h[k]} k={k} mostrar={h[k] || 'Pendiente'} /></div>
               ))}
             </div>
@@ -525,8 +554,8 @@ function NuevaNota({ p, numero, onListo }: { p: Pac; numero: number; onListo: (m
 }
 
 /* ───────── Editor del historial: guarda solo mientras escribe ───────── */
-function EditorHC({ id, inicial, motivoFicha, onGuardado, onCerrar }: {
-  id: string; inicial: H; motivoFicha: string; onGuardado: (h: H, t?: string) => void; onCerrar: () => void;
+function EditorHC({ id, esMenor, inicial, motivoFicha, onGuardado, onCerrar }: {
+  id: string; esMenor: boolean; inicial: H; motivoFicha: string; onGuardado: (h: H, t?: string) => void; onCerrar: () => void;
 }) {
   const clave = 'hcx_borrador_' + id;
   const [val, setVal] = useState<H>(() => ({ ...(inicial.MotivoConsulta ? {} : motivoFicha ? { MotivoConsulta: motivoFicha } : {}), ...inicial }));
@@ -588,7 +617,7 @@ function EditorHC({ id, inicial, motivoFicha, onGuardado, onCerrar }: {
     programar(inmediato ? 300 : 1500);
   }
 
-  const avance = EDITOR_HC.map((s) => ({ n: s.n, t: s.t, l: s.campos.filter((c) => lleno(val[c.k])).length, tot: s.campos.length }));
+  const avance = EDITOR_HC.map((s) => { const cs = camposDe(s, esMenor); return { n: s.n, t: s.t, l: cs.filter((c) => lleno(val[c.k])).length, tot: cs.length }; });
   const totL = avance.reduce((a, x) => a + x.l, 0), totT = avance.reduce((a, x) => a + x.tot, 0);
   const pct = totT ? Math.round((100 * totL) / totT) : 0;
   const primeraVacia = avance.find((x) => x.l < x.tot);
@@ -625,9 +654,10 @@ function EditorHC({ id, inicial, motivoFicha, onGuardado, onCerrar }: {
             <div key={s.n} id={'hce-sec-' + s.n} className="hc-edit-sec" style={s.color ? { borderColor: s.color } : undefined}>
               <h4 className="hc-edit-sec-tit">{s.n}. {s.t} <span className={'hcx-badge ' + (a.l === 0 ? 'mty' : a.l === a.tot ? 'ok' : 'mid')}>{a.l}/{a.tot}</span></h4>
               <div className="rejilla">
-                {s.campos.map((c) => (
+                {camposDe(s, esMenor).map((c) => (
                   <div key={c.k} className={c.tipo === 'area' ? 'ancho' : ''}>
                     <label>{c.t}</label>
+                    {c.ayuda && <div className="mutado" style={{ fontSize: 12, margin: '-2px 0 4px' }}>{c.ayuda}</div>}
                     {c.ops ? (
                       <select value={val[c.k] || ''} onChange={(e) => cambio(c.k, e.target.value, true)}>
                         <option value="">-- Seleccionar --</option>

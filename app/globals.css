@@ -583,7 +583,7 @@ font-size: 16px;
 .hc-field-val { font-size:14px; color:var(--ink-900); line-height:1.5; min-height:20px; }
 
 /* ── FORMULACIÓN 3 cols ── */
-.hc-form3 { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; }
+.hc-form3 { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:12px; }
 .hc-fcol {
   background:var(--mint-50); border-radius:var(--radius);
   padding:14px; border:1px solid var(--mint-200);
@@ -606,7 +606,7 @@ font-size: 16px;
 .hc-diag-name { font-size:16px; font-weight:600; color:var(--ink-900); margin-bottom:10px; }
 
 /* ── CONSENTIMIENTOS ── */
-.hc-consent3 { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; }
+.hc-consent3 { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:12px; }
 .hc-ccard {
   border:1px solid var(--ink-200); border-radius:var(--radius);
   padding:16px; text-align:center;

@@ -2662,23 +2662,27 @@ var DX_SECS = [
   ['rec', 'Recomendaciones y firmas']
 ];
 var DX_CAMPOS = [
-  ['ident', 'id', '1. Datos de identificación', 'Nombre, fecha de nacimiento, edad exacta, grado y escuela, lateralidad, lenguas, fechas de evaluación, quién refiere, evaluador.', 4],
-  ['motivo', 'id', '2. Motivo de consulta', 'Frase textual de padres y escuela. Sin diagnóstico.', 3],
-  ['pregunta', 'id', 'Pregunta que la evaluación debe responder', 'Ej.: ¿La inatención se explica por TDAH, por la dificultad lectora o por ambos?', 2],
-  ['registros', 'hist', '3. Revisión de registros', 'Boletas, reportes escolares, informes previos, estudios médicos, audiometría y vista. Decir qué NO se tuvo a la vista.', 3],
+  ['ident', 'id', '1. Datos de identificación', 'Nombre, fecha de nacimiento, edad exacta, grado y escuela (o escolaridad en años en adultos), lateralidad, lenguas y lengua en que se evaluó, fechas de evaluación, quién refiere, evaluador.', 4],
+  ['motivo', 'id', '2. Motivo de consulta', 'Frase textual de padres, escuela o nota de remisión (copiar exacto) y quién refiere. Sin diagnóstico. En peritajes: si la persona sabe quién la refirió y los límites de la confidencialidad.', 3],
+  ['conciencia', 'id', 'Versión del paciente', 'Qué piensa el propio paciente de su problema. Permite comparar con lo que dice quien refiere (conciencia del problema).', 2],
+  ['pregunta', 'id', 'Pregunta que la evaluación debe responder', 'Ej.: ¿La inatención se explica por TDAH, por la dificultad lectora o por ambos? Si la petición es vaga («valorar organicidad»), aclararla antes.', 2],
+  ['registros', 'hist', '3. Revisión de registros', 'Boletas, reportes escolares, informes previos, estudios médicos, audiometría y vista. Decir de quién viene cada dato y qué NO se tuvo a la vista.', 3],
   ['historia', 'hist', '4. Historia y antecedentes', 'Embarazo y nacimiento, desarrollo, salud, sueño, escuela e idioma, social, emocional, familia. Sin datos íntimos que no aporten.', 5],
+  ['previas', 'hist', 'Evaluaciones previas', 'Fecha, pruebas y hallazgos principales de evaluaciones anteriores, para comparar con la ejecución actual.', 2],
   ['observacion', 'hist', '5. Observación comportamental', 'Aspecto, cooperación, atención, lenguaje, interacción, motor, reacción al error. Conductas observadas, no adjetivos.', 4],
   ['validez', 'hist', 'Validez de los resultados', 'Válidos y representativos, o con reservas (cansancio, sueño, medicación, cooperación, idioma).', 2],
   ['pruebas', 'res', '6. Pruebas administradas', 'Nombre completo, edición y normas; escalas con su informante.', 3],
-  ['resultados', 'res', '7. Resultados por dominio', 'Integrar por dominio (no prueba por prueba), con análisis de errores.', 7],
+  ['resultados', 'res', '7. Resultados por dominio', 'Por dominio y de lo básico a lo complejo: alerta y orientación, atención, memoria, lenguaje, visoespacial, funciones ejecutivas, lectura-escritura-cálculo, conducta y emoción. Hablar de procesos, no de pruebas («dificultad moderada en la flexibilidad cognitiva», no «falló el Stroop»); graduar (leve, moderado, severo) y citar la puntuación estandarizada; incluir el análisis de errores.', 7],
+  ['fortalezas', 'res', 'Fortalezas', 'Funciones conservadas en las que se apoyará la intervención.', 2],
   ['funcional', 'dx', 'Nivel 1 · Funcional (diagnóstico sintomático, Ardila)', '¿Qué puede y qué no puede hacer? Fortalezas y debilidades principales por dominio.', 4],
   ['sindromico', 'dx', 'Nivel 2 · Sindrómico (Luria; diagnóstico sindromático, Ardila)', '¿Qué mecanismo falla? Factor primario confirmado en dos tareas o más y sus efectos secundarios.', 4],
   ['nosologico', 'dx', 'Nivel 3 · Nosológico (DSM-5-TR)', 'Nombre, código, especificadores y gravedad; diagnósticos adicionales. «Cumple criterios de…» o «es compatible con…».', 4],
   ['codigos', 'dx', 'Códigos', 'CIE-10-MC (uso administrativo en México) y CIE-11. Verificar contra el DSM-5-TR y el navegador vigente de la OMS.', 2],
   ['descartados', 'dx', 'Lo que se descartó y cómo', 'Al menos dos alternativas consideradas, cada una con su razón.', 3],
   ['etiotopo', 'dx', 'Nivel 4 · Etiológico y topográfico (Ardila)', '«Cuadro del neurodesarrollo; sistemas funcionales implicados: […]; sin evidencia de lesión focal», salvo estudio médico que diga otra cosa.', 3],
-  ['resumen', 'dx', '8. Resumen e impresión diagnóstica', 'Integración en un párrafo, citando la evidencia de cada conclusión.', 5],
-  ['recomendaciones', 'rec', '9. Recomendaciones', 'Clínicas, escolares, familiares y seguimiento: quién, qué y cuándo.', 6],
+  ['resumen', 'dx', '8. Resumen e impresión diagnóstica', 'Integración en un párrafo, citando la evidencia de cada conclusión (psicométrica y funcional).', 5],
+  ['respuesta', 'dx', 'Respuesta a la pregunta de la evaluación', 'Responder de forma clara y directa la pregunta del apartado 2. Es lo que más se lee del informe.', 3],
+  ['recomendaciones', 'rec', '9. Recomendaciones', 'Separadas por destinatario (familia, escuela, clínico, médico) y concretas: quién, qué y cuándo. Incluir estudios adicionales si hacen falta.', 6],
   ['revaloracion', 'rec', 'Revaloración', '12 a 24 meses, o antes (6 a 12) si quedó provisional.', 1],
   ['firmas', 'rec', '10. Firmas', 'Evaluador, cédula, supervisor y fecha.', 2]
 ];
@@ -2867,6 +2871,10 @@ function dxChecklist() {
     ['Dice qué se descartó y por qué (al menos dos)', !pend('descartados') && t('descartados').split('\n').filter(Boolean).length >= 2],
     ['El etiológico no afirma lesión ni causa sin estudio médico', !/lesión (en|del|de la)|daño cerebral|disfunción cerebral/i.test(t('etiotopo'))],
     ['Pruebas con edición y normas', !/\[edición\]/.test(t('pruebas')) && !!t('pruebas').trim()],
+    ['Responde la pregunta de la evaluación', !pend('respuesta')],
+    ['Gradúa la gravedad con puntaje (leve, moderado, severo)', /leve|moderad|sever|limítrofe|lim[ií]trofe/i.test(t('resultados')) && /\d/.test(t('resultados'))],
+    ['Anota la lengua en que se evaluó', /español|inglés|ingles|bilingüe|bilingue/i.test(t('ident'))],
+    ['Usa solo categorías diagnósticas reconocidas (DSM-5-TR o CIE)', !/trauma complejo|disfunci[oó]n cerebral m[ií]nima|inmadurez neurol[oó]gica|organicidad|trastorno de procesamiento sensorial/i.test(t('nosologico') + t('resumen'))],
     ['Fecha de revaloración', !!t('revaloracion').trim()],
     ['Firmas completas', !pend('firmas')]
   ];
@@ -2880,10 +2888,11 @@ function dxImprimir() {
   var c = DX.caso; if (!c) return;
   var cer = (DX_CERTEZA.filter(function (o) { return o[0] === DX.d.certeza; })[0] || ['', ''])[1];
   var cuerpo = '<h1>Informe neuropsicológico</h1><p class="m">' + ruEsc(c.NombrePaciente || '') + ' · ' + ruEsc(c.CasoID) + '</p>' +
-    [['1. Datos de identificación', 'ident'], ['2. Motivo de consulta', 'motivo']].map(dxBloque).join('') + (DX.d.pregunta ? '<p><i>Pregunta de la evaluación:</i> ' + dxTexto('pregunta') + '</p>' : '') +
-    [['3. Revisión de registros', 'registros'], ['4. Historia y antecedentes', 'historia'], ['5. Observación comportamental', 'observacion']].map(dxBloque).join('') + (DX.d.validez ? '<p>' + dxTexto('validez') + '</p>' : '') +
-    [['6. Pruebas administradas', 'pruebas'], ['7. Resultados', 'resultados']].map(dxBloque).join('') + dxTablaDominios() +
-    '<h2>8. Resumen e impresión diagnóstica</h2><p>' + dxTexto('resumen') + '</p>' +
+    [['1. Datos de identificación', 'ident'], ['2. Motivo de consulta', 'motivo']].map(dxBloque).join('') + (DX.d.conciencia ? '<p><i>Versión del paciente:</i> ' + dxTexto('conciencia') + '</p>' : '') + (DX.d.pregunta ? '<p><i>Pregunta de la evaluación:</i> ' + dxTexto('pregunta') + '</p>' : '') +
+    [['3. Revisión de registros', 'registros'], ['4. Historia y antecedentes', 'historia']].map(dxBloque).join('') + (DX.d.previas ? '<p><i>Evaluaciones previas:</i> ' + dxTexto('previas') + '</p>' : '') +
+    [['5. Observación comportamental', 'observacion']].map(dxBloque).join('') + (DX.d.validez ? '<p>' + dxTexto('validez') + '</p>' : '') +
+    [['6. Pruebas administradas', 'pruebas'], ['7. Resultados', 'resultados']].map(dxBloque).join('') + dxTablaDominios() + (DX.d.fortalezas ? '<p><i>Fortalezas:</i> ' + dxTexto('fortalezas') + '</p>' : '') +
+    '<h2>8. Resumen e impresión diagnóstica</h2><p>' + dxTexto('resumen') + '</p>' + (DX.d.respuesta ? '<p><b>Respuesta a la pregunta de la evaluación.</b> ' + dxTexto('respuesta') + '</p>' : '') +
     '<h3>Diagnóstico funcional</h3><p>' + dxTexto('funcional') + '</p><h3>Diagnóstico sindrómico</h3><p>' + dxTexto('sindromico') + '</p>' +
     '<h3>Diagnóstico nosológico (DSM-5-TR)' + (cer && DX.d.certeza !== 'no' ? ' · ' + ruEsc(cer) : '') + '</h3><p>' + dxTexto('nosologico') + '</p><p>' + dxTexto('codigos') + '</p>' +
     (DX.d.descartados ? '<p><i>Se descartó:</i><br>' + dxTexto('descartados') + '</p>' : '') +
@@ -2899,9 +2908,9 @@ function dxAlInforme() {
   if (Object.keys(inf).some(function (k) { return inf[k]; }) && !confirm('El informe de la Ruta (pestaña Informes) ya tiene texto. ¿Reemplazarlo con lo de esta pantalla?')) return;
   var d = DX.d, cer = (DX_CERTEZA.filter(function (o) { return o[0] === d.certeza; })[0] || ['', ''])[1];
   var S = {
-    '1': d.ident || '', '2': [d.motivo, d.pregunta ? 'Pregunta de la evaluación: ' + d.pregunta : ''].filter(Boolean).join('\n'), '3': d.registros || '', '4': d.historia || '',
-    '5': [d.observacion, d.validez].filter(Boolean).join(' '), '6': d.pruebas || '', '7': d.resultados || '',
-    '8': [d.resumen, 'Nivel funcional. ' + (d.funcional || ''), 'Nivel sindrómico. ' + (d.sindromico || ''), 'Nivel nosológico (DSM-5-TR)' + (cer && d.certeza !== 'no' ? ', ' + cer.toLowerCase() : '') + '. ' + (d.nosologico || '') + (d.codigos ? '\n' + d.codigos : ''), d.descartados ? 'Se descartó: ' + d.descartados : '', 'Nivel etiológico y topográfico. ' + (d.etiotopo || '')].filter(Boolean).join('\n\n'),
+    '1': d.ident || '', '2': [d.motivo, d.conciencia ? 'Versión del paciente: ' + d.conciencia : '', d.pregunta ? 'Pregunta de la evaluación: ' + d.pregunta : ''].filter(Boolean).join('\n'), '3': d.registros || '', '4': [d.historia, d.previas ? 'Evaluaciones previas: ' + d.previas : ''].filter(Boolean).join('\n'),
+    '5': [d.observacion, d.validez].filter(Boolean).join(' '), '6': d.pruebas || '', '7': [d.resultados, d.fortalezas ? 'Fortalezas: ' + d.fortalezas : ''].filter(Boolean).join('\n\n'),
+    '8': [d.resumen, d.respuesta ? 'Respuesta a la pregunta de la evaluación. ' + d.respuesta : '', 'Nivel funcional. ' + (d.funcional || ''), 'Nivel sindrómico. ' + (d.sindromico || ''), 'Nivel nosológico (DSM-5-TR)' + (cer && d.certeza !== 'no' ? ', ' + cer.toLowerCase() : '') + '. ' + (d.nosologico || '') + (d.codigos ? '\n' + d.codigos : ''), d.descartados ? 'Se descartó: ' + d.descartados : '', 'Nivel etiológico y topográfico. ' + (d.etiotopo || '')].filter(Boolean).join('\n\n'),
     '9': [d.recomendaciones, d.revaloracion].filter(Boolean).join('\n\n'), '10': d.firmas || ''
   };
   c.Diagnostico = c.Diagnostico || {}; c.Diagnostico.informe = S;
