@@ -44,7 +44,7 @@ var RU_FACTOR_ZONA = {
 
 /* ---------- Escalas de tamizaje (sección 3.2) ---------- */
 var RU_ESCALAS = {
-  'SNAP-IV':   { fuente: 'SNAP', campos: [['inat', 'Síntomas de inatención en grado alto (de 9)', 'number'], ['hi', 'Síntomas de hiperactividad-impulsividad (de 9)', 'number']], que: 'Contar síntomas DSM de inatención e hiperactividad', edad: [5, 18] },
+  'SNAP-IV':   { fuente: 'SNAP', campos: [['p_inat', 'Promedio por ítem · inatención (0-3)', 'number'], ['p_hi', 'Promedio por ítem · hiperactividad-impulsividad (0-3)', 'number'], ['inat', 'Síntomas de inatención en grado alto (de 9) · dato para el criterio A', 'number'], ['hi', 'Síntomas de hiperactividad-impulsividad (de 9) · dato para el criterio A', 'number']], que: 'Elevada si el promedio por ítem pasa el corte de Swanson (padres: inatención 1.78, hiperactividad 1.44 · maestro: 2.56 y 1.78)', edad: [5, 18] },
   'BRIEF-2':   { fuente: 'BRIEF2', campos: [['tmax', 'T más alta de los índices', 'number'], ['indices', 'Índices con T ≥ 65', 'text'], ['forma', 'Forma (familia o escuela)', 'text'], ['alertas', 'Avisos', 'text'], ['lectura', 'Lectura para la ruta', 'text']], que: 'Funciones ejecutivas en la vida diaria', edad: [5, 18] },
   'CBCL':      { fuente: 'CBCL', campos: [['t_aten', 'T Problemas de atención', 'number'], ['t_ansdep', 'T Ansiedad-depresión', 'number'], ['t_social', 'T Problemas sociales', 'number'], ['t_int', 'T Internalizante', 'number'], ['t_ext', 'T Externalizante', 'number'], ['t_ret', 'T Retraimiento', 'number'], ['t_pens', 'T Alteraciones del pensamiento', 'number'], ['t_agr', 'T Conducta agresiva', 'number'], ['alertas', 'Ítems de riesgo marcados', 'text'], ['lectura', 'Lectura para la ruta', 'text']], que: 'Mapa amplio emocional y conductual', edad: [4, 18] },
   'SDQ':       { fuente: 'SDQ', campos: [['hiper', 'Hiperactividad-inatención', 'cat'], ['emo', 'Síntomas emocionales', 'cat'], ['cond', 'Problemas de conducta', 'cat'], ['pares', 'Problemas con pares', 'cat'], ['total', 'Total de dificultades', 'cat'], ['prosocial', 'Conducta prosocial', 'cat'], ['impacto', 'Impacto', 'cat'], ['alertas', 'Alertas', 'text'], ['lectura', 'Lectura para la ruta', 'text']], que: 'Tamizaje rápido de cinco áreas (padres, maestro o autoinforme)', edad: [4, 17] },
@@ -493,10 +493,20 @@ function ruRango(v, tipo) {
 }
 
 /* ---------- Escalas ---------- */
+/* v8.34 · SNAP-IV: elevada por el promedio por ítem con los cortes de Swanson (los mismos del módulo TDAH).
+   Si solo hay conteo de síntomas (capturas anteriores), se usa el conteo como respaldo. */
+var RU_SNAP_CORTES = { docente: { inat: 2.56, hi: 1.78 }, padres: { inat: 1.78, hi: 1.44 } };
+function ruSnapEval(x, edad) {
+  var r = (x && x.Resultado) || {}, c = RU_SNAP_CORTES[/maestr|docen|profe|escuela/i.test((x && x.Informante) || '') ? 'docente' : 'padres'];
+  var pi = ruNum(r.p_inat), ph = ruNum(r.p_hi);
+  if (pi !== null || ph !== null) return { inat: pi !== null && pi >= c.inat, hi: ph !== null && ph >= c.hi, modo: 'promedio', txt: 'promedio inat ' + (pi === null ? '—' : pi) + ' / HI ' + (ph === null ? '—' : ph) + ' (corte ' + c.inat + ' / ' + c.hi + ')' };
+  var u = ruUmbralTDAH(edad);
+  return { inat: (ruNum(r.inat) || 0) >= u, hi: (ruNum(r.hi) || 0) >= u, modo: 'conteo', txt: (r.inat || 0) + '/' + (r.hi || 0) + ' síntomas (umbral ' + u + ')' };
+}
 function ruEscalaElevada(e, edad) {
   var r = e.Resultado || {}, u = ruUmbralTDAH(edad);
   switch (e.Instrumento) {
-    case 'SNAP-IV': return (ruNum(r.inat) || 0) >= u || (ruNum(r.hi) || 0) >= u;
+    case 'SNAP-IV': var sv = ruSnapEval(e, edad); return sv.inat || sv.hi;
     case 'BRIEF-2': return (ruNum(r.tmax) || 0) >= 65;
     case 'CBCL': return ['t_aten', 't_ansdep', 't_social', 't_ret', 't_pens', 't_agr'].some(function (k) { return (ruNum(r[k]) || 0) >= 67; }) || ['t_int', 't_ext'].some(function (k) { return (ruNum(r[k]) || 0) >= 60; }) || !!r.alertas;
     case 'SDQ': return ['hiper', 'emo', 'cond', 'pares', 'total'].some(function (k) { return r[k] === 'anormal'; });
@@ -643,11 +653,13 @@ function ruHipotesis(caso) {
   /* ---- Escalas ---- */
   var snap = ruEscalasDe(caso, 'SNAP-IV');
   if (snap.length) {
-    var inatPos = snap.filter(function (x) { return (ruNum(x.Resultado.inat) || 0) >= u; });
-    var hiPos = snap.filter(function (x) { return (ruNum(x.Resultado.hi) || 0) >= u; });
-    if (inatPos.length >= 2 || hiPos.length >= 2) mark('H1', 'ESC', '↑', 'SNAP-IV sobre el umbral (' + u + ') en dos informantes');
-    else if (inatPos.length === 1 || hiPos.length === 1) mark('H1', 'ESC', '=', 'SNAP-IV sobre el umbral en un solo informante');
-    else mark('H1', 'ESC', '↓', 'SNAP-IV bajo el umbral');
+    var ev = snap.map(function (x) { return { x: x, r: ruSnapEval(x, e) }; });
+    var pos = ev.filter(function (o) { return o.r.inat || o.r.hi; });
+    var det = pos.map(function (o) { return o.x.Informante + ': ' + o.r.txt; }).join('; ');
+    if (pos.length >= 2) mark('H1', 'ESC', '↑', 'SNAP-IV elevada en dos informantes (' + det + ')');
+    else if (pos.length === 1) mark('H1', 'ESC', '=', 'SNAP-IV elevada en un solo informante (' + det + ')');
+    else mark('H1', 'ESC', '↓', 'SNAP-IV bajo el corte');
+    if (ev.some(function (o) { return o.r.modo === 'conteo'; })) mark('H1', 'ESC', '=', 'Hay SNAP-IV capturada solo con conteo de síntomas: capture el promedio por ítem');
   }
   var brief = ruEscalasDe(caso, 'BRIEF-2').filter(function (x) { return (ruNum(x.Resultado.tmax) || 0) >= 65; });
   if (brief.length >= 2) mark('H1', 'ESC', '↑', 'BRIEF-2 elevado en dos contextos');
@@ -888,8 +900,7 @@ function ruRamas(caso) {
   var snapP = ruEscalasDe(caso, 'SNAP-IV').filter(function (x) { return /padre|madre/i.test(x.Informante); })[0];
   var snapM = ruEscalasDe(caso, 'SNAP-IV').filter(function (x) { return /maestr/i.test(x.Informante); })[0];
   if (snapP && snapM) {
-    var p = (ruNum(snapP.Resultado.inat) || 0) >= u || (ruNum(snapP.Resultado.hi) || 0) >= u;
-    var m = (ruNum(snapM.Resultado.inat) || 0) >= u || (ruNum(snapM.Resultado.hi) || 0) >= u;
+    var sP = ruSnapEval(snapP, e), sM = ruSnapEval(snapM, e), p = sP.inat || sP.hi, m = sM.inat || sM.hi;
     if (p !== m) dd.push('Padres y maestro no coinciden en el SNAP-IV');
   }
   var afe = ruNum(d3.np_AFE);
@@ -1891,6 +1902,8 @@ function ruMapearImport(inst, datos) {
     // v8.17: programa SNAP-IV (Sint_INA / Sint_HI = síntomas en «bastante» o «mucho»)
     var si = parseInt(buscar(/^sint ina$/), 10), sh = parseInt(buscar(/^sint hi$/), 10);
     if (!isNaN(si)) R.inat = si; if (!isNaN(sh)) R.hi = sh;
+    var pia = parseFloat(String(buscar(/^prom ina$/) || '').replace(',', '.')), pha = parseFloat(String(buscar(/^prom hi$/) || '').replace(',', '.'));   // v8.34
+    if (!isNaN(pia)) R.p_inat = pia; if (!isNaN(pha)) R.p_hi = pha;
   } else if (inst === 'DSM-5 Nivel 1' && buscar(/^dominios elevados$/) !== null) {
     // v8.16: programa DSM-5-TR nivel 1 (Dominios_Elevados, Alerta_Riesgo y Ruta_*)
     R.dominios = String(buscar(/^dominios elevados$/) || '').substring(0, 400);

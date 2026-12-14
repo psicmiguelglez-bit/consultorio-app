@@ -278,7 +278,7 @@ function tdInformantes() {
     if (['SNAP-IV', 'CBCL', 'BRIEF-2', 'SDQ'].indexOf(x.Instrumento) === -1) return;
     if (x.Estado !== 'CALIFICADA' && x.Estado !== 'DEVUELTA') return;
     var r = x.Resultado || {};
-    L.push({ fuente: x.Instrumento + ' (ruta)', nombre: '', rel: x.Informante, ctx: tdCtxDeInformante(x.Informante), elevada: ruEscalaElevada(x, ed), det: x.Instrumento === 'SNAP-IV' ? ('Síntomas en grado alto: inat ' + (r.inat || 0) + '/9, HI ' + (r.hi || 0) + '/9') : '', ruta: true });
+    L.push({ fuente: x.Instrumento + ' (ruta)', nombre: '', rel: x.Informante, ctx: tdCtxDeInformante(x.Informante), elevada: ruEscalaElevada(x, ed), det: x.Instrumento === 'SNAP-IV' ? ruSnapEval(x, ed).txt + (r.inat !== undefined && r.inat !== '' ? ' · síntomas en grado alto: inat ' + r.inat + '/9, HI ' + (r.hi || 0) + '/9' : '') : '', ruta: true });
   });
   return L;
 }
