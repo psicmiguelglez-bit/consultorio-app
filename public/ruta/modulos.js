@@ -758,7 +758,7 @@ function tdGenerarImpresion() {
   G.i2 = (comb.k === 'pos' ? 'El diagnóstico se sostiene en la convergencia de tres fuentes y dos contextos. ' : '') + (partes.length ? 'En las escalas: ' + partes.join('; ') + '. ' : '') +
     (ent.marcados ? inst + ' confirmó ' + ent.a1 + ' síntomas de inatención y ' + ent.a2 + ' de hiperactividad-impulsividad presentes en los últimos seis meses, ' + ent.dosCtx + ' de ellos con ejemplos conductuales en dos contextos. ' : '') +
     (Cr.bTexto ? Cr.bTexto + ' ' : '') + (D.n ? 'Se documentó deterioro en: ' + D.areas.join(', ').toLowerCase() + '. ' : '') +
-    (ruCapacidad(RU.caso).valor !== null ? 'La evaluación cognitiva ubica el funcionamiento intelectual en el rango ' + ruRango(ruCapacidad(RU.caso).valor, 'estandar').txt.toLowerCase() + ', por lo que las dificultades atencionales no se explican por una limitación intelectual general (criterio E).' : '');
+    (ruCapacidad(RU.caso).valor !== null ? 'La evaluación cognitiva ubica el funcionamiento intelectual en el rango ' + ruRango(ruCapacidad(RU.caso).valor, 'wisc').txt.toLowerCase() + ', por lo que las dificultades atencionales no se explican por una limitación intelectual general (criterio E).' : '');
   if (/^diva/.test(E.inst || '')) G.i2 += ' Se aplicó la DIVA-5 en su versión en español; esta versión no cuenta con estudio de validación publicado en población hispanohablante y sus resultados se interpretan como información estructurada, no como puntuación normativa.';
   G.i3 = dif.desc.length ? 'Se consideraron y se descartaron: ' + dif.desc.join('; ') + '.' : '[Nombrar al menos tres alternativas consideradas, con su razón.]';
   var falta = [];
@@ -1226,7 +1226,7 @@ function tePrellenar() {
     var e = teEdad(), sug = e === null ? '' : e < 2.6 ? 'T' : e >= 16 ? '4' : '3';
     if (sug) { R.moduloSug = sug; }
   }
-  var cg = ruCapacidad(c); if (cg.valor !== null && !C.cognicion) { C.cognicion = cg.etiqueta + ' ' + cg.valor + ' (' + ruRango(cg.valor, 'estandar').txt + ')'; cambio = true; }
+  var cg = ruCapacidad(c); if (cg.valor !== null && !C.cognicion) { C.cognicion = cg.etiqueta + ' ' + cg.valor + ' (' + ruRango(cg.valor, 'wisc').txt + ')'; cambio = true; }
   var vin = ruEscalasDe(c, 'Vineland-3').concat(ruEscalasDe(c, 'ABAS-3'));
   if (vin.length && !C.adaptativa) { C.adaptativa = vin.map(function (x) { return x.Instrumento + ' ' + String(x.Informante || '').toLowerCase() + ': ' + ((x.Resultado || {}).abc || (x.Resultado || {}).gac || '—'); }).join('; '); cambio = true; }
   var ps = ruEscalasDe(c, 'Perfil Sensorial 2'); if (ps.length && !C.sensorial) { C.sensorial = ps.map(function (x) { var r = x.Resultado || {}; return (r.b4 ? 'B4: ' + r.b4 + '. ' : '') + (r.mucho || 'aplicado'); }).join('; '); cambio = true; }
@@ -2854,7 +2854,7 @@ function dxTablaDominios() {
   var dm = dxConCaso(DX.caso, function () { return ruDominios(DX.caso); }); if (!dm || !dm.orden.length) return '<p class="ru-mini">Aún no hay puntajes en la Ruta (S2, S3 o Profundidad A).</p>';
   var cg = dxConCaso(DX.caso, function () { return ruCapacidad(DX.caso); });
   return '<p class="ru-mini" style="margin-bottom:6px">Criterio de Ardila y Ostrosky: dentro de 1 DE normal · de 1 a 2 DE por debajo limítrofe · más de 2 DE anormal.</p><table class="ru-tbl"><thead><tr><th>Dominio</th><th>Conservado</th><th>Limítrofe</th><th>Anormal</th></tr></thead><tbody>' +
-    (cg && cg.valor !== null ? '<tr><td><b>Capacidad general</b></td><td colspan="3">' + ruEsc(cg.etiqueta + ' ' + cg.valor + ' · ' + ruRango(cg.valor, 'estandar').txt) + '</td></tr>' : '') +
+    (cg && cg.valor !== null ? '<tr><td><b>Capacidad general</b></td><td colspan="3">' + ruEsc(cg.etiqueta + ' ' + cg.valor + ' · ' + ruRango(cg.valor, 'wisc').txt) + '</td></tr>' : '') +
     dm.orden.map(function (k) {
       var x = dm.D[k], f = function (n) { return x.alt.filter(function (a) { return a.nivel === n; }).map(function (a) { return a.n + (a.dato ? ' <span class="ru-mini">(' + ruEsc(a.dato) + ')</span>' : ''); }).join('<br>'); };
       return '<tr><td><b>' + ruEsc(k) + '</b></td><td>' + ruEsc(x.cons.join(', ')) + '</td><td>' + f('leve') + '</td><td>' + f('alterado') + '</td></tr>';

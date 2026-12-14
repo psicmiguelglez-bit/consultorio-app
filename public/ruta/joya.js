@@ -104,7 +104,7 @@ function jyPerfil(D) {
   var W = 480, fila = 30, top = 22, H = top + I.length * fila + 26, x0 = 178, x1 = W - 16, min = 40, max = 160;
   var X = function (v) { return x0 + (Math.max(min, Math.min(max, v)) - min) / (max - min) * (x1 - x0); };
   var s = '<svg viewBox="0 0 ' + W + ' ' + H + '" class="jy-svg" role="img" aria-label="Perfil de inteligencia">';
-  [[min, 70, 'jy-b-mal', 'Alterado'], [70, 85, 'jy-b-lim', 'Limítrofe'], [85, 116, 'jy-b-ok', 'Normal'], [116, max, 'jy-b-alto', 'Alto']].forEach(function (b) {
+  [[min, 70, 'jy-b-mal', 'Extr. bajo'], [70, 80, 'jy-b-lim', 'Limítrofe'], [80, 90, 'jy-b-ok', 'Prom. bajo'], [90, 110, 'jy-b-ok', 'Promedio'], [110, max, 'jy-b-alto', 'Alto']].forEach(function (b) {
     s += '<rect class="' + b[2] + '" x="' + X(b[0]) + '" y="' + (top - 6) + '" width="' + (X(b[1]) - X(b[0])) + '" height="' + (I.length * fila + 4) + '"/>' +
       '<text class="jy-t-banda" x="' + ((X(b[0]) + X(b[1])) / 2) + '" y="' + (top - 9) + '" text-anchor="middle">' + b[3] + '</text>';
   });

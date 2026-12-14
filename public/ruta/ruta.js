@@ -460,6 +460,14 @@ function ruUmbralTDAH(e) { return (e !== null && e >= 17) ? 5 : 6; }
 function ruRango(v, tipo) {
   var n = ruNum(v); if (n === null) return { txt: '', cls: '' };
   switch (tipo) {
+    case 'wisc':   // v8.32 · clasificación propia de las escalas Wechsler (WISC-IV) y del BETA-III
+      if (n >= 130) return { txt: 'Muy superior', cls: 'ok' };
+      if (n >= 120) return { txt: 'Superior', cls: 'ok' };
+      if (n >= 110) return { txt: 'Promedio alto', cls: 'ok' };
+      if (n >= 90) return { txt: 'Promedio', cls: 'ok' };
+      if (n >= 80) return { txt: 'Promedio bajo', cls: 'ok' };
+      if (n >= 70) return { txt: 'Limítrofe', cls: 'warn' };
+      return { txt: 'Extremadamente bajo', cls: 'bad' };
     case 'estandar':
       if (n >= 116) return { txt: 'Alto', cls: 'ok' };
       if (n >= 85) return { txt: 'Normal', cls: 'ok' };
@@ -1970,7 +1978,7 @@ function ruVistaS2(d, ctx) {
   var h = '';
   if (ctx.m17) {
     h += '<div class="ru-sec"><h4>Inteligencia desde los 17 años: BETA-III (y Raven)</h4><div class="ru-body"><table class="ru-tbl"><thead><tr><th>Prueba</th><th>Puntaje</th><th>Rango</th><th>Observación</th></tr></thead><tbody>' +
-      '<tr><td>BETA-III · CI</td>' + ruCeldaNum('beta_ci', d, 'estandar') + ruCeldaTxt('beta_obs', d) + '</tr>' +
+      '<tr><td>BETA-III · CI</td>' + ruCeldaNum('beta_ci', d, 'wisc') + ruCeldaTxt('beta_obs', d) + '</tr>' +
       '<tr><td>Raven · percentil</td>' + ruCeldaNum('raven_pc', d, 'percentil') + ruCeldaTxt('raven_obs', d) + '</tr></tbody></table>' +
       '<p class="ru-mini" style="margin-top:6px">Si el lenguaje es relevante, completa con la valoración de lenguaje de la Profundidad A. Cuando adquieras el WAIS-IV, sustituye a BETA-III.</p></div></div>';
   } else {
@@ -1979,7 +1987,7 @@ function ruVistaS2(d, ctx) {
       (wc.SpreadsheetId ? '<button class="ru-btn sm pri" onclick="ruTraerWISC()">⇩ Traer WISC de mi programa</button>' : '<button class="ru-btn sm" onclick="ruAbrirConfig()">Conectar el WISC (fila WISC)</button>') + '</span></h4>' +
       '<div class="ru-body"><p class="ru-mini">El programa del WISC guarda con el ID del paciente en la hoja WISC_Resultados. Al traerlo se llenan los índices y las escalares; el CIT solo se llena si es interpretable y la aplicación fue válida.</p></div></div>';
     h += '<div class="ru-sec"><h4>WISC-IV · índices</h4><div class="ru-body"><table class="ru-tbl"><thead><tr><th>Índice</th><th>Puntaje</th><th>Rango</th><th>Observación</th></tr></thead><tbody>' +
-      RU_WISC_IND.map(function (x) { return '<tr><td><b>' + x[0] + '</b> ' + ruEsc(x[1]) + '</td>' + ruCeldaNum('wisc_' + x[0], d, 'estandar') + ruCeldaTxt('wisco_' + x[0], d) + '</tr>'; }).join('') +
+      RU_WISC_IND.map(function (x) { return '<tr><td><b>' + x[0] + '</b> ' + ruEsc(x[1]) + '</td>' + ruCeldaNum('wisc_' + x[0], d, 'wisc') + ruCeldaTxt('wisco_' + x[0], d) + '</tr>'; }).join('') +
       '</tbody></table><p class="ru-mini" style="margin-top:6px">Cinco pasos: CIT e intervalo → ¿es interpretable? (diferencia entre índices ≥ 23 → reportar índices e ICG) → fortalezas y debilidades → errores (Luria) → una frase sobre qué hipótesis sube y cuál baja.</p></div></div>';
     h += '<div class="ru-sec"><h4>WISC-IV · subpruebas principales (escalares, media 10)</h4><div class="ru-body"><table class="ru-tbl"><thead><tr><th>Subprueba</th><th>Índice</th><th>Escalar</th><th>Rango</th><th>Observación (cómo se equivocó)</th></tr></thead><tbody>' +
       RU_WISC_SUB.map(function (x) { return '<tr><td>' + ruEsc(x[1]) + '</td><td class="ru-mini">' + x[2] + '</td>' + ruCeldaNum('ws_' + x[0], d, 'escalar') + ruCeldaTxt('wso_' + x[0], d) + '</tr>'; }).join('') +
@@ -1992,9 +2000,9 @@ function ruVistaS2(d, ctx) {
 }
 function ruPuntajesS2(d) {
   var out = { 'WISC-IV': [], 'BETA-III': [], 'Raven': [] };
-  RU_WISC_IND.forEach(function (x) { var v = d['wisc_' + x[0]]; if (v !== undefined && v !== '') out['WISC-IV'].push({ Medida: x[0] + ' ' + x[1], Puntaje: v, Tipo: 'Estándar', Rango: ruRango(v, 'estandar').txt, Observacion: d['wisco_' + x[0]] || '' }); });
+  RU_WISC_IND.forEach(function (x) { var v = d['wisc_' + x[0]]; if (v !== undefined && v !== '') out['WISC-IV'].push({ Medida: x[0] + ' ' + x[1], Puntaje: v, Tipo: 'Estándar', Rango: ruRango(v, 'wisc').txt, Observacion: d['wisco_' + x[0]] || '' }); });
   RU_WISC_SUB.forEach(function (x) { var v = d['ws_' + x[0]]; if (v !== undefined && v !== '') out['WISC-IV'].push({ Medida: x[1], Puntaje: v, Tipo: 'Escalar', Rango: ruRango(v, 'escalar').txt, Observacion: d['wso_' + x[0]] || '', Factor: RU_WISC_ERR.filter(function (w) { return w[2] === x[2] && w[3] && ruHas(d.werr, w[0]); }).map(function (w) { return w[3]; }).join(', ') }); });
-  if (d.beta_ci) out['BETA-III'].push({ Medida: 'CI', Puntaje: d.beta_ci, Tipo: 'Estándar', Rango: ruRango(d.beta_ci, 'estandar').txt, Observacion: d.beta_obs || '' });
+  if (d.beta_ci) out['BETA-III'].push({ Medida: 'CI', Puntaje: d.beta_ci, Tipo: 'Estándar', Rango: ruRango(d.beta_ci, 'wisc').txt, Observacion: d.beta_obs || '' });
   if (d.raven_pc) out['Raven'].push({ Medida: 'Percentil', Puntaje: d.raven_pc, Tipo: 'Percentil', Rango: ruRango(d.raven_pc, 'percentil').txt, Observacion: d.raven_obs || '' });
   return out;
 }
@@ -2087,7 +2095,7 @@ function ruSugerirInterp(k) {
   if (k === 'S3') lst = ruPuntajesS3(d)['NEUROPSI A y M'];
   if (k === 'S4') lst = ruPuntajesS4(d)['ENI-2'];
   var r = ruListaRangos(lst), f = [];
-  if (k === 'S2') { var cg = ruCapacidad(c); if (cg.valor !== null) f.push('Capacidad intelectual en rango ' + ruRango(cg.valor, 'estandar').txt.toLowerCase() + ' (' + cg.etiqueta + ' ' + cg.valor + ').' + (cg.interpretable ? '' : ' La diferencia entre índices (' + cg.dif + ' puntos) hace que el CIT resuma mal: se reporta el ICG.')); }
+  if (k === 'S2') { var cg = ruCapacidad(c); if (cg.valor !== null) f.push('Capacidad intelectual en rango ' + ruRango(cg.valor, 'wisc').txt.toLowerCase() + ' (' + cg.etiqueta + ' ' + cg.valor + ').' + (cg.interpretable ? '' : ' La diferencia entre índices (' + cg.dif + ' puntos) hace que el CIT resuma mal: se reporta el ICG.')); }
   if (r.cons.length) f.push('Conservado: ' + r.cons.join(', ') + '.');
   if (r.alt.length) f.push('Por debajo de lo esperado: ' + r.alt.join(', ') + '.');
   var L = ruLuria(c), sind = Object.keys(L).filter(function (x) { return L[x].n; }).map(function (x) { return RU_FACTORES[x] + ' (' + L[x].n + ' tarea' + (L[x].n > 1 ? 's' : '') + (L[x].confirmado ? ', se confirma' : ', aún aislado') + ')'; });
@@ -2355,12 +2363,12 @@ function ruDominios(c) {
   function add(dom, nombre, rango, dato) {
     if (!rango) return;
     if (!D[dom]) { D[dom] = { cons: [], alt: [] }; orden.push(dom); }
-    var nivel = /Alterado|Bajo/.test(rango) ? 'alterado' : /Limítrofe|leve/.test(rango) ? 'leve' : 'ok';
+    var nivel = /Alterado|^Bajo|Extremadamente bajo/.test(rango) ? 'alterado' : /Limítrofe|leve/.test(rango) ? 'leve' : 'ok';   // «Promedio bajo» cuenta como conservado
     if (nivel === 'ok') D[dom].cons.push(nombre); else D[dom].alt.push({ n: nombre, nivel: nivel, dato: dato });
   }
   var d2 = ruD(c, 'S2'), d3 = ruD(c, 'S3'), d4 = ruD(c, 'S4');
   [['ICV', 'Comprensión verbal'], ['IRP', 'Razonamiento perceptual'], ['IMT', 'Memoria de trabajo'], ['IVP', 'Velocidad de procesamiento']].forEach(function (x) {
-    var v = d2['wisc_' + x[0]]; if (v !== undefined && v !== '') add(x[1], x[1].toLowerCase(), ruRango(v, 'estandar').txt, 'WISC-IV ' + x[0] + ' ' + v);
+    var v = d2['wisc_' + x[0]]; if (v !== undefined && v !== '') add(x[1], x[1].toLowerCase(), ruRango(v, 'wisc').txt, 'WISC-IV ' + x[0] + ' ' + v);
   });
   var mapNP = { 'Atención': 'Atención', 'Memoria de trabajo': 'Memoria de trabajo', 'Funciones ejecutivas': 'Funciones ejecutivas', 'Memoria': 'Memoria', 'Evocación': 'Memoria' };
   RU_NEUROPSI.forEach(function (t) { var v = d3['np_' + t[0]]; if (v !== undefined && v !== '') add(mapNP[t[2]], t[1].toLowerCase(), ruRango(v, 'escalar').txt, 'NEUROPSI ' + v); });
@@ -2380,7 +2388,7 @@ function ruFuncionalTexto(c) {
     }
   });
   var cg = ruCapacidad(c);
-  return (cg.valor !== null ? 'Capacidad intelectual en rango ' + ruRango(cg.valor, 'estandar').txt.toLowerCase() + ' (' + cg.etiqueta + ' ' + cg.valor + '). ' : '') +
+  return (cg.valor !== null ? 'Capacidad intelectual en rango ' + ruRango(cg.valor, 'wisc').txt.toLowerCase() + ' (' + cg.etiqueta + ' ' + cg.valor + '). ' : '') +
     'Funciones conservadas: ' + (cons.join(', ') || '—') + '. Funciones alteradas: ' + (alt.join('; ') || '—') + '.';
 }
 function ruFactorCorto(k) { return RU_FACTORES[k].replace(/\s*\(.*\)/, '').toLowerCase(); }
@@ -2552,7 +2560,7 @@ function ruGenerarInforme() {
   Object.keys(esc).forEach(function (k) { pr.push(k + ' (' + esc[k].join(', ') + ')'); });
   S['6'] = pr.join('; ') + '.';
   var cg = ruCapacidad(c), r7 = [];
-  if (cg.valor !== null) r7.push('Capacidad intelectual: rango ' + ruRango(cg.valor, 'estandar').txt.toLowerCase() + ' (' + cg.etiqueta + ' ' + cg.valor + ')' + (ruNum(d2.wisc_ICV) !== null ? '. ICV ' + d2.wisc_ICV + ', IRP ' + d2.wisc_IRP + ', IMT ' + d2.wisc_IMT + ', IVP ' + d2.wisc_IVP : '') + '.');
+  if (cg.valor !== null) r7.push('Capacidad intelectual: rango ' + ruRango(cg.valor, 'wisc').txt.toLowerCase() + ' (' + cg.etiqueta + ' ' + cg.valor + ')' + (ruNum(d2.wisc_ICV) !== null ? '. ICV ' + d2.wisc_ICV + ', IRP ' + d2.wisc_IRP + ', IMT ' + d2.wisc_IMT + ', IVP ' + d2.wisc_IVP : '') + '.');
   if (d3.np_orient) r7.push('Orientación: ' + (d3.np_orient === 'normal' ? 'conservada' : 'alterada') + '.');
   var dm = ruDominios(c);
   dm.orden.forEach(function (dom) {
