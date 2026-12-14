@@ -106,8 +106,27 @@ async function configLista() {
     await q(sb().from('ruta_config').insert(FUENTES.map(([clave, tipo, nombre, url], i) => ({ consultorio_id: m.consultorio_id, clave, tipo, nombre, url, spreadsheet_id: '', notas: '', orden: i }))));
     filas = await q(sb().from('ruta_config').select('*').eq('consultorio_id', m.consultorio_id).order('orden'));
   }
-  return (filas as Obj[]).map((r) => ({ Clave: r.clave, Tipo: r.tipo || '', Nombre: r.nombre || '', SpreadsheetId: r.spreadsheet_id || '', Url: r.url || '', Notas: r.notas || '' }));
+  // Si un programa no tiene su link aquí, se toma el de «Pruebas en línea» (Mis links de pruebas)
+  const { data: en } = await sb().from('pruebas_enlaces').select('nombre, url, informantes, activo').eq('activo', true).order('orden');
+  const norm = (x: unknown) => String(x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '');
+  const linkDe = (clave: string) => {
+    const pre = CLAVE_LINK[clave]; if (!pre) return '';
+    const L = ((en || []) as { nombre: string; url: string; informantes: string[] }[]).filter((e) => norm(e.nombre).startsWith(pre));
+    const padres = L.find((e) => (e.informantes || []).some((i) => ['Madre', 'Padre', 'Tutor'].includes(i)));
+    return (padres || L[0])?.url || '';
+  };
+  return (filas as Obj[]).map((r) => {
+    const propio = String(r.url || ''), del = propio ? '' : linkDe(String(r.clave));
+    return { Clave: r.clave, Tipo: r.tipo || '', Nombre: r.nombre || '', SpreadsheetId: r.spreadsheet_id || '', Url: propio || del, Notas: r.notas || (del ? 'Link tomado de Pruebas en línea' : '') };
+  });
 }
+// Clave de la Ruta → cómo empieza el nombre de su link en «Pruebas en línea»
+const CLAVE_LINK: Record<string, string> = {
+  BRIEF2: 'brief2', CBCL: 'cbcl', VINELAND: 'vineland', PS2: 'perfilsensorial2', SRS2: 'srs2', VANDERBILT: 'vanderbilt', ADIR: 'adir',
+  AUTISMO_CUEST: 'filtrotea', ESTADO_MENTAL: 'entrevistaconelnino', AUTOESTIMA: 'rosenberg', LSB50: 'lsb50', CDI: 'cdi', AMASA: 'amasa',
+  CONNERS: 'conners', SCARED: 'scared', STROOP: 'stroop', BANFE2: 'banfe2', BANPE: 'banpe', CMASR: 'cmasr', WISC: 'wisc', SDQ: 'sdq',
+  SNAP: 'snap', DSM1: 'dsm5nivel1', NEUROPSI: 'neuropsi', SCQ: 'scq', ANAMNESIS_INF: 'anamnesisinfantil',
+};
 
 /* ================= Funciones con el mismo nombre que en Ruta.gs ================= */
 export const FUNCIONES: Record<string, (...a: never[]) => Promise<unknown>> = {
