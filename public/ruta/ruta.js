@@ -3556,7 +3556,8 @@ function ruPelAbrir(indices, titulo) {
     var rows = G.filas.map(function (i) {
       var x = L[i], cand = ruPelCandidatos(x), v = ruPelEnvio(x), vuelta = x.Estado === 'DEVUELTA' || x.Estado === 'CALIFICADA';
       if (cand.length) conLink++;
-      var sel = !cand.length ? '<span class="ru-mini">Sin link: agréguelo en «Pruebas del paciente → ⚙️ Mis links de pruebas»</span>' :
+      var sel = !cand.length ? '<span class="ru-mini" style="color:#b42318">Falta el link de su programa de ' + ruEsc(x.Instrumento) + ' (' + ruEsc(G.g === 'Padres' ? 'papás' : G.g === 'Maestro' ? 'maestro' : 'paciente') + '). Péguelo una vez y queda guardado:</span>' +
+          '<div style="display:flex;gap:6px;margin-top:4px"><input class="ru-in" id="pel-url-' + i + '" placeholder="https://script.google.com/macros/s/…/exec" style="flex:1;min-width:240px"><button class="ru-btn sm" onclick="ruPelGuardarLink(' + i + ')">Guardar link</button></div>' :
         cand.length === 1 ? '<span class="ru-mini">' + ruEsc(cand[0].nombre) + '</span><input type="hidden" id="pel-en-' + i + '" value="' + ruEsc(cand[0].id) + '">' :
         '<select class="ru-in" id="pel-en-' + i + '" style="max-width:260px">' + cand.map(function (e) { return '<option value="' + ruEsc(e.id) + '"' + (v && v.enlace_id === e.id ? ' selected' : '') + '>' + ruEsc(e.nombre) + '</option>'; }).join('') + '</select>';
       return '<tr><td style="width:28px"><input type="checkbox" id="pel-ck-' + i + '"' + (cand.length && !vuelta && !(v && v.estado === 'CONTESTADO') ? ' checked' : '') + (cand.length ? '' : ' disabled') + '></td>' +
@@ -3626,5 +3627,16 @@ function ruPelAqui(i) {
     RU.dirty = true; ruGuardarEscalas(function () {}, true);
     if (ventana) ventana.location.href = '/c/' + env.token; else window.open('/c/' + env.token, '_blank');
     ruCerrarModal(); var y = window.scrollY; ruPintarTab(); window.scrollTo(0, y);
+  });
+}
+function ruPelGuardarLink(i) {
+  var x = RU.caso.Escalas[i], g = ruPelGrupo(x.Informante), url = (document.getElementById('pel-url-' + i) || {}).value || '';
+  url = url.trim();
+  if (!/^https:\/\/script\.google\.com\/.+\/exec$/.test(url)) { ruToast('Pegue el link de la aplicación web (termina en /exec).', 'error'); return; }
+  var nombre = x.Instrumento + ' · ' + (g === 'Padres' ? 'Padres' : g === 'Maestro' ? 'Maestros' : 'Autoinforme');
+  ruApi('pel_agregarEnlace', [nombre, url, ruPelInfs(g)], function (r) {
+    RU_PEL.enlaces.push(r.enlace); ruToast('Link de ' + nombre + ' guardado');
+    var abiertas = [].slice.call(document.querySelectorAll('[id^="pel-ck-"]')).map(function (e) { return Number(e.id.replace('pel-ck-', '')); });
+    ruPelAbrir(abiertas.length ? abiertas : [i]);
   });
 }

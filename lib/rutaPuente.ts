@@ -416,6 +416,17 @@ export const FUNCIONES: Record<string, (...a: never[]) => Promise<unknown>> = {
     return ok({ envio: data });
   },
 
+  async pel_agregarEnlace(nombre: string, url: string, informantes: string[]) {
+    const m = await miConsultorio();
+    if (m.rol !== 'admin') throw new Error('Solo el administrador puede agregar links de pruebas.');
+    if (!/^https:\/\/script\.google\.com\/.+\/exec$/.test(String(url || '').trim())) throw new Error('El link debe ser el de la aplicación web de Apps Script (empieza con https://script.google.com/ y termina en /exec).');
+    const { data, error } = await sb().from('pruebas_enlaces').insert({ consultorio_id: m.consultorio_id, nombre: String(nombre).slice(0, 120), url: String(url).trim(), informantes, orden: 90 })
+      .select('id, nombre, informantes, activo, orden').single();
+    if (error) throw new Error(error.message);
+    await anotarBitacora('PRUEBA_LINK_ALTA', 'pruebas_enlaces', '', String(nombre));
+    return ok({ enlace: data });
+  },
+
   /* Llenado del historial clínico desde la Ruta: solo campos vacíos, nunca sobrescribe */
   async hc_llenarVacios(patientId: string, campos: Record<string, string>) {
     const pac = await q(sb().from('pacientes').select('id').eq('codigo', patientId).maybeSingle()) as { id: string } | null;
