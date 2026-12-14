@@ -1565,6 +1565,7 @@ var RU_INFORMANTES = ['Padres', 'Madre', 'Padre', 'Maestro', 'Autoinforme', 'Apl
 
 function ruVistaEscalas() {
   var c = RU.caso, L = c.Escalas || [], e = ruEdad(c);
+  ruPelCargar();   // v8.30: links de pruebas en línea
   var h = '<div class="ru-sec"><h4><span>Escalas del caso</span><span class="ru-actions">' +
     '<button class="ru-btn sm" onclick="ruGenerarPaquete()">＋ Paquete sugerido</button>' +
     '<button class="ru-btn sm" onclick="ruAgregarEscala()">＋ Otra escala</button>' +
@@ -1599,6 +1600,7 @@ function ruVistaEscalas() {
       '<div class="ru-f full"><label>Notas / lectura de la escala</label><textarea class="ru-in" data-e="' + i + '" data-ek="Notas" style="min-height:50px">' + ruEsc(x.Notas) + '</textarea></div></div>' +
       '<div class="ru-actions" style="margin-top:10px">' +
       (src.SpreadsheetId ? '<button class="ru-btn sm" onclick="ruImportarEscala(' + i + ')">⇩ Traer de mi programa (' + ruEsc(src.Nombre || def.fuente) + ')</button>' : '') +
+      (ruPelCandidatos(x).length ? '<button class="ru-btn sm pri" onclick="ruPelAbrir([' + i + '])">📲 Link en línea</button>' + ruPelChip(x) : '') +
       (src.Url ? '<button class="ru-btn sm" onclick="ruCopiarEnlace(' + i + ')">🔗 Copiar enlace para el informante</button>' : '') +
       '<span class="ru-mini">' + ruEsc(def.que || '') + '</span>' +
       '<button class="ru-btn sm warn" style="margin-left:auto" onclick="ruQuitarEscala(' + i + ')">Quitar</button></div></div></div>';
@@ -1630,13 +1632,19 @@ function ruOnEscala(el) {
 function ruPanelTandas(c) {
   var L = c.Escalas || [], hoy = ruHoy(), vuelta = function (x) { return x.Estado === 'DEVUELTA' || x.Estado === 'CALIFICADA'; };
   var est = function (x) { return x.Estado === 'NO_APLICA' ? 'no aplica' : vuelta(x) ? 'devuelta' : x.Estado === 'ENVIADA' ? (x.FechaLimite && x.FechaLimite < hoy ? 'vencida' : 'entregada') : (x.FechaPlan ? 'por entregar ' + x.FechaPlan : 'por entregar'); };
-  var chip = function (x) { var s = est(x); return '<span class="ru-chip ' + (s === 'devuelta' ? 'ok' : s === 'vencida' ? 'up' : '') + '" style="margin:2px">' + ruEsc(x.Instrumento) + ' · ' + ruEsc(x.Informante) + ' · ' + ruEsc(s) + '</span>'; };
+  var chip = function (x) {
+    var s = est(x), i = L.indexOf(x), v = ruPelEnvio(x), link = ruPelCandidatos(x).length && x.Estado !== 'NO_APLICA';
+    if (v && v.estado !== 'CANCELADO' && !vuelta(x)) s += ' · ' + (RU_PEL_EST[v.estado] || v.estado);
+    return '<span class="ru-chip ' + (s === 'devuelta' ? 'ok' : /vencida/.test(s) ? 'up' : '') + '" style="margin:2px' + (link ? ';cursor:pointer;text-decoration:underline dotted' : '') + '"' +
+      (link ? ' title="Mandar o abrir el link de esta escala" onclick="ruPelAbrir([' + i + '])"' : '') + '>' + (link ? '📲 ' : '') + ruEsc(x.Instrumento) + ' · ' + ruEsc(x.Informante) + ' · ' + ruEsc(s) + '</span>';
+  };
   var filas = RU_TANDAS.map(function (t) {
     var X = L.filter(function (x) { return ruTandaEsc(x) === t[0]; }); if (!X.length) return '';
     var porEntregar = X.filter(function (x) { return x.Estado === 'PENDIENTE'; }).length;
     var listos = X.filter(vuelta).length, activos = X.filter(function (x) { return x.Estado !== 'NO_APLICA'; }).length;
     return '<tr><td style="vertical-align:top;width:30%"><b>' + ruEsc(t[1]) + '</b><br><span class="ru-mini">' + ruEsc(t[2]) + ' · ' + listos + ' de ' + activos + ' de vuelta</span>' +
       (porEntregar && t[0] !== 0 ? '<br><button class="ru-btn sm" style="margin-top:4px" onclick="ruEntregarTanda(' + t[0] + ')">📤 Entregar ' + (t[0] === 3 ? 'las elegidas' : 'ahora') + ' (' + porEntregar + ')</button>' : '') +
+      (t[0] !== 0 && X.some(function (x) { return ruPelCandidatos(x).length && x.Estado !== 'NO_APLICA' && !vuelta(x); }) ? '<br><button class="ru-btn sm pri" style="margin-top:4px" onclick="ruPelAbrir([' + X.map(function (x) { return L.indexOf(x); }).join(',') + '], ' + t[0] + ')">📲 Links en línea</button>' : '') +
       '</td><td>' + X.map(chip).join(' ') + '</td></tr>';
   }).join('');
   var faltan = L.filter(function (x) { var t = ruTandaEsc(x); return (t === 1 || t === 2) && x.Estado !== 'NO_APLICA' && !vuelta(x); });
@@ -1647,6 +1655,7 @@ function ruPanelTandas(c) {
   avisos.push(faltan.length ? '<b>Antes de terminar WISC y NEUROPSI faltan ' + faltan.length + ':</b> ' + faltan.map(function (x) { return ruEsc(x.Instrumento) + ' (' + ruEsc(x.Informante) + ')'; }).join(', ') + '.' : '<b>Tandas 1 y 2 completas:</b> ya puedes interpretar junto con WISC y NEUROPSI y decidir si hace falta algo de la tanda 3.');
   if (ventana > 21) avisos.push('Ya van ' + ventana + ' días desde la primera entrega: los cuestionarios preguntan por un periodo; si se estiran más de tres semanas ya no describen el mismo momento del niño.');
   avisos.push('Que todos los cuestionarios de padres los conteste la misma persona, y que terminen antes de compartirles impresiones. Al interpretar, da peso a lo que coincide en dos instrumentos o dos contextos; una sola escala alta no abre una hipótesis.');
+  if (RU_PEL && !RU_PEL.cargando && !RU_PEL.falta && RU_PEL.enlaces) avisos.unshift(RU_PEL.enlaces.length ? '<b>📲 Links en línea:</b> toque una escala marcada con 📲, o «Links en línea» de la tanda, para mandarla por WhatsApp a papás o maestro, copiar el mensaje o llenarla aquí. Al contestarla se marca sola como devuelta.' : '<b>📲 Links en línea:</b> aún no hay links de pruebas; agréguelos en «Pruebas del paciente → ⚙️ Mis links de pruebas».');
   return '<div class="ru-sec"><h4><span>Orden de entrega</span></h4><div class="ru-body"><table class="ru-tandas">' + filas + '</table>' +
     '<p class="ru-mini" style="margin-top:8px">' + avisos.join('<br>') + '</p></div></div>';
 }
@@ -3487,3 +3496,135 @@ function hcxAutoRuta(silencioso) {
   }
 })();
 
+/* =========================================================
+   v8.30 · Pruebas en línea desde Escalas: links a los programas
+   (WhatsApp a papás o maestro, copiar, o llenarla aquí en el consultorio)
+   ========================================================= */
+var RU_PEL = null;   // { pid, cargando, enlaces, envios, telefono, falta }
+function ruPelNorm(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, ''); }
+function ruPelGrupo(inf) { return /maestr|docen|profe|escuela/i.test(inf || '') ? 'Maestro' : /auto|directa|paciente/i.test(inf || '') ? 'Paciente' : 'Padres'; }
+function ruPelInfs(g) { return g === 'Maestro' ? ['Maestro'] : g === 'Paciente' ? ['Paciente'] : ['Madre', 'Padre', 'Tutor']; }
+function ruPelCandidatos(x) {
+  if (!RU_PEL || !RU_PEL.enlaces) return [];
+  var k = ruPelNorm(x.Instrumento), ok = ruPelInfs(ruPelGrupo(x.Informante));
+  return RU_PEL.enlaces.filter(function (e) {
+    return ruPelNorm(e.nombre).indexOf(k) === 0 && (e.informantes || []).some(function (i) { return ok.indexOf(i) >= 0; });
+  });
+}
+// El envío de una escala: el más reciente (no cancelado) de uno de sus links y de su tipo de informante
+function ruPelEnvio(x) {
+  if (!RU_PEL || !RU_PEL.envios) return null;
+  var ids = ruPelCandidatos(x).map(function (e) { return e.id; }), infs = ruPelInfs(ruPelGrupo(x.Informante));
+  return RU_PEL.envios.filter(function (v) { return v.estado !== 'CANCELADO' && ids.indexOf(v.enlace_id) >= 0 && infs.indexOf(v.informante) >= 0; })[0] || null;
+}
+function ruPelLink(t) { return window.location.origin + '/c/' + t; }
+var RU_PEL_EST = { ENVIADO: '📨 enviado', ABIERTO: '👀 lo abrió', EN_PROCESO: '✍️ a medias', CONTESTADO: '✅ contestado en línea', CANCELADO: 'link cancelado' };
+function ruPelCargar(forzar) {
+  var c = RU.caso; if (!c || !c.PatientID) return;
+  if (!forzar && RU_PEL && RU_PEL.pid === c.PatientID) return;
+  RU_PEL = { pid: c.PatientID, cargando: true, enlaces: [], envios: [], telefono: '' };
+  ruApi('pel_datos', [c.PatientID], function (r) {
+    if (!RU.caso || RU.caso.PatientID !== c.PatientID) return;
+    RU_PEL = { pid: c.PatientID, cargando: false, enlaces: r.enlaces || [], envios: r.envios || [], telefono: r.telefono || '', falta: !!r.falta };
+    // Lo contestado en línea se marca «Devuelta» con su fecha
+    var cambio = false;
+    (RU.caso.Escalas || []).forEach(function (x) {
+      var v = ruPelEnvio(x);
+      if (v && v.estado === 'CONTESTADO' && (x.Estado === 'ENVIADA' || x.Estado === 'PENDIENTE')) { x.Estado = 'DEVUELTA'; x.FechaDevolucion = String(v.contestado_en || '').slice(0, 10) || ruHoy(); cambio = true; }
+    });
+    if (cambio) ruGuardarEscalas(function () {}, true);
+    if (RU.tab === 'ESC') { var y = window.scrollY; ruPintarTab(); window.scrollTo(0, y); }
+  }, function () { RU_PEL = { pid: c.PatientID, cargando: false, enlaces: [], envios: [], telefono: '', error: true }; });
+}
+function ruPelChip(x) {
+  var v = ruPelEnvio(x); if (!v) return '';
+  return ' <span class="ru-chip' + (v.estado === 'CONTESTADO' ? ' ok' : '') + '">' + ruEsc(RU_PEL_EST[v.estado] || v.estado) + '</span>';
+}
+/* Abre el modal de links para una lista de escalas (índices en RU.caso.Escalas) */
+function ruPelAbrir(indices, titulo) {
+  if (typeof titulo === 'number') titulo = (RU_TANDAS.filter(function (t) { return t[0] === titulo; })[0] || [0, ''])[1];
+  if (!titulo && indices.length === 1 && RU.caso.Escalas[indices[0]]) titulo = RU.caso.Escalas[indices[0]].Instrumento + ' · ' + RU.caso.Escalas[indices[0]].Informante;
+  if (!RU_PEL || RU_PEL.cargando) { ruToast('Cargando los links de pruebas… intente en un momento', 'info'); ruPelCargar(); return; }
+  if (RU_PEL.falta) { ruToast('Falta preparar Pruebas en línea en la base de datos (SQL 21).', 'error'); return; }
+  var L = RU.caso.Escalas || [], filas = indices.filter(function (i) { return L[i] && L[i].Estado !== 'NO_APLICA'; });
+  if (!filas.length) { ruToast('No hay escalas para mandar.', 'info'); return; }
+  var grupos = ['Padres', 'Maestro', 'Paciente'].map(function (g) { return { g: g, filas: filas.filter(function (i) { return ruPelGrupo(L[i].Informante) === g; }) }; }).filter(function (G) { return G.filas.length; });
+  var h = '<h3>📲 ' + ruEsc(titulo || 'Links de las escalas') + '</h3><p class="ru-mini">Cada link abre el programa de la escala con el ID de <b>' + ruEsc(RU.caso.NombrePaciente) + '</b> ya puesto; quien contesta solo ve «Gracias». Al contestar, aquí se marca sola como devuelta.</p>';
+  h += grupos.map(function (G) {
+    var titulo = G.g === 'Padres' ? '👪 Papás' : G.g === 'Maestro' ? '🏫 Maestro(a)' : '🧒 Lo contesta el paciente';
+    var conLink = 0;
+    var rows = G.filas.map(function (i) {
+      var x = L[i], cand = ruPelCandidatos(x), v = ruPelEnvio(x), vuelta = x.Estado === 'DEVUELTA' || x.Estado === 'CALIFICADA';
+      if (cand.length) conLink++;
+      var sel = !cand.length ? '<span class="ru-mini">Sin link: agréguelo en «Pruebas del paciente → ⚙️ Mis links de pruebas»</span>' :
+        cand.length === 1 ? '<span class="ru-mini">' + ruEsc(cand[0].nombre) + '</span><input type="hidden" id="pel-en-' + i + '" value="' + ruEsc(cand[0].id) + '">' :
+        '<select class="ru-in" id="pel-en-' + i + '" style="max-width:260px">' + cand.map(function (e) { return '<option value="' + ruEsc(e.id) + '"' + (v && v.enlace_id === e.id ? ' selected' : '') + '>' + ruEsc(e.nombre) + '</option>'; }).join('') + '</select>';
+      return '<tr><td style="width:28px"><input type="checkbox" id="pel-ck-' + i + '"' + (cand.length && !vuelta && !(v && v.estado === 'CONTESTADO') ? ' checked' : '') + (cand.length ? '' : ' disabled') + '></td>' +
+        '<td><b>' + ruEsc(x.Instrumento) + '</b> <span class="ru-mini">' + ruEsc(x.Informante) + ' · tanda ' + ruTandaEsc(x) + '</span>' + ruPelChip(x) + '<br>' + sel + '</td>' +
+        '<td style="white-space:nowrap">' + (cand.length ? '<button class="ru-btn sm" title="Para llenarla en la tablet o computadora del consultorio" onclick="ruPelAqui(' + i + ')">🖥️ Llenar aquí</button>' : '') + '</td></tr>';
+    }).join('');
+    var infSel = G.g === 'Padres' ? '<select class="ru-in" id="pel-inf-' + G.g + '" style="width:auto">' + ['Madre', 'Padre', 'Tutor'].map(function (o) { return '<option>' + o + '</option>'; }).join('') + '</select>' : '';
+    var tel = G.g === 'Maestro' ? '' : (RU_PEL.telefono || '');
+    return '<div class="ru-sec" style="margin-top:10px"><h4><span>' + titulo + '</span></h4><div class="ru-body"><table class="ru-tbl"><tbody>' + rows + '</tbody></table>' +
+      (conLink ? '<div class="ru-actions" style="margin-top:8px;flex-wrap:wrap;gap:6px">' + (infSel ? '<span class="ru-mini">Contesta:</span>' + infSel : '') +
+        '<input class="ru-in" id="pel-tel-' + G.g + '" placeholder="WhatsApp (10 dígitos)" value="' + ruEsc(tel) + '" style="width:170px">' +
+        '<button class="ru-btn sm pri" onclick="ruPelMandar(\'' + G.g + '\',\'wa\',[' + G.filas.join(',') + '])">📱 Mandar por WhatsApp</button>' +
+        '<button class="ru-btn sm" onclick="ruPelMandar(\'' + G.g + '\',\'copiar\',[' + G.filas.join(',') + '])">📋 Copiar mensaje</button></div>' : '') +
+      '</div></div>';
+  }).join('');
+  h += '<div style="display:flex;justify-content:flex-end;margin-top:14px"><button class="ru-btn" onclick="ruCerrarModal()">Cerrar</button></div>';
+  ruModal(h);
+}
+/* Crea (o reutiliza) el envío de una escala y la marca entregada */
+function ruPelEnvioDe(i, informante, cb) {
+  var x = RU.caso.Escalas[i], el = document.getElementById('pel-en-' + i), enId = el ? el.value : '';
+  if (!enId) { cb(null); return; }
+  var v = ruPelEnvio(x);
+  var listo = function (env) {
+    if (x.Estado === 'PENDIENTE' || !x.FechaEnvio) { x.Estado = x.Estado === 'PENDIENTE' ? 'ENVIADA' : x.Estado; x.FechaEnvio = x.FechaEnvio || ruHoy(); x.FechaLimite = x.FechaLimite || addDias(ruHoy(), 7); x.FechaPlan = ''; }
+    cb(env);
+  };
+  if (v && v.enlace_id === enId && ['ENVIADO', 'ABIERTO', 'EN_PROCESO'].indexOf(v.estado) >= 0 && (!informante || v.informante === informante)) { listo(v); return; }
+  ruApi('pel_crear', [RU.caso.PatientID, enId, informante], function (r) { RU_PEL.envios.unshift(r.envio); listo(r.envio); }, function () { cb(null); });
+}
+function ruPelTexto(g, lista) {
+  var centro = (window.__CONS && window.__CONS.nombre) || 'el consultorio', pila = ruPrimerNombre();
+  var items = lista.map(function (e, n) { return (lista.length > 1 ? (n + 1) + '. ' : '') + '*' + e.prueba + '*\n' + ruPelLink(e.token); }).join('\n\n');
+  var plural = lista.length > 1;
+  if (g === 'Maestro') return 'Estimado(a) maestro(a): le saluda ' + centro + '. Con autorización de la familia, le pedimos contestar ' + (plural ? 'estos cuestionarios' : 'este cuestionario') + ' sobre su alumno(a) ' + ruNombre() + '. Toma pocos minutos y puede hacerlo desde su celular:\n\n' + items + '\n\nSus respuestas son confidenciales. ¡Muchas gracias por su apoyo!';
+  if (g === 'Paciente') return 'Hola ' + pila + ', te saluda ' + centro + '. Te compartimos ' + (plural ? 'unos cuestionarios' : 'un cuestionario') + ' para contestar desde tu celular:\n\n' + items + '\n\nNo hay respuestas buenas ni malas. ¡Gracias!';
+  return 'Hola, le saluda ' + centro + '. Le compartimos ' + (plural ? lista.length + ' cuestionarios' : 'el cuestionario') + ' sobre ' + pila + '. Puede contestarlos desde su celular:\n\n' + items + '\n\nSi deja uno a medias, al guardar le aparece un enlace para continuar después. Por favor contéstelos todos la misma persona. ¡Gracias!';
+}
+function ruPelMandar(g, modo, filas) {
+  var sel = filas.filter(function (i) { var c = document.getElementById('pel-ck-' + i); return c && c.checked; });
+  if (!sel.length) { ruToast('Marque al menos una escala.', 'info'); return; }
+  var infEl = document.getElementById('pel-inf-' + g), informante = g === 'Maestro' ? 'Maestro' : g === 'Paciente' ? 'Paciente' : (infEl ? infEl.value : 'Madre');
+  var telEl = document.getElementById('pel-tel-' + g), d = String(telEl ? telEl.value : '').replace(/\D/g, ''); if (d.length === 10) d = '52' + d;
+  var ventana = modo === 'wa' ? window.open('', '_blank') : null;   // se abre ya para que el navegador no la bloquee
+  var res = [], n = 0;
+  var sig = function () {
+    if (n >= sel.length) {
+      if (!res.length) { if (ventana) ventana.close(); ruToast('No se pudo crear ningún link.', 'error'); return; }
+      var txt = ruPelTexto(g, res);
+      RU.dirty = true; ruGuardarEscalas(function () {}, true);
+      if (ventana) ventana.location.href = 'https://wa.me/' + (d.length >= 11 ? d : '') + '?text=' + encodeURIComponent(txt);
+      else { try { navigator.clipboard.writeText(txt).then(function () { ruToast('Mensaje con ' + res.length + ' link(s) copiado'); }, function () { prompt('Copie el mensaje:', txt); }); } catch (e) { prompt('Copie el mensaje:', txt); } }
+      ruCerrarModal(); var y = window.scrollY; ruPintarTab(); window.scrollTo(0, y);
+      return;
+    }
+    var i = sel[n++];
+    ruPelEnvioDe(i, informante, function (env) { if (env) res.push(env); sig(); });
+  };
+  sig();
+}
+function ruPelAqui(i) {
+  var x = RU.caso.Escalas[i], g = ruPelGrupo(x.Informante), infEl = document.getElementById('pel-inf-' + g);
+  var informante = g === 'Maestro' ? 'Maestro' : g === 'Paciente' ? 'Paciente' : (infEl ? infEl.value : 'Madre');
+  var ventana = window.open('', '_blank');
+  ruPelEnvioDe(i, informante, function (env) {
+    if (!env) { if (ventana) ventana.close(); return; }
+    RU.dirty = true; ruGuardarEscalas(function () {}, true);
+    if (ventana) ventana.location.href = '/c/' + env.token; else window.open('/c/' + env.token, '_blank');
+    ruCerrarModal(); var y = window.scrollY; ruPintarTab(); window.scrollTo(0, y);
+  });
+}

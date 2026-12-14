@@ -394,6 +394,28 @@ export const FUNCIONES: Record<string, (...a: never[]) => Promise<unknown>> = {
       .map((p) => ({ PatientID: p.codigo, NombreCompleto: p.nombre_completo, FechaNacimiento: p.fecha_nacimiento || '', EstatusPaciente: p.estatus }));
   },
 
+  /* Pruebas en línea desde la Ruta (Escalas): links del consultorio, envíos del paciente y crear un envío */
+  async pel_datos(patientId: string) {
+    const pac = await q(sb().from('pacientes').select('id, telefono').eq('codigo', patientId).maybeSingle()) as { id: string; telefono: string | null } | null;
+    if (!pac) return ok({ enlaces: [], envios: [], telefono: '' });
+    const { data: en, error } = await sb().from('pruebas_enlaces').select('id, nombre, informantes, activo, orden').eq('activo', true).order('orden').order('nombre');
+    if (error) return ok({ enlaces: [], envios: [], telefono: '', falta: /does not exist|schema cache/i.test(error.message) });
+    const { data: ev } = await sb().from('pruebas_envios').select('id, enlace_id, prueba, informante, token, estado, creado_en, contestado_en').eq('paciente_id', pac.id).order('creado_en', { ascending: false });
+    return ok({ enlaces: en || [], envios: ev || [], telefono: pac.telefono || '' });
+  },
+  async pel_crear(patientId: string, enlaceId: string, informante: string) {
+    const pac = await q(sb().from('pacientes').select('id, codigo, consultorio_id').eq('codigo', patientId).maybeSingle()) as { id: string; codigo: string; consultorio_id: string } | null;
+    if (!pac) throw new Error('No encontré al paciente.');
+    const en = await q(sb().from('pruebas_enlaces').select('id, nombre').eq('id', enlaceId).maybeSingle()) as { id: string; nombre: string } | null;
+    if (!en) throw new Error('Ese link ya no existe.');
+    const { data, error } = await sb().from('pruebas_envios')
+      .insert({ consultorio_id: pac.consultorio_id, paciente_id: pac.id, enlace_id: en.id, prueba: en.nombre, informante })
+      .select('id, enlace_id, prueba, informante, token, estado, creado_en, contestado_en').single();
+    if (error) throw new Error(/row-level security/i.test(error.message) ? 'No tiene permiso para enviar pruebas a este paciente.' : error.message);
+    await anotarBitacora('PRUEBA_ENLACE', 'pruebas_envios', pac.codigo, en.nombre + ' (' + informante + ') · desde la Ruta');
+    return ok({ envio: data });
+  },
+
   /* Llenado del historial clínico desde la Ruta: solo campos vacíos, nunca sobrescribe */
   async hc_llenarVacios(patientId: string, campos: Record<string, string>) {
     const pac = await q(sb().from('pacientes').select('id').eq('codigo', patientId).maybeSingle()) as { id: string } | null;

@@ -8,6 +8,13 @@ export type Entrega = { v: string; fecha: string; titulo: string; items: Novedad
 
 export const NOVEDADES: Entrega[] = [
   {
+    v: '1.15', fecha: '2026-12-14', titulo: 'Links de las escalas desde el paquete sugerido',
+    items: [
+      { t: 'En la Ruta clínica → Escalas, cada escala del «Orden de entrega» con 📲 abre su programa: mándela por WhatsApp a los papás o al maestro (varias en un solo mensaje), copie el mensaje o llénela aquí en el consultorio.', centro: true },
+      { t: 'Cuando la contestan en línea, la escala se marca sola como devuelta con su fecha.', centro: true },
+    ],
+  },
+  {
     v: '1.14', fecha: '2026-12-13', titulo: 'Historial clínico y diagnóstico más precisos',
     items: [
       { t: 'Historial clínico con preguntas nuevas: quién refiere y la pregunta que debe contestar la evaluación, desarrollo, traumatismos de cráneo, visión y audición, riesgo actual y validez de los resultados.' },
