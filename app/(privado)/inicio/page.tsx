@@ -135,6 +135,7 @@ export default function Dashboard() {
         <div className="dash-greet-actions">
           <Link href="/agenda" className="boton sec chico">📅 Ver agenda</Link>
           {rol && rol !== 'recepcion' && <Link href="/notas" className="boton sec chico">📝 Notas del día</Link>}
+          {rol && rol !== 'recepcion' && <Link href="/resumen-paciente" className="boton sec chico">🪪 Resumen de paciente</Link>}
           <button className="boton chico btn-wa" onClick={() => setRecepcion(true)}>📤 Agenda de mañana a recepción</button>
           <Link href="/pacientes/nuevo" className="boton chico">+ Nuevo paciente</Link>
         </div>

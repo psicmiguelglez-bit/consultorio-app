@@ -45,7 +45,7 @@ const SECCIONES = [
 
 // Qué ve cada rol en el menú (los datos además están protegidos en la base de datos)
 const OCULTO: Record<string, string[]> = {
-  recepcion: ['/escuelas', '/psicofarma', '/notas', '/altas', '/finanzas', '/equipo', '/respaldo', '/pruebas', '/biblioteca', '/materiales', '/ruta', '/documentos'],
+  recepcion: ['/resumen-paciente', '/escuelas', '/psicofarma', '/notas', '/altas', '/finanzas', '/equipo', '/respaldo', '/pruebas', '/biblioteca', '/materiales', '/ruta', '/documentos'],
   psicologo: ['/equipo', '/respaldo', '/escuelas'],
   admin: [],
 };

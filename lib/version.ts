@@ -8,6 +8,14 @@ export type Entrega = { v: string; fecha: string; titulo: string; items: Novedad
 
 export const NOVEDADES: Entrega[] = [
   {
+    v: '1.13', fecha: '2026-12-13', titulo: 'Resumen de paciente y Pendientes',
+    items: [
+      { t: 'Nuevo «🪪 Resumen de paciente» en el Dashboard: datos generales, tutor, escuela, motivo, hipótesis, citas y notas de ayuda en una sola hoja imprimible.' },
+      { t: 'Nuevo «✅ Pendientes» en el menú: tablero Por hacer, En progreso y Completado, con fecha límite y asignación al equipo.' },
+      { t: 'Nuevas secciones de Materiales y Recibos, y guías por área.' },
+    ],
+  },
+  {
     v: '1.12', fecha: '2026-12-12', titulo: 'Pruebas en línea',
     items: [
       { t: 'En «Pruebas del paciente», nuevo «📲 Pruebas en línea»: mande el link de cada prueba por WhatsApp, cópielo o ábralo en la tablet del consultorio.', centro: true },

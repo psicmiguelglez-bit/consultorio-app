@@ -1319,3 +1319,11 @@ html.oscuro .aviso-sus button { background: transparent; }
 .practica-x { position: absolute; top: 6px; right: 8px; border: 0; background: none; color: var(--acero); cursor: pointer; font-size: 14px; }
 .practica-lista { width: 100%; display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13px; }
 .practica-lista span.hecho { color: #15803d; text-decoration: line-through; }
+
+/* Resumen de paciente (datos generales) */
+.rp-rejilla { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px 24px; font-size: 14px; }
+.rp-rejilla .rc-et { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--ink-500); font-weight: 600; margin-bottom: 2px; }
+.rp-texto { margin: 0; font-size: 14px; line-height: 1.5; white-space: pre-wrap; }
+.resumen-citas textarea { width: 100%; }
+.solo-papel { display: none; }
+@media print { .solo-papel { display: block; } }
