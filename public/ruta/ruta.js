@@ -775,6 +775,13 @@ function ruHipotesis(caso) {
   else if (oral !== null && oral >= 25) mark('H8', 'S4', '↓', 'Comprensión oral normal');
   if (d4.s4_bender === 'bajo' || (ruNum(d4.eni_motrices) !== null && ruNum(d4.eni_motrices) <= 9)) mark('H8', 'S4', '↑', 'Bender o habilidades motrices bajas');
 
+  /* ---- S5: observación en el aula (v8.33) ---- */
+  var d5 = ruD(caso, 'S5'), oa = ruNum(d5.d_alumno), op = ruNum(d5.d_pares);
+  if (oa !== null && op !== null) {
+    if (op - oa >= 20) mark('H1', 'S5', '↑', 'Observación en el aula: en la tarea ' + oa + '% contra ' + op + '% de sus compañeros');
+    else if (op - oa < 10) mark('H1', 'S5', '=', 'Observación en el aula: trabaja como sus compañeros (' + oa + '% contra ' + op + '%); una observación breve no descarta');
+  }
+
   /* ---- Estado resumido (última columna con dato) ---- */
   var cols = ['S1', 'ESC', 'S2', 'S3', 'S4', 'S5'];
   var estado = {};
@@ -898,6 +905,14 @@ function ruRamas(caso) {
   if (ruSi(d1.s1_torpeza)) f.push('Torpeza motora que interfiere con la escritura o la vida diaria');
   if (ruD(caso, 'S4').s4_bender === 'bajo') f.push('Bender por debajo de lo esperado');
   rama('F', 'Coordinación motora (derivar a terapia ocupacional)', f);
+
+  // v8.33 · Rama G: TDAH (la entrevista diagnóstica está en el módulo TDAH)
+  var gT = [], eH1 = hip.estado.H1, celdas = hip.grid.H1 || {};
+  if (eH1 === '↑' || eH1 === '=') {
+    gT.push('Hipótesis TDAH ' + (eH1 === '↑' ? 'a favor' : 'dudosa'));
+    ['S1', 'ESC', 'S2', 'S3'].forEach(function (k) { if (celdas[k] && celdas[k].dir && celdas[k].dir !== '↓') gT.push(celdas[k].txt.join('; ').replace(/^[↑↓=]\s*/, '')); });
+  }
+  rama('G', 'TDAH · entrevista diagnóstica y criterios', gT);
   return R;
 }
 
@@ -905,9 +920,10 @@ var RU_RAMAS_PASOS = {
   A: ['ADOS-2 módulo 3 (lenguaje fluido) o 4 (adolescentes) — solo con capacitación oficial', 'ADI-R con los padres (90 a 150 min) — solo con capacitación oficial', 'I.D.E.A. para describir el perfil en 12 dimensiones', 'Vineland-3 si no se aplicó', 'Lista de criterios DSM-5-TR con evidencia por fuente (Integración)', 'En niñas y adolescentes con buen lenguaje: buscar camuflaje (agotamiento, imitación, amistad única)'],
   B: ['Confirmar que la prueba intelectual fue válida (cooperación, lengua, sensorial); si hay duda, medida no verbal (Raven, BETA-III)', 'Vineland-3 en entrevista a padres y ABAS-3 al maestro: la conducta adaptativa es obligatoria', 'Historia de inicio en el periodo del desarrollo', 'Gravedad según funcionamiento adaptativo (conceptual, social, práctico), no según el CI', 'Derivación a genética si no hay causa conocida'],
   C: ['Entrevista a solas con el paciente: ánimo, ansiedad, eventos adversos', 'Escalas: CBCL y SDQ ya aplicadas; LSB-50 en adolescentes mayores', 'Si hay ideación, autolesión o abuso: protocolo de riesgo el mismo día y derivación a psiquiatría infantil', 'Decidir si lo emocional es primario (explica la inatención) o secundario (consecuencia del fracaso escolar)'],
-  D: ['30 a 45 min con autorización de la escuela y de los padres', 'A la misma hora de la queja', 'Registrar cada 30 s si está en la tarea o fuera, y comparar con dos compañeros al azar', 'Anotar qué consignas entiende y qué ajustes ya funcionan'],
+  D: ['Con autorización de la escuela y de los padres: visita de 30 a 45 min, o el formato de 15 min que llena el orientador o maestro en el portal de escuelas', 'A la misma hora de la queja', 'Registrar cada 30 s si está en la tarea o fuera, y comparar con dos compañeros al azar', 'Anotar qué consignas entiende y qué ajustes ya funcionan'],
   E: ['BANFE-2 (6 a 80 años) o subpruebas ejecutivas de la ENI-2', '¿Qué sistema frontal falla? Orbitomedial / dorsolateral / prefrontal anterior'],
-  F: ['Derivar a terapia ocupacional', 'Registrar el impacto en escritura y vida diaria']
+  F: ['Derivar a terapia ocupacional', 'Registrar el impacto en escritura y vida diaria'],
+  G: ['Entrevista diagnóstica con los padres: los 18 síntomas (A1 y A2) uno por uno, con ejemplos y frecuencia', 'Adolescente: la misma entrevista a solas (desde 12 años)', 'Criterio B: varios síntomas antes de los 12 años (boletas, cuadernos, recuerdos concretos)', 'Criterio C: dos contextos (casa y escuela) con escalas de dos informantes u observación en el aula', 'Criterio D: impacto en el funcionamiento (calificaciones, amistades, familia)', 'Criterio E y diferencial: descartar sueño, ansiedad, depresión, trauma, aprendizaje, DI, TEA, pantallas', 'Presentación (combinada, inatenta, hiperactiva) y gravedad (leve, moderada, grave)']
 };
 
 /* ---------- Análisis sindrómico (Luria, Anexo 5) ---------- */
@@ -2128,9 +2144,13 @@ function ruExtraRama(k, d) {
   if (k === 'B') f = [ruF('vin_con', 'Conducta adaptativa · conceptual', 'number'), ruF('vin_soc', 'Conducta adaptativa · social', 'number'), ruF('vin_pra', 'Conducta adaptativa · práctico', 'number'), ruSN('di_valida', 'Prueba intelectual válida (cooperación, lengua, sensorial)'), ruSN('di_inicio', 'Inicio en el periodo del desarrollo'), ruSN('di_genetica', 'Derivado a genética')];
   if (k === 'C') f = [ruF('c_origen', 'Lo emocional es…', 'select', { opts: [['', '—'], ['primario', 'Primario: explica la inatención'], ['secundario', 'Secundario: consecuencia del fracaso escolar']] }), ruSN('c_riesgo', 'Se activó protocolo de riesgo'), ruSN('c_deriva', 'Derivado a psiquiatría infantil')];
   if (k === 'D') f = [ruF('d_alumno', '% del tiempo en la tarea (alumno)', 'number'), ruF('d_pares', '% en la tarea (dos compañeros)', 'number'), ruF('d_ajustes', 'Consignas que entiende y ajustes que ya funcionan', 'textarea', { full: 1 })];
+  var extra = '';
+  if (k === 'D') extra = '<div class="ru-actions" style="margin:6px 0 10px;flex-wrap:wrap;gap:6px"><button class="ru-btn sm" onclick="ruAulaPedir()">📨 Pedir la observación al orientador o maestro (portal de escuelas)</button><button class="ru-btn sm" onclick="ruAulaTraer()">⇩ Traer la observación de la escuela</button></div>' +
+    '<p class="ru-mini">La escuela la llena en su portal en 15 minutos: cada 30 segundos marca si el alumno y un compañero están en la tarea. No hace falta la visita.</p>';
+  if (k === 'G') extra = '<div class="ru-actions" style="margin:6px 0 10px;flex-wrap:wrap;gap:6px"><button class="ru-btn sm pri" onclick="guTdahSub(\'entrevista\')">Abrir la entrevista del módulo TDAH</button><button class="ru-btn sm" onclick="guTdahSub(\'criterios\')">Criterios B, C, D</button><button class="ru-btn sm" onclick="guTdahSub(\'diferencial\')">Diferencial</button></div>';
   if (k === 'E') f = [ruF('e_sistema', '¿Qué sistema frontal falla?', 'select', { opts: [['', '—'], ['om', 'Orbitomedial'], ['dl', 'Dorsolateral'], ['pa', 'Prefrontal anterior']] }), ruF('e_banfe', 'BANFE-2 / subpruebas: resultado')];
   if (k === 'F') f = [ruF('f_to', 'Derivación a terapia ocupacional (fecha y lugar)')];
-  return f.length ? '<div class="ru-form" style="margin-bottom:10px">' + f.map(function (x) { return ruCampo(x, d, ruCtx()); }).join('') + '</div>' : '';
+  return extra + (f.length ? '<div class="ru-form" style="margin-bottom:10px">' + f.map(function (x) { return ruCampo(x, d, ruCtx()); }).join('') + '</div>' : '');
 }
 function ruToggleRama(k, on) {
   var c = RU.caso, a = (c.Ramas || []).slice(), i = a.indexOf(k);
@@ -3654,5 +3674,23 @@ function ruPelGuardarLink(i) {
     RU_PEL.enlaces.push(r.enlace); ruToast('Link de ' + nombre + ' guardado');
     var abiertas = [].slice.call(document.querySelectorAll('[id^="pel-ck-"]')).map(function (e) { return Number(e.id.replace('pel-ck-', '')); });
     ruPelAbrir(abiertas.length ? abiertas : [i]);
+  });
+}
+
+/* v8.33 · Observación en el aula por el portal de escuelas */
+function ruAulaPedir() {
+  var t = 'Le pedimos una observación breve de ' + ruPrimerNombre() + ' en clase (15 minutos), a la hora en que más le cuesta. En el portal, abra al alumno y elija «🔎 Observación en el aula»: cada 30 segundos marque si él/ella y un compañero cualquiera están trabajando en la tarea. ¡Muchas gracias!';
+  ruApi('ruta_pedirObsAula', [RU.caso.PatientID, t], function () { ruToast('Solicitud enviada a la escuela'); });
+}
+function ruAulaTraer() {
+  ruApi('ruta_obsAula', [RU.caso.PatientID], function (r) {
+    if (!r.obs) { ruToast('La escuela todavía no ha enviado una observación', 'info'); return; }
+    var d = ruD(RU.caso, 'S5'), o = r.obs;
+    if ((d.d_alumno || d.d_pares) && !confirm('Ya hay datos de observación. ¿Reemplazarlos con la de la escuela (' + o.fecha + ')?')) return;
+    RU.caso.Sesiones = RU.caso.Sesiones || {}; RU.caso.Sesiones.S5 = RU.caso.Sesiones.S5 || { Estado: 'PENDIENTE', Datos: {} }; RU.caso.Sesiones.S5.Datos = RU.caso.Sesiones.S5.Datos || {};
+    var D = RU.caso.Sesiones.S5.Datos;
+    D.d_alumno = String(o.alumno); D.d_pares = String(o.par);
+    D.d_ajustes = (D.d_ajustes ? D.d_ajustes + '\n' : '') + 'Observación de la escuela (' + o.autor + ', ' + o.fecha + '): ' + o.texto;
+    ruSucio(); var y = window.scrollY; ruPintarTab(); window.scrollTo(0, y); ruToast('Observación traída: ' + o.alumno + '% contra ' + o.par + '%');
   });
 }

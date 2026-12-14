@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { crearClienteNavegador } from '@/lib/supabase/client';
 import { fechaCorta, sinAcentos } from '@/lib/opciones';
+import ObservacionAula from '@/components/ObservacionAula';
 
 type Acceso = { escuela_id: string; escuela: string; tipo: 'orientador' | 'maestro'; nombre: string; consultorio: string; logo: string | null };
 type Alumno = { paciente_id: string; nombre: string; grado: string | null; grupo: string | null; fecha_ingreso: string | null; citas_asistidas: number; ultima_asistencia: string | null; situacion: string; asignado: boolean; notas_nuevas: number };
@@ -26,6 +27,7 @@ export default function PortalEscuela() {
   const [tipo, setTipo] = useState('retro');
   const [texto, setTexto] = useState('');
   const [aviso, setAviso] = useState(''); const [err, setErr] = useState(''); const [ocupado, setOcupado] = useState(false);
+  const [obs, setObs] = useState(false);
 
   useEffect(() => {
     sb.rpc('escuela_mis_accesos').then(({ data, error }) => {
@@ -47,7 +49,7 @@ export default function PortalEscuela() {
   useEffect(() => { cargar(); }, [cargar]);
 
   async function abrir(a: Alumno) {
-    setAbierto(a); setNotas([]); setTexto(''); setAviso(''); setErr(''); setTipo('retro');
+    setAbierto(a); setNotas([]); setTexto(''); setAviso(''); setErr(''); setTipo('retro'); setObs(false);
     const { data, error } = await sb.rpc('escuela_notas_alumno', { p_escuela: esc!.escuela_id, p_paciente: a.paciente_id });
     if (error) { setErr(error.message); return; }
     setNotas((data || []) as Nota[]);
@@ -162,7 +164,14 @@ export default function PortalEscuela() {
                 </div>
               ))}
             </div>
-            <div className="esc-form">
+            <button type="button" className="boton sec chico" style={{ margin: '4px 0 10px' }} onClick={() => setObs((x) => !x)}>{obs ? 'Cerrar la observación' : '🔎 Observación en el aula (15 min)'}</button>
+            {obs && <ObservacionAula nombre={abierto.nombre.split(' ')[0]} cerrar={() => setObs(false)} enviar={async (t) => {
+              setErr('');
+              const { error } = await sb.rpc('escuela_escribir', { p_escuela: esc!.escuela_id, p_paciente: abierto.paciente_id, p_tipo: 'retro', p_texto: t });
+              if (error) { setErr(error.message); return false; }
+              await abrir(abierto); setAviso('Observación enviada. ¡Gracias! El psicólogo la verá en el expediente.'); return true;
+            }} />}
+            {!obs && <div className="esc-form">
               <div className="buscador" style={{ margin: '0 0 8px' }}>
                 <button type="button" className={'chip' + (tipo === 'retro' ? ' on' : '')} onClick={() => setTipo('retro')}>📝 Cómo lo veo en clase</button>
                 <button type="button" className={'chip' + (tipo === 'sugerencia' ? ' on' : '')} onClick={() => setTipo('sugerencia')}>💡 Sugerencia o pregunta</button>
@@ -172,7 +181,8 @@ export default function PortalEscuela() {
               <button className="boton chico" disabled={ocupado} onClick={() => enviar(abierto.paciente_id)}>{ocupado ? 'Enviando…' : '📨 Enviar al psicólogo'}</button>
               {aviso && <span className="aviso-ok" style={{ marginLeft: 10 }}>{aviso}</span>}
               {err && <span className="error" style={{ marginLeft: 10 }}>{err}</span>}
-            </div>
+            </div>}
+            {obs && (aviso || err) && <p>{aviso && <span className="aviso-ok">{aviso}</span>}{err && <span className="error">{err}</span>}</p>}
           </div>
         )}
 

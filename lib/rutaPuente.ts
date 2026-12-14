@@ -446,6 +446,29 @@ export const FUNCIONES: Record<string, (...a: never[]) => Promise<unknown>> = {
     return ok({ enlace: data });
   },
 
+  /* Observación en el aula: pedirla por el portal de escuelas y traer la última que mandó la escuela */
+  async ruta_pedirObsAula(patientId: string, texto: string) {
+    const pac = await q(sb().from('pacientes').select('id, escuela_id, autoriza_escuela').eq('codigo', patientId).maybeSingle()) as { id: string; escuela_id: string | null; autoriza_escuela: boolean } | null;
+    if (!pac) throw new Error('No encontré al paciente.');
+    if (!pac.escuela_id) throw new Error('El paciente no tiene escuela registrada (expediente → datos de ingreso).');
+    if (!pac.autoriza_escuela) throw new Error('Falta la autorización de los padres para compartir con la escuela.');
+    const { error } = await sb().rpc('nota_para_escuela', { p_paciente: pac.id, p_tipo: 'sugerencia', p_texto: texto });
+    if (error) throw new Error(error.message);
+    return ok({});
+  },
+  async ruta_obsAula(patientId: string) {
+    const pac = await q(sb().from('pacientes').select('id').eq('codigo', patientId).maybeSingle()) as { id: string } | null;
+    if (!pac) return ok({ obs: null });
+    const { data } = await sb().from('escuela_notas').select('autor, texto, creado_en').eq('paciente_id', pac.id).eq('de', 'escuela')
+      .like('texto', '[OBSERVACIÓN EN EL AULA]%').order('creado_en', { ascending: false }).limit(1);
+    const n = (data || [])[0] as { autor: string | null; texto: string; creado_en: string } | undefined;
+    if (!n) return ok({ obs: null });
+    const m = /alumno\s+(\d+)%.*?compa[ñn]ero\s+(\d+)%/i.exec(n.texto);
+    if (!m) return ok({ obs: null });
+    const resto = n.texto.split('\n').filter((l) => !/^\[OBSERVACI|^Intervalos/i.test(l)).join(' · ');
+    return ok({ obs: { alumno: Number(m[1]), par: Number(m[2]), autor: n.autor || 'escuela', fecha: n.creado_en.slice(0, 10), texto: resto.slice(0, 900) } });
+  },
+
   /* Llenado del historial clínico desde la Ruta: solo campos vacíos, nunca sobrescribe */
   async hc_llenarVacios(patientId: string, campos: Record<string, string>) {
     const pac = await q(sb().from('pacientes').select('id').eq('codigo', patientId).maybeSingle()) as { id: string } | null;

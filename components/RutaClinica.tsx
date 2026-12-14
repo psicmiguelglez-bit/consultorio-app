@@ -23,7 +23,7 @@ function cargarRuta(): Promise<void> {
       s.onload = () => bien(); s.onerror = () => malo(new Error('No se pudo cargar la Ruta'));
       document.body.appendChild(s);
     });
-    cargar('/ruta/ruta.js?v=6').then(() => cargar('/ruta/modulos.js?v=4')).then(() => cargar('/ruta/joya.js?v=4')).then(ok, (e) => { w.__rutaCargada = undefined; mal(e); });
+    cargar('/ruta/ruta.js?v=7').then(() => cargar('/ruta/modulos.js?v=4')).then(() => cargar('/ruta/joya.js?v=4')).then(ok, (e) => { w.__rutaCargada = undefined; mal(e); });
   });
   return w.__rutaCargada;
 }
