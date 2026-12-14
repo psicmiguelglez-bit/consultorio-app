@@ -516,7 +516,7 @@ var RU_TANDAS = [[1, 'Tanda 1 · deciden las hipótesis principales', 'Entregar 
   [3, 'Tanda 3 · solo si hay sospecha', 'Se decide al terminar WISC y NEUROPSI'], [0, 'En sesión · aplicación directa', 'La aplicas tú']];
 function ruTandaDe(inst, inf, paq) {
   if (inf === 'Aplicación directa') return 0;
-  if (paq === 'base') return (inst === 'SNAP-IV' || inst === 'CBCL' || (inst === 'DSM-5 Nivel 1' && inf === 'Autoinforme')) ? 1 : 2;
+  if (paq === 'base') return (inst === 'SNAP-IV' || inst === 'CBCL' || inst === 'DSM-5 Nivel 1') ? 1 : 2;   // v8.31: DSM-5 Nivel 1 de padres y autoinforme en la tanda 1
   return 3;
 }
 function ruTandaEsc(x) { return x.Tanda === '' || x.Tanda === undefined || x.Tanda === null || isNaN(Number(x.Tanda)) ? ruTandaDe(x.Instrumento, x.Informante, x.Paquete) : Number(x.Tanda); }
@@ -545,6 +545,7 @@ function ruEscalasSugeridas(caso) {
     if (e !== null && e >= 14) add('LSB-50', 'Autoinforme', 'hipótesis', 'Malestar emocional en adolescente mayor');
     if (e !== null && e >= 7 && e < 18) add('CDI', 'Autoinforme', 'opcional', 'Síntomas depresivos (prueba del centro)');
     if (e !== null && e >= 8 && e < 19) add('SCARED', 'Padres', 'opcional', 'Ansiedad desde los padres, por subtipos (separación, social, generalizada, pánico, escolar)');   // v8.26
+    if (e !== null && e >= 8 && e < 19) add('SCARED', 'Autoinforme', 'opcional', 'Ansiedad contada por el niño o adolescente: se compara con la versión de los padres');   // v8.31
     if (e !== null && e < 19) add('CMAS-R', 'Autoinforme', 'opcional', 'Ansiedad (prueba del centro, 6 a 19 años)'); else add('AMAS-A', 'Autoinforme', 'opcional', 'Ansiedad en adultos (prueba del centro)');
   }
   return L;
@@ -673,6 +674,13 @@ function ruHipotesis(caso) {
     if (t > 30) mark('H5', 'ESC', '↑', 'SCARED (' + x.Informante + '): total ' + t + ', por encima de 30');
     else if (t >= 25 || ruEscalaElevada(x, null)) mark('H5', 'ESC', '=', 'SCARED (' + x.Informante + '): total ' + t + (t >= 25 ? ' (corte 25)' : ' con una subescala en el corte'));
   });
+  (function () {   // v8.31: padres contra niño en el SCARED
+    var S = ruEscalasDe(caso, 'SCARED'), pa = S.filter(function (x) { return !/auto/i.test(x.Informante || ''); })[0], au = S.filter(function (x) { return /auto/i.test(x.Informante || ''); })[0];
+    if (!pa || !au) return;
+    var tp = ruNum((pa.Resultado || {}).total), ta = ruNum((au.Resultado || {}).total); if (tp === null || ta === null) return;
+    if (ta >= 25 && tp < 25) mark('H5', 'ESC', '↑', 'SCARED: el niño reporta ansiedad (' + ta + ') que los padres no perciben (' + tp + '): psicoeducación a los padres');
+    else if (tp >= 25 && ta < 25) mark('H5', 'ESC', '=', 'SCARED: los padres reportan ansiedad (' + tp + ') que el niño no reconoce (' + ta + '): explorar minimización o sobrepercepción de los padres');
+  })();
   ruEscalasDe(caso, 'Stroop').forEach(function (x) {   // v8.26
     var r = x.Resultado || {}, ti = ruNum(r.tINT), tpc = ruNum(r.tPC);
     if ((ti !== null && ti < 35) || (tpc !== null && tpc < 35)) mark('H1', 'ESC', '=', 'Stroop: control inhibitorio bajo (apoya, no confirma TDAH)');
