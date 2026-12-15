@@ -1,5 +1,5 @@
-export const SERVICIOS = ['Evaluación', 'Psicoterapia', 'Terapia de pareja', 'Orientación', 'Diagnóstico neuropsicológico'];
-export const FUENTES = ['Paciente del centro', 'Recomendado', 'Facebook', 'SEC 116'];
+export const SERVICIOS = ['Evaluación', 'Psicoterapia', 'Terapia de pareja', 'Orientación', 'Diagnóstico neuropsicológico', 'Proceso universidad'];
+export const FUENTES = ['Paciente del centro', 'Recomendado', 'Facebook', 'SEC 116', 'Universidad'];
 export const GENEROS = ['Masculino', 'Femenino', 'Otro'];
 export const LATERALIDAD = ['Diestro', 'Zurdo', 'Ambidestro'];
 export const TURNOS = ['Matutino', 'Vespertino', 'Nocturno'];

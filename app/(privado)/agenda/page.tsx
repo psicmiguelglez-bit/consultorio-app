@@ -17,7 +17,7 @@ type Pac = { id: string; nombre_completo: string; codigo: string; costo_consulta
 const HORAS = Array.from({ length: 12 }, (_, i) => String(8 + i).padStart(2, '0') + ':00'); // 8:00 a 19:00
 const DIAS = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
 const COLOR: Record<string, string> = {
-  'Evaluación': '#3b82f6', 'Psicoterapia': '#16a34a', 'Terapia de pareja': '#db2777', 'Orientación': '#ea580c', 'Diagnóstico neuropsicológico': '#7c3aed',
+  'Evaluación': '#3b82f6', 'Psicoterapia': '#16a34a', 'Terapia de pareja': '#db2777', 'Orientación': '#ea580c', 'Diagnóstico neuropsicológico': '#7c3aed', 'Proceso universidad': '#0d9488',
 };
 
 function sumarDias(iso: string, n: number) {

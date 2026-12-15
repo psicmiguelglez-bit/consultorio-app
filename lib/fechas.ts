@@ -17,7 +17,7 @@ export function pesos(n: number) {
   return '$' + Math.round(n).toLocaleString('es-MX');
 }
 export const COLOR_SERVICIO: Record<string, string> = {
-  'Evaluación': '#3b82f6', 'Psicoterapia': '#16a34a', 'Terapia de pareja': '#db2777', 'Orientación': '#ea580c', 'Diagnóstico neuropsicológico': '#7c3aed',
+  'Evaluación': '#3b82f6', 'Psicoterapia': '#16a34a', 'Terapia de pareja': '#db2777', 'Orientación': '#ea580c', 'Diagnóstico neuropsicológico': '#7c3aed', 'Proceso universidad': '#0d9488',
 };
 export function etiquetaEstatus(e: string) {
   return ({ PROGRAMADA: 'Programada', REALIZADA: 'Realizada', FALTO: 'Faltó', CANCELADA: 'Cancelada' } as Record<string, string>)[e] || e;
