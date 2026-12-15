@@ -91,6 +91,21 @@ export const RECORRIDOS: Recorrido[] = [
       { sel: 'a.nav-btn[href="/ruta?tablero=TDAH"]', t: 'Tableros', x: 'TDAH, TEA, DI y Lenguaje muestran en qué va cada caso.' },
     ],
   },
+  {
+    id: 'cuestionarios', grupo: 'area', icono: '📲', t: 'Cuestionarios en línea', roles: ['admin', 'psicologo'],
+    desc: 'Mandar cuestionarios por WhatsApp a papás, maestros o al paciente, y ver el resultado cuando lo contestan.',
+    pasos: [
+      { sel: 'a.nav-btn[href="/pruebas"]', t: 'Pruebas del paciente', x: 'Los cuestionarios en línea se mandan desde aquí. Tóquelo.', ir: '/pruebas', clic: true },
+      { ruta: '/pruebas', t: 'Elija al paciente', x: 'Busque al paciente por nombre o ID y tóquelo. Si aún no está registrado, regístrelo primero en «Ingreso / actualizar».' },
+      { ruta: '/pruebas', sel: '[data-tour="pel"]', t: '📲 Pruebas en línea', x: 'En la ficha del paciente aparece este recuadro. Arriba a la derecha ve cuántos cuestionarios están contestados y cuántos pendientes.' },
+      { ruta: '/pruebas', sel: '[data-tour="pel-prueba"]', t: '1. El cuestionario', x: 'Elija cuál mandar: SNAP-IV, SCARED, Vanderbilt, DSM-5-TR Nivel 1, ASRS, Rosenberg, Anamnesis o COR.' },
+      { ruta: '/pruebas', sel: '[data-tour="pel-quien"]', t: '2. Quién lo contesta', x: 'Mamá, papá, tutor, maestro o el propio paciente. Cada uno recibe su propio enlace y su propia versión (por ejemplo, el SNAP-IV de maestros).' },
+      { ruta: '/pruebas', sel: '[data-tour="pel-tel"]', t: '3. Su WhatsApp', x: 'Escriba el celular a 10 dígitos de quien lo va a contestar.' },
+      { ruta: '/pruebas', sel: '[data-tour="pel-enviar"]', t: '4. Enviar', x: '«📱 Enviar por WhatsApp» abre el mensaje listo con el enlace. «📋 Copiar» es para mandarlo por otro medio y «🖥️ Abrir aquí», para llenarlo en la tablet del consultorio.' },
+      { ruta: '/pruebas', sel: '[data-tour="pel-tabla"]', t: '5. Seguimiento y resultado', x: 'Cada envío pasa de Enviado a Abierto y a Contestado solo. Al contestarlo aparece «📊 Ver resultado»: puntajes, alertas en rojo, una lectura breve y todas las respuestas. 📱 reenvía el enlace; ✕ lo cancela.' },
+      { ruta: '/pruebas', t: 'Para tomar en cuenta', x: 'Son tamizajes: oriente con ellos y confirme con su entrevista y otro informante. Si un resultado trae «RIESGO» o «URGENTE», revíselo el mismo día. El enlace no lleva el nombre del paciente y las respuestas solo las ve su consultorio.' },
+    ],
+  },
 ];
 
 export const recorrido = (id: string) => RECORRIDOS.find((r) => r.id === id) || RECORRIDOS[0];

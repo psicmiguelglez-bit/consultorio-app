@@ -14,6 +14,7 @@ export const NOVEDADES: Entrega[] = [
       { t: 'También la Anamnesis (infantil para padres y adulta para el paciente) y el COR (cuestionario de orientación de ruta para padres): la familia los llena desde su celular antes de la primera cita.' },
       { t: 'Se califican solos y el resultado llega a la plataforma: «📊 Ver resultado» muestra puntajes, alertas, lectura y las respuestas. No se guarda copia fuera de la plataforma.' },
       { t: 'El enlace es corto, no lleva el nombre del paciente y sabe si lo abrieron, va a medias o ya lo contestaron.' },
+      { t: 'Nuevo recorrido en «🎓 Guías → Cuestionarios en línea»: le señala paso a paso cómo mandarlos y dónde ver el resultado.' },
     ],
   },
   {

@@ -134,7 +134,7 @@ export default function PruebasEnLinea({ codigo }: { codigo: string }) {
   const pendientes = envios.filter((e) => ['ENVIADO', 'ABIERTO', 'EN_PROCESO'].includes(e.estado)).length;
 
   return (
-    <div className="card pel" style={{ marginBottom: 14 }}><div className="card-body">
+    <div className="card pel" data-tour="pel" style={{ marginBottom: 14 }}><div className="card-body">
       <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap', alignItems: 'baseline' }}>
         <h3 style={{ margin: 0 }}>📲 Pruebas en línea</h3>
         <span className="mutado" style={{ fontSize: 13 }}>{envios.filter((e) => e.estado === 'CONTESTADO').length} contestadas · {pendientes} pendientes</span>
@@ -143,17 +143,17 @@ export default function PruebasEnLinea({ codigo }: { codigo: string }) {
         <p className="mutado" style={{ margin: '8px 0 0' }}>{admin ? 'Aún no hay links de pruebas. Agréguelos abajo en «⚙️ Mis links de pruebas».' : c.centro ? 'El administrador aún no agrega los links de las pruebas.' : 'Muy pronto: cuestionarios de uso libre para mandar por WhatsApp.'}</p>
       ) : (
         <div className="pel-form">
-          <select value={sel} onChange={(e) => { setSel(e.target.value); setInf(''); }}>
+          <select data-tour="pel-prueba" value={sel} onChange={(e) => { setSel(e.target.value); setInf(''); }}>
             <option value="">Elija la prueba…</option>
             {activos.map((e) => <option key={e.id} value={e.id}>{nombreVisible(e.nombre)}</option>)}
           </select>
           {enlace && (
-            <select value={inf || enlace.informantes[0]} onChange={(e) => setInf(e.target.value)} style={{ width: 'auto' }}>
+            <select data-tour="pel-quien" value={inf || enlace.informantes[0]} onChange={(e) => setInf(e.target.value)} style={{ width: 'auto' }}>
               {enlace.informantes.map((i) => <option key={i} value={i}>{i === 'Paciente' ? 'Lo contesta el paciente' : 'Lo contesta: ' + i}</option>)}
             </select>
           )}
-          <input value={tel} onChange={(e) => setTel(e.target.value)} placeholder="WhatsApp (10 dígitos)" style={{ width: 170 }} />
-          <button className="boton chico" disabled={!enlace} onClick={async () => { const e = await crear(); if (e) whatsapp(e); }}>📱 Enviar por WhatsApp</button>
+          <input data-tour="pel-tel" value={tel} onChange={(e) => setTel(e.target.value)} placeholder="WhatsApp (10 dígitos)" style={{ width: 170 }} />
+          <button className="boton chico" data-tour="pel-enviar" disabled={!enlace} onClick={async () => { const e = await crear(); if (e) whatsapp(e); }}>📱 Enviar por WhatsApp</button>
           <button className="boton sec chico" disabled={!enlace} onClick={async () => { const e = await crear(); if (e) copiar(e); }}>📋 Copiar</button>
           <button className="boton sec chico" disabled={!enlace} title="Para que lo llenen en la tablet o computadora del consultorio" onClick={async () => { const e = await crear(); if (e) window.open('/c/' + e.token, '_blank'); }}>🖥️ Abrir aquí</button>
         </div>
@@ -162,7 +162,7 @@ export default function PruebasEnLinea({ codigo }: { codigo: string }) {
       {err && <div className="error" style={{ marginTop: 8 }}>{err}</div>}
 
       {envios.length > 0 && (
-        <div style={{ overflowX: 'auto', marginTop: 10 }}>
+        <div style={{ overflowX: 'auto', marginTop: 10 }} data-tour="pel-tabla">
           <table className="data-table">
             <thead><tr><th>Prueba</th><th>Quién</th><th>Estado</th><th>Enviado</th><th>Contestado</th><th></th></tr></thead>
             <tbody>{envios.map((e) => (
