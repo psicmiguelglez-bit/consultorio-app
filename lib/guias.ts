@@ -88,7 +88,7 @@ export const RECORRIDOS: Recorrido[] = [
     pasos: [
       { sel: 'a.nav-btn[href="/ruta"]', t: 'Ruta clínica', x: 'Guía la evaluación del caso de principio a fin.', ir: '/ruta' },
       { ruta: '/ruta', t: 'Paso a paso', x: 'Elija al paciente: la Ruta le dice qué pruebas siguen, las envía por WhatsApp y junta los resultados para la integración diagnóstica.' },
-      { sel: 'a.nav-btn[href="/ruta?tablero=TDAH"]', t: 'Tableros', x: 'TDAH, TEA, DI y Lenguaje muestran en qué va cada caso.' },
+      { sel: 'a.nav-btn[href="/ruta?vista=guia&prot=TDAH"]', t: 'Cómo diagnosticar', x: 'TDAH, TEA, DI y Lenguaje abren los pasos y las pruebas para confirmar cada diagnóstico, sin elegir paciente. Desde ahí, «📋 Ver los casos» muestra en qué va cada caso.' },
     ],
   },
   {

@@ -2448,6 +2448,7 @@ function guPintar() {
     return '<button class="gu-prot' + (on ? ' on' : '') + '" onclick="guIrProt(\'' + k + '\')"><span>' + GU_PROT[k].icono + '</span> ' + guEsc(GU_PROT[k].nombre) + (a.h ? ' <span class="gu-cnt">' + a.h + '/' + a.n + '</span>' : '') + '</button>';
   }).join('') + '</div>';
   h += '<p class="ru-mini" style="margin:6px 2px 10px">' + guEsc(P.desc) + ' <b>Edad:</b> ' + guEsc(P.edad) + '.</p>';
+  if (P.enRuta && { TDAH: 1, TEA: 1, DI: 1, LEN: 1 }[GU.prot]) h += '<div style="margin:0 2px 8px"><button class="ru-btn sm" onclick="guVerCasos(\'' + GU.prot + '\')">📋 Ver los casos de ' + guEsc(P.nombre) + ' en seguimiento</button></div>';
   if (P.enRuta) h += '<div class="ru-al info">Este protocolo se registra en la ' + (GU.prot === 'TDAH' ? 'pestaña ⚡ TDAH de la Ruta' : GU.prot === 'TEA' ? 'pestaña 🧩 TEA de la Ruta' : P.tabRuta ? 'pestaña ' + P.icono + ' ' + P.nombre + ' de la Ruta' : 'Ruta') + '. Aquí solo se consulta' + (GU.caso ? '; el avance que ves es el de su Ruta.' : '.') + ' También lo tienes dentro de cada pestaña, en «📚 Protocolo de esta sesión».</div>';
   h += '<div class="ru-tabs">' + P.ses.map(function (s, i) {
     var e = guEstado(GU.prot, i);
@@ -2505,6 +2506,8 @@ function guDecidir(p, id, v, multi, modo) {
   if (!guEnRuta(p)) guMarcar();
   if (modo === 'ruta') guPanelRutaPintar(true); else guPintar();
 }
+/** Del protocolo a su tablero de casos (TDAH, TEA, DI, Lenguaje), dentro de la Ruta */
+function guVerCasos(p) { guGuardarYa(); if (p === 'TDAH') return tdIrTablero(); if (p === 'TEA') return teIrTablero(); if (typeof RU_MODS !== 'undefined' && RU_MODS[p] && RU_MODS[p].irTablero) return RU_MODS[p].irTablero(); goToView('ruta'); }
 function guIrProt(p) { guGuardarYa(); GU.prot = p; GU.ses = 0; guPintar(); window.scrollTo({ top: 0 }); }
 function guIrPuerta(n) { guGuardarYa(); GU.prot = 'PUE'; GU.ses = n - 1; guPintar(); }
 function guIrSes(i) { GU.ses = i; guPintar(); var t = document.querySelector('#gu-body .ru-tabs'); if (t) t.scrollIntoView({ block: 'start' }); }

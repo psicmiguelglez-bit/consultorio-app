@@ -4,7 +4,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { instalarPuente } from '@/lib/rutaPuente';
 import { RUTA_MARCADO } from '@/lib/rutaMarcado';
 
-type W = Window & { goToView?: (v: string) => void; tdIrTablero?: () => void; teIrTablero?: () => void; RU_MODS?: Record<string, { irTablero?: () => void }>; ruEntrar?: () => void; ruAbrirCaso?: (id: string, tab?: string) => void; ruNuevoCaso?: () => void; RU?: { casos: { CasoID: string; PatientID: string; Estado: string }[] }; __rutaCargada?: Promise<void> };
+type W = Window & { goToView?: (v: string) => void; guAbrirGuia?: (p: string, ses?: number) => void; GU_PROT?: Record<string, unknown>; tdIrTablero?: () => void; teIrTablero?: () => void; RU_MODS?: Record<string, { irTablero?: () => void }>; ruEntrar?: () => void; ruAbrirCaso?: (id: string, tab?: string) => void; ruNuevoCaso?: () => void; RU?: { casos: { CasoID: string; PatientID: string; Estado: string }[] }; __rutaCargada?: Promise<void> };
 
 function cargarRuta(): Promise<void> {
   const w = window as W;
@@ -23,14 +23,15 @@ function cargarRuta(): Promise<void> {
       s.onload = () => bien(); s.onerror = () => malo(new Error('No se pudo cargar la Ruta'));
       document.body.appendChild(s);
     });
-    cargar('/ruta/ruta.js?v=8').then(() => cargar('/ruta/modulos.js?v=5')).then(() => cargar('/ruta/joya.js?v=4')).then(ok, (e) => { w.__rutaCargada = undefined; mal(e); });
+    cargar('/ruta/ruta.js?v=8').then(() => cargar('/ruta/modulos.js?v=6')).then(() => cargar('/ruta/joya.js?v=4')).then(ok, (e) => { w.__rutaCargada = undefined; mal(e); });
   });
   return w.__rutaCargada;
 }
 
-/** Abre la vista o el tablero pedido en la dirección (?vista=guia|dxnp, ?tablero=TDAH|TEA|DI|LEN) */
-function abrirVista(vista: string, tablero: string) {
+/** Abre la vista o el tablero pedido en la dirección (?vista=guia|dxnp, ?vista=guia&prot=TDAH|TEA|DI|LEN|PUE…, ?tablero=TDAH|TEA|DI|LEN) */
+function abrirVista(vista: string, tablero: string, prot = '') {
   const w = window as W;
+  if (vista === 'guia' && prot && w.GU_PROT?.[prot] && w.guAbrirGuia) { w.guAbrirGuia(prot); window.scrollTo({ top: 0 }); return; }
   if (tablero) {
     if (tablero === 'TDAH') w.tdIrTablero?.();
     else if (tablero === 'TEA') w.teIrTablero?.();
@@ -44,7 +45,7 @@ function abrirVista(vista: string, tablero: string) {
 export default function RutaClinica() {
   const router = useRouter();
   const sp = useSearchParams();
-  const vista = sp.get('vista') || '', tablero = sp.get('tablero') || '';
+  const vista = sp.get('vista') || '', tablero = sp.get('tablero') || '', prot = sp.get('prot') || '';
   const lista = useRef(false);
   const caja = useRef<HTMLDivElement>(null);
 
@@ -56,7 +57,7 @@ export default function RutaClinica() {
       const w = window as W;
       lista.current = true;
       const p = new URLSearchParams(window.location.search);
-      abrirVista(p.get('vista') || '', p.get('tablero') || '');
+      abrirVista(p.get('vista') || '', p.get('tablero') || '', p.get('prot') || '');
       const caso = p.get('caso'), pac = p.get('paciente'), tab = p.get('tab') || undefined;
       if (caso) setTimeout(() => w.ruAbrirCaso?.(caso, tab), 300);
       else if (pac) {
@@ -86,9 +87,9 @@ export default function RutaClinica() {
     if (!lista.current) return;
     const activa = document.querySelector('.ruta-host .view.active')?.id.replace('view-', '') || '';
     const meta = vista === 'guia' || vista === 'dxnp' ? vista : 'ruta';
-    if (!tablero && activa === meta) return; // ya está a la vista (p. ej. la cambió la propia Ruta)
-    abrirVista(vista, tablero);
-  }, [vista, tablero]);
+    if (!tablero && !prot && activa === meta) return; // ya está a la vista (p. ej. la cambió la propia Ruta)
+    abrirVista(vista, tablero, prot);
+  }, [vista, tablero, prot]);
 
   return <div ref={caja} className="ruta-host" dangerouslySetInnerHTML={{ __html: RUTA_MARCADO }} />;
 }

@@ -15,6 +15,8 @@ export const NOVEDADES: Entrega[] = [
       { t: 'Se califican solos y el resultado llega a la plataforma: «📊 Ver resultado» muestra puntajes, alertas, lectura y las respuestas. No se guarda copia fuera de la plataforma.' },
       { t: 'El enlace es corto, no lleva el nombre del paciente y sabe si lo abrieron, va a medias o ya lo contestaron.' },
       { t: 'Nuevo recorrido en «🎓 Guías → Cuestionarios en línea»: le señala paso a paso cómo mandarlos y dónde ver el resultado.' },
+      { t: 'En el menú, TDAH, TEA, DI y Lenguaje ahora abren «cómo diagnosticar»: los pasos, las pruebas y las decisiones de cada protocolo, sin elegir paciente. Nuevo atajo «🚪 Por motivo de consulta». Los tableros de casos siguen en la Ruta y en el botón «📋 Ver los casos».', centro: true },
+      { t: 'Agenda: se quitó el botón «Agendar cita»; se agenda tocando un espacio libre.' },
     ],
   },
   {

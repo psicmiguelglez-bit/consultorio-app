@@ -29,10 +29,11 @@ const SECCIONES = [
     { href: '/ruta', t: 'Ruta clínica 6-18', i: '🧭' },
     { href: '/pruebas', t: 'Pruebas del paciente', i: '✏️' },
     { href: '/psicofarma', t: 'PsicoFarma', i: '💊' },
-    { href: '/ruta?tablero=TDAH', t: 'TDAH · seguimiento', i: '⚡' },
-    { href: '/ruta?tablero=TEA', t: 'TEA · casos', i: '🧩' },
-    { href: '/ruta?tablero=DI', t: 'DI · casos', i: '📐' },
-    { href: '/ruta?tablero=LEN', t: 'Lenguaje · casos', i: '📖' },
+    { href: '/ruta?vista=guia&prot=TDAH', t: 'TDAH · cómo diagnosticar', i: '⚡' },
+    { href: '/ruta?vista=guia&prot=TEA', t: 'TEA · cómo diagnosticar', i: '🧩' },
+    { href: '/ruta?vista=guia&prot=DI', t: 'DI · cómo diagnosticar', i: '📐' },
+    { href: '/ruta?vista=guia&prot=LEN', t: 'Lenguaje · cómo diagnosticar', i: '📖' },
+    { href: '/ruta?vista=guia&prot=PUE', t: 'Por motivo de consulta', i: '🚪' },
     { href: '/ruta?vista=guia', t: 'Guía de sesiones', i: '📚' },
     { href: '/biblioteca', t: 'Biblioteca', i: '🏛️' },
     { href: '/materiales', t: 'Materiales de intervención', i: '🧰' },
@@ -69,7 +70,7 @@ export default function Navegacion({ nombre, rol = 'admin', plataforma = false, 
   // En la Ruta las vistas viven en la misma página (?vista=guia|dxnp)
   const [vistaRuta, setVistaRuta] = useState('');
   useEffect(() => {
-    const leer = () => setVistaRuta(new URLSearchParams(window.location.search).get('vista') || '');
+    const leer = () => { const q = new URLSearchParams(window.location.search); const v = q.get('vista') || '', p = q.get('prot') || ''; setVistaRuta(v && p ? v + '&prot=' + p : v); };
     leer();
     window.addEventListener('ruta-vista', leer); window.addEventListener('popstate', leer);
     return () => { window.removeEventListener('ruta-vista', leer); window.removeEventListener('popstate', leer); };
