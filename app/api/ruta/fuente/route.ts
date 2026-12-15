@@ -35,16 +35,23 @@ export async function POST(req: Request) {
   const sid = String(cfg?.spreadsheet_id || '').trim();
   if (!sid) return NextResponse.json({ error: `Falta el SpreadsheetId de ${cfg?.nombre || fuente} en ⚙️ Configuración de la Ruta.`, codigo: 'sin-hoja' }, { status: 400 });
 
+  // Puede haber varias hojas para un mismo programa (p. ej. padres y maestros): IDs separados por coma
+  const sids = sid.split(/[\s,;]+/).filter(Boolean).slice(0, 4);
   const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 24000);
   try {
-    const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ k: clave, accion: 'buscar', sid, id: pid, nombre }), redirect: 'follow', signal: ctl.signal, cache: 'no-store' });
-    const txt = await r.text();
-    let j: { ok?: boolean; error?: string; nombre?: string; registros?: unknown[] };
-    try { j = JSON.parse(txt); } catch { return NextResponse.json({ error: 'El Puente de resultados no contestó bien (revise que esté implementado como aplicación web).' }, { status: 502 }); }
-    if (!j.ok) return NextResponse.json({ error: 'Puente: ' + (j.error || 'error') }, { status: 502 });
-    await sb.from('bitacora').insert({ consultorio_id: cid, user_id: user.id, accion: 'LEER_FUENTE', tabla: fuente, registro_id: pid, detalle: `${(j.registros || []).length} registro(s)` });
-    return NextResponse.json({ ok: true, nombre: j.nombre || cfg?.nombre || fuente, registros: j.registros || [] });
+    const partes = await Promise.all(sids.map(async (uno) => {
+      const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ k: clave, accion: 'buscar', sid: uno, id: pid, nombre }), redirect: 'follow', signal: ctl.signal, cache: 'no-store' });
+      const txt = await r.text();
+      let j: { ok?: boolean; error?: string; nombre?: string; registros?: unknown[] };
+      try { j = JSON.parse(txt); } catch { throw new Error('El Puente de resultados no contestó bien (revise que esté implementado como aplicación web).'); }
+      if (!j.ok) throw new Error('Puente: ' + (j.error || 'error'));
+      return j;
+    }));
+    const registros = partes.flatMap((j) => j.registros || []);
+    await sb.from('bitacora').insert({ consultorio_id: cid, user_id: user.id, accion: 'LEER_FUENTE', tabla: fuente, registro_id: pid, detalle: `${registros.length} registro(s)` });
+    return NextResponse.json({ ok: true, nombre: partes.map((j) => j.nombre).filter(Boolean).join(' + ') || cfg?.nombre || fuente, registros });
   } catch (e) {
-    return NextResponse.json({ error: (e as Error).name === 'AbortError' ? 'La hoja tardó demasiado en contestar.' : 'No se pudo conectar con el Puente de resultados.' }, { status: 504 });
+    const m = (e as Error).name === 'AbortError' ? 'La hoja tardó demasiado en contestar.' : (e as Error).message.startsWith('Puente') || (e as Error).message.startsWith('El Puente') ? (e as Error).message : 'No se pudo conectar con el Puente de resultados.';
+    return NextResponse.json({ error: m }, { status: 502 });
   } finally { clearTimeout(tm); }
 }
