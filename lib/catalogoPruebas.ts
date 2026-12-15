@@ -5,7 +5,7 @@
  */
 
 export type Area = 'Inteligencia' | 'Atención y FE' | 'Memoria' | 'Aprendizaje' | 'Lenguaje' | 'Autismo' | 'TDAH' | 'Ánimo y ansiedad'
-  | 'Conducta' | 'Adaptativa' | 'Sensorial' | 'Desarrollo temprano' | 'Visomotor' | 'Personalidad' | 'Barrido general' | 'Sueño' | 'Vocacional';
+  | 'Conducta' | 'Adaptativa' | 'Sensorial' | 'Desarrollo temprano' | 'Visomotor' | 'Personalidad' | 'Barrido general' | 'Sueño' | 'Vocacional' | 'Trauma' | 'Tercera generación';
 export type Informante = 'Padres' | 'Maestro' | 'Autoinforme' | 'Aplicación directa' | 'Entrevista' | 'Observación';
 
 export type Prueba = {
@@ -29,7 +29,7 @@ export type Prueba = {
 };
 
 export const AREAS: Area[] = ['Inteligencia', 'Atención y FE', 'Memoria', 'Aprendizaje', 'Lenguaje', 'TDAH', 'Autismo', 'Ánimo y ansiedad', 'Conducta',
-  'Adaptativa', 'Sensorial', 'Desarrollo temprano', 'Visomotor', 'Barrido general', 'Personalidad', 'Sueño', 'Vocacional'];
+  'Adaptativa', 'Sensorial', 'Desarrollo temprano', 'Visomotor', 'Barrido general', 'Personalidad', 'Sueño', 'Vocacional', 'Trauma', 'Tercera generación'];
 
 export const PRUEBAS: Prueba[] = [
   // ---------- Inteligencia ----------
@@ -232,6 +232,19 @@ export const PRUEBAS: Prueba[] = [
     evalua: 'Creencias irracionales según la terapia racional emotiva.', uso: 'Planear terapia cognitivo-conductual en adolescentes y adultos.', edad: [14, 99], edadTxt: 'Adolescentes y adultos', informantes: ['Autoinforme'], tiempo: '15 a 20 min', sustitutos: [], revisar: 'Confirmar la versión que tiene el centro.' },
   { id: 'CHASIDE', nombre: 'CHASIDE', completo: 'Test de Orientación Vocacional CHASIDE', autores: 'Adaptación de uso escolar (autor no especificado en la copia del centro)', areas: ['Vocacional'],
     evalua: 'Intereses y aptitudes por áreas ocupacionales.', uso: 'Orientación vocacional en secundaria y preparatoria.', edad: [13, 19], edadTxt: 'Secundaria y preparatoria', informantes: ['Autoinforme'], tiempo: '20 min', sustitutos: [], revisar: 'Confirmar autoría en el material.' },
+  { id: 'CATS', nombre: 'CATS', completo: 'Tamizaje de Trauma para Niños y Adolescentes (Child and Adolescent Trauma Screen)', autores: 'Cedric Sachser, Lucy Berliner, Lutz Goldbeck y colaboradores', areas: ['Trauma', 'Ánimo y ansiedad'], libre: true,
+    evalua: 'Hechos difíciles vividos y síntomas de estrés postraumático del DSM-5 en las últimas dos semanas, con su afectación.', uso: 'Descartar trauma cuando el motivo es atención, conducta o ánimo (el trauma puede imitar al TDAH). 15 a 24 moderado; 25 o más, probable TEPT.',
+    edad: [7, 17], edadTxt: '7 a 17 años (hay forma para cuidadores de 3 a 6)', informantes: ['Autoinforme', 'Padres'], tiempo: '5 a 10 min', sustitutos: [] },
+  { id: 'AAQ-II', nombre: 'AAQ-II', completo: 'Cuestionario de Aceptación y Acción II', autores: 'Frank W. Bond y colaboradores', areas: ['Tercera generación'], libre: true,
+    evalua: 'Inflexibilidad psicológica y evitación experiencial (7 frases).', uso: 'Medida de proceso en terapia de aceptación y compromiso (ACT): antes, durante y después.', edad: [18, 99], edadTxt: 'Adultos', informantes: ['Autoinforme'], tiempo: '3 min', sustitutos: [] },
+  { id: 'AFQ-Y8', nombre: 'AFQ-Y8', completo: 'Cuestionario de Evitación y Fusión para Jóvenes (forma breve)', autores: 'Laurie A. Greco, Wendy Lambert y Ruth A. Baer', areas: ['Tercera generación'], libre: true,
+    evalua: 'Evitación experiencial y fusión cognitiva en niños y adolescentes.', uso: 'Medida de proceso para ACT con niños y adolescentes.', edad: [9, 17], edadTxt: '9 a 17 años', informantes: ['Autoinforme'], tiempo: '3 min', sustitutos: [] },
+  { id: 'CAMM', nombre: 'CAMM', completo: 'Medida de Atención Plena para Niños y Adolescentes', autores: 'Laurie A. Greco, Ruth A. Baer y Gregory T. Smith', areas: ['Tercera generación'], libre: true,
+    evalua: 'Atención al presente y aceptación sin juicio de pensamientos y emociones.', uso: 'Medida de proceso en intervenciones de atención plena con niños y adolescentes.', edad: [10, 17], edadTxt: '10 a 17 años', informantes: ['Autoinforme'], tiempo: '3 min', sustitutos: [] },
+  { id: 'MAAS', nombre: 'MAAS', completo: 'Escala de Conciencia y Atención Plena', autores: 'Kirk Warren Brown y Richard M. Ryan', areas: ['Tercera generación'], libre: true,
+    evalua: 'Atención y conciencia del momento presente en la vida diaria.', uso: 'Medida de proceso en programas de atención plena en adultos.', edad: [18, 99], edadTxt: 'Adultos', informantes: ['Autoinforme'], tiempo: '5 min', sustitutos: [] },
+  { id: 'SCS-SF', nombre: 'SCS-SF', completo: 'Escala de Autocompasión, forma breve', autores: 'Filip Raes, Elizabeth Pommier, Kristin Neff y Dinska Van Gucht', areas: ['Tercera generación'], libre: true,
+    evalua: 'Autocompasión total y sus seis componentes (amabilidad, humanidad compartida, atención plena y sus opuestos).', uso: 'Medida de proceso en terapia centrada en la compasión y atención plena.', edad: [14, 99], edadTxt: 'Adolescentes mayores y adultos', informantes: ['Autoinforme'], tiempo: '3 min', sustitutos: [] },
 ];
 
 export const PRUEBA_POR_ID: Record<string, Prueba> = Object.fromEntries(PRUEBAS.map((p) => [p.id, p]));

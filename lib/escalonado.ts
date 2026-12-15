@@ -83,7 +83,7 @@ export function alertasRiesgo(escalas: EscalaRuta[]): string[] {
 }
 
 // Nombre en la Ruta → ficha del catálogo (incluye los que la Ruta no maneja como escala)
-const ID_EXTRA: Record<string, string> = { 'AQ': 'AQ', 'CAT-Q': 'CATQ', 'M-CHAT-R/F': 'MCHAT', 'ASRS-V1.1': 'ASRS-TDAH', 'WISC': 'WISC-IV', 'WPPSI': 'WPPSI', 'WAIS-IV': 'WAIS-IV', 'NEUROPSI': 'NEUROPSI', 'ENI-2': 'ENI-2' };
+const ID_EXTRA: Record<string, string> = { 'CATS': 'CATS', 'Hábitos de sueño': 'SUENO', 'AQ': 'AQ', 'CAT-Q': 'CATQ', 'M-CHAT-R/F': 'MCHAT', 'ASRS-V1.1': 'ASRS-TDAH', 'WISC': 'WISC-IV', 'WPPSI': 'WPPSI', 'WAIS-IV': 'WAIS-IV', 'NEUROPSI': 'NEUROPSI', 'ENI-2': 'ENI-2' };
 const fichaDe = (inst: string) => pruebaDeRuta(inst) || PRUEBA_POR_ID[ID_EXTRA[inst] || ''];
 
 export function planEscalonado(edad: number | null, afect: Set<Afectacion>, escalas: EscalaRuta[], disponibles: Set<string>): { sugeridas: Sugerencia[]; otras: EscalaRuta[] } {
@@ -125,6 +125,13 @@ export function planEscalonado(edad: number | null, afect: Set<Afectacion>, esca
     // Preescolar (3 a 4 años): el SNAP-IV empieza a los 5; el Conners abreviado de padres cubre desde los 3
     if ((A('ATENCION') || A('CONDUCTA')) && e !== null && e >= 3 && e < 5) add('Conners', 'Padres', 1, 'Atención o conducta en preescolar: Conners abreviado de padres (el SNAP-IV es desde los 5 años)');
   }
+  // Trauma: puede imitar al TDAH y a la conducta (CATS, uso libre)
+  if ((A('ATENCION') || A('CONDUCTA') || A('EMOCIONAL')) && e !== null && e >= 7 && e <= 17) {
+    add('CATS', 'Padres', 1, 'Descartar trauma: puede verse como inatención, inquietud o explosiones (CATS 15 o más pide entrevista de trauma)');
+    if (e >= 11) add('CATS', 'Autoinforme', 1, 'El adolescente reporta mejor lo que vivió y lo que siente');
+  }
+  // Sueño: dormir mal imita la inatención
+  if (A('ATENCION') && e !== null && e >= 3 && e <= 17) add('Hábitos de sueño', 'Padres', 1, 'Descartar que el mal dormir, el ronquido o las pantallas expliquen la inatención');
   // Preescolar en la escuela: forma de maestros del Conners (4 a 12 años)
   if ((A('ATENCION') || A('CONDUCTA')) && e !== null && e >= 4 && e < 5) add('Conners', 'Maestro', 1, 'El TDAH tiene que verse en dos ambientes: Conners de maestros en preescolar');
   // Maestro: solo lo indispensable

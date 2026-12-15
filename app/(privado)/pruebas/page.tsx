@@ -137,7 +137,7 @@ function Plan({ codigo }: { codigo: string }) {
   if (error) return <p className="error">{error}</p>;
   if (!pac || !plan || caso === undefined) return <p className="mutado">Cargando…</p>;
 
-  const porAgregar = (n: number) => plan.sugeridas.filter((s) => s.nivel === n && !s.enRuta && !s.soloSesion && s.instrumento !== 'M-CHAT-R/F' && s.instrumento !== 'ASRS-V1.1' && s.instrumento !== 'AQ');
+  const porAgregar = (n: number) => plan.sugeridas.filter((s) => s.nivel === n && !s.enRuta && !s.soloSesion && s.instrumento !== 'M-CHAT-R/F' && s.instrumento !== 'ASRS-V1.1' && s.instrumento !== 'AQ' && s.instrumento !== 'CATS' && s.instrumento !== 'Hábitos de sueño');
   const n1 = porAgregar(1), n2 = porAgregar(2);
   const pendientesDe = (inf: string) => esc.filter((x) => x.Informante === inf && (x.Estado === 'PENDIENTE' || x.Estado === 'ENVIADA')).length;
   const enlaceRuta = caso ? `/ruta?caso=${encodeURIComponent(caso.codigo)}&tab=ESC` : `/ruta?paciente=${encodeURIComponent(pac.codigo)}`;
