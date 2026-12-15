@@ -12,6 +12,12 @@ export const NOVEDADES: Entrega[] = [
     items: [
       { t: 'En la Ruta clínica → Escalas, cada escala del «Orden de entrega» con 📲 abre su programa: mándela por WhatsApp a los papás o al maestro (varias en un solo mensaje), copie el mensaje o llénela aquí en el consultorio.', centro: true },
       { t: 'Cuando la contestan en línea, la escala se marca sola como devuelta con su fecha.', centro: true },
+      { t: 'SNAP-IV unificado: la Ruta y el módulo de TDAH usan el promedio por pregunta con los cortes de Swanson.', centro: true },
+      { t: 'TDAH: nueva rama G en Profundidad B y observación en el aula de 15 minutos desde el portal de escuelas.', centro: true },
+      { t: 'WISC-IV y BETA-III con su propia clasificación Wechsler.', centro: true },
+      { t: 'Escalas: DSM-5 Nivel 1 de padres en la primera tanda; SCARED con autoinforme del niño y comparación padres-niño.', centro: true },
+      { t: 'Programas conectados en línea: SNAP-IV, SDQ, SRS-2, SCQ, CMASR-2, SCARED, AMAS-A, WISC-IV, BANPE, Stroop y Conners abreviado (padres 48, maestros 39 o breve 9), que califican solos.', centro: true },
+      { t: 'Alta: nueva fuente «Universidad» y nuevo tipo de servicio «Proceso universidad».' },
     ],
   },
   {

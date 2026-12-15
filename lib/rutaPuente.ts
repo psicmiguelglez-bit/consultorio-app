@@ -124,7 +124,7 @@ async function configLista() {
 const CLAVE_LINK: Record<string, string> = {
   BRIEF2: 'brief2', CBCL: 'cbcl', VINELAND: 'vineland', PS2: 'perfilsensorial2', SRS2: 'srs2', VANDERBILT: 'vanderbilt', ADIR: 'adir',
   AUTISMO_CUEST: 'filtrotea', ESTADO_MENTAL: 'entrevistaconelnino', AUTOESTIMA: 'rosenberg', LSB50: 'lsb50', CDI: 'cdi', AMASA: 'amasa',
-  CONNERS: 'conners', SCARED: 'scared', STROOP: 'stroop', BANFE2: 'banfe2', BANPE: 'banpe', CMASR: 'cmasr', WISC: 'wisc', SDQ: 'sdq',
+  CONNERS: 'connersabreviad', SCARED: 'scared', STROOP: 'stroop', BANFE2: 'banfe2', BANPE: 'banpe', CMASR: 'cmasr', WISC: 'wisc', SDQ: 'sdq',
   SNAP: 'snap', DSM1: 'dsm5nivel1', NEUROPSI: 'neuropsi', SCQ: 'scq', ANAMNESIS_INF: 'anamnesisinfantil',
 };
 
