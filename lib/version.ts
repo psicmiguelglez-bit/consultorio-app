@@ -16,6 +16,7 @@ export const NOVEDADES: Entrega[] = [
       { t: 'El enlace es corto, no lleva el nombre del paciente y sabe si lo abrieron, va a medias o ya lo contestaron.' },
       { t: 'Nuevo recorrido en «🎓 Guías → Cuestionarios en línea»: le señala paso a paso cómo mandarlos y dónde ver el resultado.' },
       { t: 'En el menú, TDAH, TEA, DI y Lenguaje ahora abren «cómo diagnosticar»: los pasos, las pruebas y las decisiones de cada protocolo, sin elegir paciente. Nuevo atajo «🚪 Por motivo de consulta». Los tableros de casos siguen en la Ruta y en el botón «📋 Ver los casos».', centro: true },
+      { t: 'Seis protocolos nuevos de «cómo diagnosticar» (6 a 18 años, DSM-5-TR): ansiedad, depresión, conducta (TND/TC), trauma y estrés, TOC y tics; cada uno con sesiones, pruebas, precauciones y decisiones.', centro: true },
       { t: 'Agenda: se quitó el botón «Agendar cita»; se agenda tocando un espacio libre.' },
     ],
   },
