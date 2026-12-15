@@ -83,7 +83,7 @@ export function alertasRiesgo(escalas: EscalaRuta[]): string[] {
 }
 
 // Nombre en la Ruta → ficha del catálogo (incluye los que la Ruta no maneja como escala)
-const ID_EXTRA: Record<string, string> = { 'M-CHAT-R/F': 'MCHAT', 'ASRS-V1.1': 'ASRS-TDAH', 'WISC': 'WISC-IV', 'WPPSI': 'WPPSI', 'WAIS-IV': 'WAIS-IV', 'NEUROPSI': 'NEUROPSI', 'ENI-2': 'ENI-2' };
+const ID_EXTRA: Record<string, string> = { 'AQ': 'AQ', 'CAT-Q': 'CATQ', 'M-CHAT-R/F': 'MCHAT', 'ASRS-V1.1': 'ASRS-TDAH', 'WISC': 'WISC-IV', 'WPPSI': 'WPPSI', 'WAIS-IV': 'WAIS-IV', 'NEUROPSI': 'NEUROPSI', 'ENI-2': 'ENI-2' };
 const fichaDe = (inst: string) => pruebaDeRuta(inst) || PRUEBA_POR_ID[ID_EXTRA[inst] || ''];
 
 export function planEscalonado(edad: number | null, afect: Set<Afectacion>, escalas: EscalaRuta[], disponibles: Set<string>): { sugeridas: Sugerencia[]; otras: EscalaRuta[] } {
@@ -122,7 +122,11 @@ export function planEscalonado(edad: number | null, afect: Set<Afectacion>, esca
     else if (A('SENSORIAL') && entre(0, 14.99)) add('Perfil Sensorial 2', 'Padres', 1, 'Reacciones sensoriales señaladas en el motivo');
     // Si hay atención Y autismo, el SCQ entra igual (corto y decisivo)
     if ((A('ATENCION') || A('CONDUCTA')) && A('SOCIAL') && entre(4, 99)) add('SCQ', 'Padres', 1, 'Tamizaje de autismo por historia del desarrollo (corte 15)');
+    // Preescolar (3 a 4 años): el SNAP-IV empieza a los 5; el Conners abreviado de padres cubre desde los 3
+    if ((A('ATENCION') || A('CONDUCTA')) && e !== null && e >= 3 && e < 5) add('Conners', 'Padres', 1, 'Atención o conducta en preescolar: Conners abreviado de padres (el SNAP-IV es desde los 5 años)');
   }
+  // Preescolar en la escuela: forma de maestros del Conners (4 a 12 años)
+  if ((A('ATENCION') || A('CONDUCTA')) && e !== null && e >= 4 && e < 5) add('Conners', 'Maestro', 1, 'El TDAH tiene que verse en dos ambientes: Conners de maestros en preescolar');
   // Maestro: solo lo indispensable
   if (!adulto && entre(5, 18)) {
     if (A('ATENCION') || A('CONDUCTA')) add('SNAP-IV', 'Maestro', 1, 'El TDAH tiene que verse en dos ambientes: la escuela');
@@ -136,6 +140,8 @@ export function planEscalonado(edad: number | null, afect: Set<Afectacion>, esca
     else if (adulto) add('LSB-50', 'Autoinforme', 1, 'Malestar emocional en el adulto');
   }
   if (adulto && A('ATENCION')) add('ASRS-V1.1', 'Autoinforme', 1, 'Tamizaje de TDAH en adultos (parte A)');
+  // Autismo desde los 16 años: cuestionario TEA adultos (AQ-10 primero; si sale 6 o más, AQ + EQ + CAT-Q)
+  if (A('SOCIAL') && e !== null && e >= 16) add('AQ', 'Autoinforme', 1, 'Cuestionario de autismo (TEA adultos): AQ-10 primero; si sale 6 o más, el AQ completo con EQ y CAT-Q (mismo programa)');
 
   // ===================== Nivel 2 · solo si el tamizaje salió alto =====================
   const tdahAlto = alto('SNAP-IV') || algunoNum('CBCL', 't_aten', 67) || r('SDQ', 'hiper').includes('anormal');

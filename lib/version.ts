@@ -18,6 +18,7 @@ export const NOVEDADES: Entrega[] = [
       { t: 'En el menú, TDAH, TEA, DI y Lenguaje ahora abren «cómo diagnosticar»: los pasos, las pruebas y las decisiones de cada protocolo, sin elegir paciente. Nuevo atajo «🚪 Por motivo de consulta». Los tableros de casos siguen en la Ruta y en el botón «📋 Ver los casos».', centro: true },
       { t: 'Seis protocolos nuevos de «cómo diagnosticar» (6 a 18 años, DSM-5-TR): ansiedad, depresión, conducta (TND/TC), trauma y estrés, TOC y tics; cada uno con sesiones, pruebas, precauciones y decisiones.', centro: true },
       { t: 'Agenda: se quitó el botón «Agendar cita»; se agenda tocando un espacio libre.' },
+      { t: 'Pruebas del paciente: en preescolar (3 y 4 años) con atención o conducta se sugiere el Conners abreviado de padres y de maestros; desde los 16 años con sospecha de autismo, el cuestionario TEA adultos (AQ-10 y, si sale alto, AQ + EQ + CAT-Q).' },
     ],
   },
   {
