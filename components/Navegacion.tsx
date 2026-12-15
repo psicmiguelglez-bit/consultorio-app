@@ -85,7 +85,7 @@ export default function Navegacion({ nombre, rol = 'admin', plataforma = false, 
   const ini = nombre.replace(/^(Mtro|Mtra|Lic|Dr|Dra)\.?\s+/i, '').split(' ').filter(Boolean).slice(0, 2).map((x) => x[0]).join('').toUpperCase();
   return (
     <aside className="sidebar">
-      {(plataforma ? [...SECCIONES, { t: 'Plataforma Brújula', links: [{ href: '/plataforma', t: 'Clientes y pagos', i: '🌐' }] }] : SECCIONES).map((s) => ({ ...s, links: s.links.filter((l) => l.href === '/plataforma' || (!oculto(rol, l.href) && (centro || l.href !== '/escuelas'))) })).filter((s) => s.links.length).map((s) => (
+      {(plataforma ? [...SECCIONES, { t: 'Plataforma Brújula', links: [{ href: '/plataforma', t: 'Clientes y pagos', i: '🌐' }, { href: '/mantenimiento', t: 'Mantenimiento', i: '🛠️' }] }] : SECCIONES).map((s) => ({ ...s, links: s.links.filter((l) => l.href === '/plataforma' || l.href === '/mantenimiento' || (!oculto(rol, l.href) && (centro || l.href !== '/escuelas'))) })).filter((s) => s.links.length).map((s) => (
         <div key={s.t}>
           <div className="nav-sec">{s.t}</div>
           {s.links.map((l) => (
