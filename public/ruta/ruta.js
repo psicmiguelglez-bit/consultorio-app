@@ -1234,7 +1234,7 @@ function ruCerrarModal() { var m = document.getElementById('ru-modal-bg'); if (m
 /* =========================================================
    CASO
    ========================================================= */
-var RU_TABS = [['RES', 'Resumen'], ['S0', 'S0 Triaje'], ['S1', 'S1 Entrevista'], ['ESC', 'Escalas'], ['S2', 'S2 Inteligencia'], ['S3', 'S3 NEUROPSI'], ['S4', 'S4 Prof. A'], ['S5', 'S5 Prof. B'], ['S6', 'Gabinete'], ['S7', 'S6 Devolución'], ['S8', 'S7 Escuela'], ['PUN', 'Puntajes'], ['HIP', 'Hipótesis y manuales'], ['INF', 'Informes'], ['PRU', '📚 Pruebas']];
+var RU_TABS = [['RES', 'Resumen'], ['S0', 'S0 Triaje'], ['S1', 'S1 Entrevista'], ['ESC', 'Escalas'], ['S2', 'S2 Inteligencia'], ['S3', 'S3 NEUROPSI'], ['S4', 'S4 Prof. A'], ['S5', 'S5 Prof. B'], ['S6', 'Gabinete'], ['S7', 'S6 Devolución'], ['S8', 'S7 Escuela'], ['PUN', 'Puntajes'], ['HIP', 'Hipótesis y manuales'], ['INF', 'Informes'], ['RSL', '📂 Resultados'], ['PRU', '📚 Pruebas']];
 
 function ruAbrirCaso(casoId, tab) {
   ruGuardarSiSucio(function () {
@@ -1276,6 +1276,7 @@ function ruPintarTab() {
   else if (t === 'HIP') b.innerHTML = ruVistaHipotesis();
   else if (t === 'INF') b.innerHTML = ruVistaInformes();
   else if (t === 'PRU') b.innerHTML = ruVistaPruebas();
+  else if (t === 'RSL') { b.innerHTML = ruVistaResultados(); ruCargarResultados(false); }
   else b.innerHTML = ruVistaSesion(t);
   ruEnlazar(b);
   ruMarcarGuardado();
@@ -3706,4 +3707,85 @@ function ruAulaTraer() {
     D.d_ajustes = (D.d_ajustes ? D.d_ajustes + '\n' : '') + 'Observación de la escuela (' + o.autor + ', ' + o.fecha + '): ' + o.texto;
     ruSucio(); var y = window.scrollY; ruPintarTab(); window.scrollTo(0, y); ruToast('Observación traída: ' + o.alumno + '% contra ' + o.par + '%');
   });
+}
+
+
+/* ════════════════════════════════════════════════════════════
+ * RESULTADOS DEL PACIENTE (v8.30) · Ruta → caso → 📂 Resultados
+ * Todo lo que el paciente ya resolvió: cuestionarios en línea de la plataforma
+ * y registros en las hojas de los programas de pruebas (por ID o por nombre).
+ * ════════════════════════════════════════════════════════════ */
+function ruCallQuieto(fn, args, ok, mal) {
+  if (typeof google === 'undefined' || !google.script) { mal && mal('Sin conexión'); return; }
+  var r = google.script.run.withSuccessHandler(function (res) { if (res && res.ok === false) mal && mal(res.error || 'Error'); else ok && ok(res); })
+    .withFailureHandler(function (e) { mal && mal(e && e.message ? e.message : String(e)); });
+  r[fn].apply(r, [currentToken].concat(args || []));
+}
+function ruVistaResultados() {
+  return '<div class="ru-sec"><h4><span>📂 Pruebas que ya resolvió ' + ruEsc(ruNombre()) + '</span><button class="ru-btn sm" onclick="ruCargarResultados(true)">🔄 Volver a buscar</button></h4><div class="ru-body">' +
+    '<p class="ru-mini">Reúne en un solo lugar los cuestionarios contestados en línea y lo que guardaron tus programas de pruebas en sus hojas, buscando por el ID <b>' + ruEsc(RU.caso.PatientID) + '</b> o por el nombre. Lo que coincide solo por nombre se marca para que lo verifiques. Para pasar puntajes a la Ruta, usa «⇩ Traer de mi programa» en la pestaña Escalas.</p>' +
+    '<div id="ru-rsl-est" class="ru-mini" style="margin-top:6px"></div></div></div><div id="ru-rsl"></div>';
+}
+function ruCargarResultados(forzar) {
+  var c = RU.caso; if (!c) return;
+  if (!forzar && RU._rsl && RU._rsl.caso === c.CasoID) { ruPintarResultados(); return; }
+  RU._rsl = { caso: c.CasoID, envios: null, fuentes: [], res: {}, pend: 0 };
+  ruPintarResultados();
+  ruCallQuieto('ruta_enviosContestados', [c.PatientID], function (r) { RU._rsl.envios = r.envios || []; ruPintarResultados(); }, function (m) { RU._rsl.envios = []; RU._rsl.errEnv = m; ruPintarResultados(); });
+  ruCallQuieto('ruta_fuentesConectadas', [], function (r) {
+    var F = r.fuentes || [], i = 0; RU._rsl.fuentes = F; RU._rsl.pend = F.length; ruPintarResultados();
+    function sig() {
+      if (i >= F.length || !RU._rsl || RU._rsl.caso !== c.CasoID) return;
+      var f = F[i++];
+      ruCallQuieto('ruta_buscarEnFuente', [f.Clave, c.PatientID, c.NombrePaciente], function (res) { RU._rsl.res[f.Clave] = { regs: res.registros || [], hoja: res.nombre }; fin(); },
+        function (m) { RU._rsl.res[f.Clave] = { error: m }; fin(); });
+    }
+    function fin() { RU._rsl.pend--; ruPintarResultados(); sig(); }
+    sig(); sig(); sig();   // tres programas a la vez
+  }, function (m) { RU._rsl.errFuentes = m; ruPintarResultados(); });
+}
+function ruRslTxt(d, re) { var k = Object.keys(d).filter(function (x) { return re.test(ruNormK(x)); })[0]; return k ? String(d[k]) : ''; }
+function ruPintarResultados() {
+  var box = document.getElementById('ru-rsl'), est = document.getElementById('ru-rsl-est'), R = RU._rsl;
+  if (!box || !R) return;
+  var h = '';
+  // 1. Cuestionarios en línea de la plataforma
+  h += '<div class="ru-sec"><h4><span>📲 Cuestionarios en línea (plataforma)</span></h4><div class="ru-body">';
+  if (R.envios === null) h += '<p class="ru-mini">Buscando…</p>';
+  else if (!R.envios.length) h += '<p class="ru-mini">' + (R.errEnv ? 'No se pudo leer: ' + ruEsc(R.errEnv) : 'Ninguno contestado todavía.') + '</p>';
+  else h += R.envios.map(function (e) {
+    var r = e.Resumen || {}, lect = r.lectura || r.Ruta_Lectura || '', al = (r.alertas || []).join ? (r.alertas || []).join(' · ') : String(r.alertas || '');
+    var tabla = (r.tabla || []).slice(0, 12).map(function (t) { return '<b>' + ruEsc(t.n) + '</b><span>' + ruEsc(t.v) + (t.alto ? ' ⚠️' : '') + '</span>'; }).join('');
+    return '<div class="ru-sec" style="margin:8px 0"><h4><span>' + ruEsc(String(e.Prueba || '').replace(/^Brújula · /, '')) + ' · ' + ruEsc(e.Informante || '') + ' · ' + ruEsc(e.Fecha || '') + '</span></h4><div class="ru-body">' +
+      (lect ? '<p>' + ruEsc(lect) + '</p>' : '') + (al ? '<div class="ru-al amarillo" style="margin-top:6px">' + ruEsc(al) + '</div>' : '') +
+      (tabla ? '<details style="margin-top:6px"><summary class="ru-mini" style="cursor:pointer">Ver puntajes</summary><div class="ru-kv">' + tabla + '</div></details>' : '') +
+      (!lect && !tabla ? '<p class="ru-mini">Contestado. Ábrelo en el perfil del paciente → Cuestionarios en línea → «Ver resultado».</p>' : '') + '</div></div>';
+  }).join('');
+  h += '</div></div>';
+  // 2. Programas de pruebas (hojas de Google)
+  h += '<div class="ru-sec"><h4><span>📊 Programas de pruebas (tus hojas de Google)</span></h4><div class="ru-body">';
+  if (R.errFuentes) h += '<p class="ru-mini">No se pudo leer la configuración: ' + ruEsc(R.errFuentes) + '</p>';
+  else if (!R.fuentes.length) h += '<p class="ru-mini">Ningún programa tiene su <b>SpreadsheetId</b>. Escríbelo en <a href="#" onclick="ruAbrirConfig();return false">⚙️ Configuración</a> (lo que va entre /d/ y /edit en el enlace de la hoja de resultados de cada programa).</p>';
+  else {
+    var con = [], sin = [], err = [];
+    R.fuentes.forEach(function (f) { var x = R.res[f.Clave]; if (!x) return; if (x.error) err.push([f, x]); else if (x.regs.length) con.push([f, x]); else sin.push(f); });
+    h += con.map(function (p) {
+      var f = p[0], x = p[1];
+      return '<div class="ru-sec" style="margin:8px 0"><h4><span>' + ruEsc(f.Nombre) + ' · ' + x.regs.length + ' registro(s)</span></h4><div class="ru-body">' + x.regs.slice().reverse().map(function (r) {
+        var d = r.datos || {}, fecha = ruRslTxt(d, /fecha|timestamp|marca temporal/), lect = d.Ruta_Lectura || '', al = d.Ruta_Alertas || '', forma = ruRslTxt(d, /^(forma|informante|aplicacion|modo)$/);
+        var keys = Object.keys(d);
+        return '<div style="border-top:1px solid #e5e7eb;padding:6px 0"><div class="ru-mini">' + ruEsc(fecha || ('Hoja «' + r.hoja + '», fila ' + r.fila)) + (forma ? ' · ' + ruEsc(forma) : '') + (r.porNombre ? ' · <span class="ru-chip eq">coincide por nombre: verifícalo</span>' : '') + '</div>' +
+          (lect ? '<p style="margin:4px 0">' + ruEsc(lect) + '</p>' : '') + (al ? '<div class="ru-al amarillo">' + ruEsc(al) + '</div>' : '') +
+          '<details><summary class="ru-mini" style="cursor:pointer">Ver todos los datos (' + keys.length + ')</summary><div class="ru-kv" style="max-height:260px;overflow:auto">' + keys.slice(0, 150).map(function (k) { return '<b>' + ruEsc(k) + '</b><span>' + ruEsc(String(d[k]).substring(0, 300)) + '</span>'; }).join('') + '</div></details></div>';
+      }).join('') + '</div></div>';
+    }).join('');
+    if (sin.length) h += '<p class="ru-mini" style="margin-top:8px">Sin registros de este paciente: ' + sin.map(function (f) { return ruEsc(f.Nombre); }).join(', ') + '.</p>';
+    if (err.length) h += '<div class="ru-al amarillo" style="margin-top:8px">No se pudieron leer: ' + err.map(function (p) { return ruEsc(p[0].Nombre) + ' (' + ruEsc(p[1].error) + ')'; }).join(' · ') + '</div>';
+  }
+  h += '</div></div>';
+  box.innerHTML = h;
+  if (est) {
+    var tot = R.fuentes.length, listos = Object.keys(R.res).length;
+    est.innerHTML = R.pend > 0 ? '⏳ Revisando programas: ' + listos + ' de ' + tot + '…' : (tot ? '✅ Revisados ' + tot + ' programas.' : '');
+  }
 }

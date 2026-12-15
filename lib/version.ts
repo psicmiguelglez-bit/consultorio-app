@@ -19,6 +19,7 @@ export const NOVEDADES: Entrega[] = [
       { t: 'Seis protocolos nuevos de «cómo diagnosticar» (6 a 18 años, DSM-5-TR): ansiedad, depresión, conducta (TND/TC), trauma y estrés, TOC y tics; cada uno con sesiones, pruebas, precauciones y decisiones.', centro: true },
       { t: 'Agenda: se quitó el botón «Agendar cita»; se agenda tocando un espacio libre.' },
       { t: 'Pruebas del paciente: en preescolar (3 y 4 años) con atención o conducta se sugiere el Conners abreviado de padres y de maestros; desde los 16 años con sospecha de autismo, el cuestionario TEA adultos (AQ-10 y, si sale alto, AQ + EQ + CAT-Q).' },
+      { t: 'Ruta clínica → nueva pestaña 📂 Resultados: todo lo que el paciente ya resolvió (cuestionarios en línea y registros de sus programas de pruebas en Google, por ID o por nombre). «⇩ Traer de mi programa» ya funciona en la plataforma (requiere el Puente de resultados).' },
       { t: 'Nueva sección 🛠️ Mantenimiento (solo el administrador de la plataforma): respaldo descargado a la computadora, autodiagnóstico con semáforo y depuración segura. En modo oscuro, los nombres de la agenda ya se leen.' },
       { t: 'Pruebas del paciente: con atención, conducta o ánimo (7 a 17 años) se sugiere el CATS para descartar trauma, y con atención (3 a 17), el cuestionario de hábitos de sueño. Nuevos en línea: Hábitos de sueño, CATS y escalas de terapias de tercera generación (AAQ-II, AFQ-Y8, CAMM, MAAS y SCS-SF).' },
     ],

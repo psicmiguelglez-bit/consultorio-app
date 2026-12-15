@@ -316,8 +316,26 @@ export const FUNCIONES: Record<string, (...a: never[]) => Promise<unknown>> = {
     return ok({ n: filas.length });
   },
 
-  async ruta_buscarEnFuente(clave: string) {
-    throw new Error('Leer resultados de los programas de pruebas de Google (' + clave + ') todavía no está disponible en la plataforma: capture los puntajes a mano por ahora. Se conectará cuando esas pruebas pasen a la plataforma.');
+  async ruta_buscarEnFuente(clave: string, patientId?: string, nombre?: string) {
+    const r = await fetch('/api/ruta/fuente', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ clave, id: patientId || '', nombre: nombre || '' }) });
+    const j = await r.json().catch(() => ({ error: 'Respuesta inválida del servidor' }));
+    if (!r.ok) throw new Error(j.error || 'No se pudo leer el programa');
+    return ok({ nombre: j.nombre, registros: j.registros || [] });
+  },
+
+  /** Lista de programas con hoja conectada (para la pestaña Resultados) */
+  async ruta_fuentesConectadas() {
+    const cfg = await configLista();
+    return ok({ fuentes: cfg.filter((c) => c.Tipo === 'fuente' && String(c.SpreadsheetId || '').trim()).map((c) => ({ Clave: c.Clave, Nombre: c.Nombre })) });
+  },
+
+  /** Cuestionarios en línea de la plataforma ya contestados por (o sobre) el paciente */
+  async ruta_enviosContestados(patientId: string) {
+    const m = await miConsultorio();
+    const pac = await q(sb().from('pacientes').select('id').eq('consultorio_id', m.consultorio_id).eq('codigo', patientId).maybeSingle());
+    if (!pac) return ok({ envios: [] });
+    const env = await q(sb().from('pruebas_envios').select('id, prueba, informante, estado, resumen, contestado_en, creado_en').eq('paciente_id', (pac as { id: string }).id).eq('estado', 'CONTESTADO').order('contestado_en', { ascending: false }).limit(100));
+    return ok({ envios: ((env || []) as Obj[]).map((e) => ({ Prueba: e.prueba, Informante: e.informante, Fecha: fmt((e.contestado_en || e.creado_en) as string), Resumen: e.resumen || {} })) });
   },
 
   async ruta_crearInformeDoc(casoId: string, titulo: string, secciones: { titulo?: string; parrafos?: unknown[] }[]) {
