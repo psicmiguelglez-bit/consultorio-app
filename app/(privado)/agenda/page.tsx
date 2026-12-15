@@ -179,7 +179,6 @@ export default function Agenda() {
           </div>
         </div>
         <button className="boton sec chico" onClick={exportarCalendario} title="Descarga un archivo con las citas de esta semana y la siguiente para importarlo en Google Calendar">📅 Google Calendar</button>
-        <button className="boton chico" onClick={() => setNueva({ fecha, hora: '' })}>➕ Agendar cita</button>
       </div>
       <div className="buscador">
         <button className="chip" onClick={() => setFecha(sumarDias(fecha, vista === 'dia' ? -1 : -7))}>← Anterior</button>
