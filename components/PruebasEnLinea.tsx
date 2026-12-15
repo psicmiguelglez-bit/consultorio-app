@@ -43,7 +43,7 @@ function Resultado({ e, consultorio }: { e: Envio; consultorio: string }) {
       )}
       {r.lectura ? <p style={{ margin: '6px 0' }}><b>Lectura:</b> {txt(r.lectura)}</p> : null}
       {r.comentarios ? <p style={{ margin: '6px 0' }}><b>Comentarios:</b> {txt(r.comentarios)}</p> : null}
-      {resp && <details><summary>Respuestas ({resp.length})</summary><ol style={{ margin: '6px 0', paddingLeft: 18, fontSize: 13.5 }}>{resp.map((x, i) => <li key={i} style={{ listStyle: 'none' }}>{x}</li>)}</ol></details>}
+      {resp && <details open={txt(r.prueba) === 'Anamnesis'}><summary>Respuestas ({resp.length})</summary><ol style={{ margin: '6px 0', paddingLeft: 18, fontSize: 13.5 }}>{resp.map((x, i) => <li key={i} style={{ listStyle: 'none', fontWeight: x.startsWith('— ') ? 700 : 400, marginTop: x.startsWith('— ') ? 6 : 0 }}>{x}</li>)}</ol></details>}
       <p className="mutado" style={{ fontSize: 12, margin: '6px 0 0' }}>Es un tamizaje: interprételo junto con la entrevista y otros informantes.</p>
     </div>
   );

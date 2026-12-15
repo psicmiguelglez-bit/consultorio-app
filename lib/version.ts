@@ -11,6 +11,7 @@ export const NOVEDADES: Entrega[] = [
     v: '1.16', fecha: '2026-12-14', titulo: 'Cuestionarios en línea para todos',
     items: [
       { t: 'En «Pruebas del paciente», nuevo «📲 Pruebas en línea»: mande por WhatsApp cuestionarios de uso libre (SNAP-IV, SCARED, Vanderbilt, DSM-5-TR Nivel 1, ASRS y Rosenberg) a papás, maestros o al paciente.' },
+      { t: 'También la Anamnesis (infantil para padres y adulta para el paciente) y el COR (cuestionario de orientación de ruta para padres): la familia los llena desde su celular antes de la primera cita.' },
       { t: 'Se califican solos y el resultado llega a la plataforma: «📊 Ver resultado» muestra puntajes, alertas, lectura y las respuestas. No se guarda copia fuera de la plataforma.' },
       { t: 'El enlace es corto, no lleva el nombre del paciente y sabe si lo abrieron, va a medias o ya lo contestaron.' },
     ],
