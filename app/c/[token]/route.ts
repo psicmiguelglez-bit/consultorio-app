@@ -15,12 +15,12 @@ const pagina = (titulo: string, texto: string) => new NextResponse(
 /** Link corto que se manda por WhatsApp: …/c/CÓDIGO → programa de la prueba con el ID ya puesto */
 export async function GET(_req: Request, { params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
-  if (!/^[a-f0-9]{32}$/.test(token)) return pagina('Enlace no válido', 'Revise que haya copiado el enlace completo o pida uno nuevo al Centro.');
+  if (!/^[a-f0-9]{32}$/.test(token)) return pagina('Enlace no válido', 'Revise que haya copiado el enlace completo o pida uno nuevo a su psicólogo(a).');
   const sb = createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: false } });
   const { data, error } = await sb.rpc('prueba_abrir', { p_token: token });
   const r = data as { ok: boolean; msg?: string; url?: string; id?: string; nombre?: string; informante?: string; contestado?: boolean } | null;
-  if (error || !r) return pagina('No se pudo abrir', 'Intente de nuevo en unos minutos. Si sigue igual, avise al Centro.');
-  if (!r.ok) return pagina('Enlace no disponible', r.msg || 'Pida un enlace nuevo al Centro.');
-  if (r.contestado) return pagina('¡Gracias!', 'Este cuestionario ya fue contestado y llegó al Centro. No necesita hacer nada más.');
-  return NextResponse.redirect(urlPrograma(r.url!, { id: r.id!, nombre: r.nombre!, informante: r.informante!, token }), { status: 302, headers: { 'cache-control': 'no-store' } });
+  if (error || !r) return pagina('No se pudo abrir', 'Intente de nuevo en unos minutos. Si sigue igual, avise a su psicólogo(a).');
+  if (!r.ok) return pagina('Enlace no disponible', r.msg || 'Pida un enlace nuevo a su psicólogo(a).');
+  if (r.contestado) return pagina('¡Gracias!', 'Este cuestionario ya fue contestado y llegó a su psicólogo(a). No necesita hacer nada más.');
+  return NextResponse.redirect(urlPrograma(r.url!, { id: r.id!, nombre: r.nombre || '', informante: r.informante!, token }), { status: 302, headers: { 'cache-control': 'no-store' } });
 }

@@ -8,6 +8,14 @@ export type Entrega = { v: string; fecha: string; titulo: string; items: Novedad
 
 export const NOVEDADES: Entrega[] = [
   {
+    v: '1.16', fecha: '2026-12-14', titulo: 'Cuestionarios en línea para todos',
+    items: [
+      { t: 'En «Pruebas del paciente», nuevo «📲 Pruebas en línea»: mande por WhatsApp cuestionarios de uso libre (SNAP-IV, SCARED, Vanderbilt, DSM-5-TR Nivel 1, ASRS y Rosenberg) a papás, maestros o al paciente.' },
+      { t: 'Se califican solos y el resultado llega a la plataforma: «📊 Ver resultado» muestra puntajes, alertas, lectura y las respuestas. No se guarda copia fuera de la plataforma.' },
+      { t: 'El enlace es corto, no lleva el nombre del paciente y sabe si lo abrieron, va a medias o ya lo contestaron.' },
+    ],
+  },
+  {
     v: '1.15', fecha: '2026-12-14', titulo: 'Links de las escalas desde el paquete sugerido',
     items: [
       { t: 'En la Ruta clínica → Escalas, cada escala del «Orden de entrega» con 📲 abre su programa: mándela por WhatsApp a los papás o al maestro (varias en un solo mensaje), copie el mensaje o llénela aquí en el consultorio.', centro: true },

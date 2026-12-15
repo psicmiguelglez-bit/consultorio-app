@@ -6,7 +6,8 @@ import { useCons } from '@/components/ConsDatos';
 import { telWhatsApp } from '@/lib/expediente';
 import { INFORMANTES } from '@/lib/pruebasEnLinea';
 
-type Enlace = { id: string; nombre: string; url: string; informantes: string[]; activo: boolean; orden: number };
+type Enlace = { id: string; nombre: string; url: string; informantes: string[]; activo: boolean; orden: number; global?: boolean };
+type Fila = { n: string; v: string; nota?: string; alto?: boolean };
 type Envio = { id: string; prueba: string; informante: string; token: string; estado: string; resumen: Record<string, unknown>; creado_en: string; abierto_en: string | null; contestado_en: string | null };
 type Pac = { id: string; codigo: string; nombre_completo: string; consultorio_id: string; telefono: string | null };
 
@@ -16,8 +17,40 @@ const ESTADO: Record<string, [string, string]> = {
 };
 const fh = (iso: string | null) => (iso ? new Date(iso).toLocaleString('es-MX', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : '');
 const linkDe = (t: string) => (typeof window !== 'undefined' ? window.location.origin : '') + '/c/' + t;
+/** Nombre para mostrar (los links globales se guardan como «Brújula · …») */
+export const nombreVisible = (n: string) => n.replace(/^Br[uú]jula\s*·\s*/i, '');
+const txt = (v: unknown): string => (v == null ? '' : typeof v === 'object' ? JSON.stringify(v) : String(v));
 
-/** Pruebas en línea (SQL 21): mandar el link por WhatsApp, abrirlo aquí y ver si ya lo contestaron. Solo el Centro. */
+/** Resultado que mandó el programa al contestar (cuestionarios libres: tabla, alertas, lectura y respuestas). */
+function Resultado({ e, consultorio }: { e: Envio; consultorio: string }) {
+  const r = e.resumen || {};
+  const tabla = Array.isArray(r.tabla) ? (r.tabla as Fila[]) : null;
+  const alertas = Array.isArray(r.alertas) ? (r.alertas as string[]) : r.alertas ? [txt(r.alertas)] : [];
+  const resp = Array.isArray(r.respuestas) ? (r.respuestas as string[]) : null;
+  const otros = Object.entries(r).filter(([k]) => !['tabla', 'alertas', 'respuestas', 'lectura', 'prueba', 'forma', 'contesta', 'informante', 'comentarios'].includes(k));
+  if (!Object.keys(r).length) return <p className="mutado" style={{ margin: 0 }}>El programa no mandó resultados a la plataforma: véalos en el programa.</p>;
+  return (
+    <div className="pel-res">
+      <div className="mutado" style={{ fontSize: 12.5 }}>{consultorio} · {txt(r.forma) || nombreVisible(e.prueba)} · contestó {txt(r.contesta) || e.informante} · {fh(e.contestado_en)}</div>
+      {alertas.filter(Boolean).map((a, i) => <div key={i} className="bib-aviso" style={{ margin: '6px 0' }}>⚠️ {a}</div>)}
+      {tabla && (
+        <table className="data-table" style={{ margin: '6px 0' }}><tbody>{tabla.map((f, i) => (
+          <tr key={i}><td>{f.n}</td><td style={{ fontWeight: f.alto ? 700 : 400, color: f.alto ? '#b91c1c' : undefined }}>{f.v}</td><td className="mutado" style={{ fontSize: 12.5 }}>{f.nota}</td></tr>
+        ))}</tbody></table>
+      )}
+      {!tabla && otros.length > 0 && (
+        <table className="data-table" style={{ margin: '6px 0' }}><tbody>{otros.map(([k, v]) => <tr key={k}><td>{k.replace(/_/g, ' ')}</td><td>{txt(v)}</td></tr>)}</tbody></table>
+      )}
+      {r.lectura ? <p style={{ margin: '6px 0' }}><b>Lectura:</b> {txt(r.lectura)}</p> : null}
+      {r.comentarios ? <p style={{ margin: '6px 0' }}><b>Comentarios:</b> {txt(r.comentarios)}</p> : null}
+      {resp && <details><summary>Respuestas ({resp.length})</summary><ol style={{ margin: '6px 0', paddingLeft: 18, fontSize: 13.5 }}>{resp.map((x, i) => <li key={i} style={{ listStyle: 'none' }}>{x}</li>)}</ol></details>}
+      <p className="mutado" style={{ fontSize: 12, margin: '6px 0 0' }}>Es un tamizaje: interprételo junto con la entrevista y otros informantes.</p>
+    </div>
+  );
+}
+
+/** Pruebas en línea (SQL 21 y 24): mandar el link por WhatsApp, abrirlo aquí, saber si ya lo contestaron y ver el resultado.
+ *  El Centro usa sus propios programas; los demás consultorios, los cuestionarios de uso libre (links globales). */
 export default function PruebasEnLinea({ codigo }: { codigo: string }) {
   const c = useCons();
   const [yo, setYo] = useState<Miembro | null>(null);
@@ -29,6 +62,7 @@ export default function PruebasEnLinea({ codigo }: { codigo: string }) {
   const [tel, setTel] = useState('');
   const [msg, setMsg] = useState(''); const [err, setErr] = useState(''); const [falta, setFalta] = useState(false);
   const [config, setConfig] = useState(false);
+  const [ver, setVer] = useState('');
   const [nuevo, setNuevo] = useState({ nombre: '', url: '', informantes: ['Madre', 'Padre'] as string[] });
 
   const cargar = useCallback(async () => {
@@ -37,24 +71,27 @@ export default function PruebasEnLinea({ codigo }: { codigo: string }) {
     const { data: p } = await sb.from('pacientes').select('id, codigo, nombre_completo, consultorio_id, telefono').eq('codigo', codigo).maybeSingle();
     if (!p) return;
     setPac(p as Pac); setTel((t) => t || String(p.telefono || ''));
-    const { data: en, error } = await sb.from('pruebas_enlaces').select('id, nombre, url, informantes, activo, orden').order('orden').order('nombre');
+    let r1 = await sb.from('pruebas_enlaces').select('id, nombre, url, informantes, activo, orden, global').order('orden').order('nombre') as { data: unknown[] | null; error: { message: string } | null };
+    if (r1.error && /global/i.test(r1.error.message)) r1 = await sb.from('pruebas_enlaces').select('id, nombre, url, informantes, activo, orden').order('orden').order('nombre');   // aún sin SQL 24
+    const { data: en, error } = r1;
     if (error) { setFalta(/does not exist|schema cache/i.test(error.message)); setEnlaces([]); return; }
     setEnlaces((en || []) as Enlace[]);
     const { data: ev } = await sb.from('pruebas_envios').select('id, prueba, informante, token, estado, resumen, creado_en, abierto_en, contestado_en').eq('paciente_id', p.id).order('creado_en', { ascending: false });
     setEnvios((ev || []) as Envio[]);
   }, [codigo]);
-  useEffect(() => { if (c.centro) cargar(); }, [cargar, c.centro]);
+  useEffect(() => { cargar(); }, [cargar]);
 
-  if (!c.centro) return null;
+  if (falta && !c.centro) return null;
   if (falta) return <div className="bib-aviso" style={{ marginBottom: 12 }}>📲 Pruebas en línea: falta preparar la base de datos (ejecute en Supabase el archivo «SQL 21 pruebas en línea»).</div>;
   if (!pac || enlaces === null) return null;
 
-  const activos = enlaces.filter((e) => e.activo);
+  const propios = c.centro ? enlaces.filter((e) => !e.global) : enlaces.filter((e) => e.global);   // el Centro manda sus programas; los demás, los libres
+  const activos = propios.filter((e) => e.activo);
   const enlace = activos.find((e) => e.id === sel) || null;
   const nombrePila = pac.nombre_completo.split(' ')[0];
-  const admin = yo?.rol === 'admin';
+  const admin = yo?.rol === 'admin' && !!c.centro;
   const texto = (prueba: string, t: string) =>
-    `Hola, le saluda ${c.nombre || 'el Centro'}. Le compartimos el cuestionario *${prueba}* sobre ${nombrePila}. Puede contestarlo desde su celular en este enlace:\n${linkDe(t)}\n\nSi lo deja a medias, al guardar le aparece un enlace para continuar después. ¡Gracias!`;
+    `Hola, le saluda ${c.nombre || 'su psicólogo(a)'}. Le compartimos el cuestionario *${nombreVisible(prueba)}* sobre ${nombrePila}. Puede contestarlo desde su celular en este enlace:\n${linkDe(t)}\n\n${c.centro ? 'Si lo deja a medias, al guardar le aparece un enlace para continuar después. ' : ''}¡Gracias!`;
 
   async function crear(): Promise<Envio | null> {
     setErr(''); setMsg('');
@@ -103,12 +140,12 @@ export default function PruebasEnLinea({ codigo }: { codigo: string }) {
         <span className="mutado" style={{ fontSize: 13 }}>{envios.filter((e) => e.estado === 'CONTESTADO').length} contestadas · {pendientes} pendientes</span>
       </div>
       {!activos.length ? (
-        <p className="mutado" style={{ margin: '8px 0 0' }}>{admin ? 'Aún no hay links de pruebas. Agréguelos abajo en «⚙️ Mis links de pruebas».' : 'El administrador aún no agrega los links de las pruebas.'}</p>
+        <p className="mutado" style={{ margin: '8px 0 0' }}>{admin ? 'Aún no hay links de pruebas. Agréguelos abajo en «⚙️ Mis links de pruebas».' : c.centro ? 'El administrador aún no agrega los links de las pruebas.' : 'Muy pronto: cuestionarios de uso libre para mandar por WhatsApp.'}</p>
       ) : (
         <div className="pel-form">
           <select value={sel} onChange={(e) => { setSel(e.target.value); setInf(''); }}>
             <option value="">Elija la prueba…</option>
-            {activos.map((e) => <option key={e.id} value={e.id}>{e.nombre}</option>)}
+            {activos.map((e) => <option key={e.id} value={e.id}>{nombreVisible(e.nombre)}</option>)}
           </select>
           {enlace && (
             <select value={inf || enlace.informantes[0]} onChange={(e) => setInf(e.target.value)} style={{ width: 'auto' }}>
@@ -130,12 +167,13 @@ export default function PruebasEnLinea({ codigo }: { codigo: string }) {
             <thead><tr><th>Prueba</th><th>Quién</th><th>Estado</th><th>Enviado</th><th>Contestado</th><th></th></tr></thead>
             <tbody>{envios.map((e) => (
               <tr key={e.id} className={e.estado === 'CANCELADO' ? 'mutado' : ''}>
-                <td><b>{e.prueba}</b></td>
+                <td><b>{nombreVisible(e.prueba)}</b></td>
                 <td>{e.informante}</td>
                 <td><span className="pel-est" style={{ background: ESTADO[e.estado]?.[1] }}>{ESTADO[e.estado]?.[0] || e.estado}</span></td>
                 <td>{fh(e.creado_en)}</td>
                 <td>{fh(e.contestado_en)}</td>
                 <td style={{ whiteSpace: 'nowrap' }}>
+                  {e.estado === 'CONTESTADO' && <button className="table-btn" onClick={() => setVer(ver === e.id ? '' : e.id)}>{ver === e.id ? 'Ocultar' : '📊 Ver resultado'}</button>}
                   {e.estado !== 'CANCELADO' && e.estado !== 'CONTESTADO' && (<>
                     <button className="table-btn" title="Volver a mandar el mismo enlace" onClick={() => whatsapp(e)}>📱</button>{' '}
                     <button className="table-btn" title="Copiar mensaje con el enlace" onClick={() => copiar(e)}>📋</button>{' '}
@@ -144,7 +182,7 @@ export default function PruebasEnLinea({ codigo }: { codigo: string }) {
                   </>)}
                 </td>
               </tr>
-            ))}</tbody>
+            )).flatMap((tr, i) => envios[i].id === ver ? [tr, <tr key={envios[i].id + 'r'}><td colSpan={6}><Resultado e={envios[i]} consultorio={c.nombre || ''} /></td></tr>] : [tr])}</tbody>
           </table>
         </div>
       )}
@@ -155,7 +193,7 @@ export default function PruebasEnLinea({ codigo }: { codigo: string }) {
           {enlaces.length > 0 && (
             <table className="data-table" style={{ marginTop: 8 }}><tbody>{enlaces.map((e) => (
               <tr key={e.id} className={e.activo ? '' : 'mutado'}>
-                <td><b>{e.nombre}</b><div className="mutado" style={{ fontSize: 11.5, wordBreak: 'break-all' }}>{e.url}</div></td>
+                <td><b>{e.nombre}</b>{e.global && <span className="mutado"> · para todos los consultorios</span>}<div className="mutado" style={{ fontSize: 11.5, wordBreak: 'break-all' }}>{e.url}</div></td>
                 <td>{e.informantes.join(', ')}</td>
                 <td><button className="table-btn" onClick={() => activarEnlace(e)}>{e.activo ? 'Desactivar' : 'Activar'}</button></td>
               </tr>
