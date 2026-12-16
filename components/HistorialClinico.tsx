@@ -229,7 +229,7 @@ export default function HistorialClinico({ id }: { id: string }) {
             <button className={'hc-tabbtn' + (tab === 'citas' ? ' active' : '')} onClick={() => abrirTab('citas')}>Citas</button>
             <button className={'hc-tabbtn' + (tab === 'adeudos' ? ' active' : '')} onClick={() => abrirTab('adeudos')}>Adeudos</button>
             <button className={'hc-tabbtn add' + (tab === 'nueva' ? ' active' : '')} onClick={() => abrirTab('nueva')}>+ Nueva Nota</button>
-            <button className={'hc-tabbtn' + (tab === 'referencias' ? ' active' : '')} onClick={() => abrirTab('referencias')}>Referencias</button>
+            <button className={'hc-tabbtn' + (tab === 'referencias' ? ' active' : '')} onClick={() => abrirTab('referencias')}>Referencias e interconsultas</button>
             <button className={'hc-tabbtn edit' + (tab === 'editar' ? ' active' : '')} onClick={() => abrirTab('editar')}>✏ Editar HC</button>
             <button className={'hc-tabbtn' + (tab === 'versiones' ? ' active' : '')} onClick={() => abrirTab('versiones')}>🕘 Versiones</button>
           </div>

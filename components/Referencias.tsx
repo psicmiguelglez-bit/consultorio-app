@@ -71,7 +71,7 @@ export default function Referencias({ p }: { p: Pac }) {
 
   return (
     <div className="card">
-      <div className="card-header"><h3>Referencias e interconsultas</h3>{!nueva && <button className="boton chico" style={{ width: 'auto' }} onClick={() => setNueva(true)}>+ Nueva referencia</button>}</div>
+      <div className="card-header"><h3>Referencias e interconsultas</h3>{!nueva && <button className="boton chico" style={{ width: 'auto' }} onClick={() => setNueva(true)}>+ Nueva referencia o interconsulta</button>}</div>
       <div className="card-body">
         {msg && <p className="mutado" style={{ marginTop: 0 }}>{msg}</p>}
         {nueva && (
