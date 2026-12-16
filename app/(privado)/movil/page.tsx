@@ -1,6 +1,7 @@
 'use client';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { crearClienteNavegador } from '@/lib/supabase/client';
+import { resolverDuplicado } from '@/lib/duplicados';
 import { miConsultorio, anotarBitacora } from '@/lib/consultorio';
 import { hoyISO } from '@/lib/opciones';
 import { COLOR_SERVICIO, etiquetaEstatus } from '@/lib/fechas';
@@ -382,7 +383,11 @@ function Agendar({ volver, prefill, limpiar, avisar }: { volver: () => void; pre
       else {
         const nombre = nvo.nombre.trim().replace(/\s+/g, ' '), tel = nvo.tel.replace(/[^\d+]/g, '');
         if (!nombre || !tel) { avisar('Nombre y teléfono obligatorios', false); return; }
+        const dup = await resolverDuplicado(nombre);
+        if (dup.cancelar) return;
         const m = await miConsultorio();
+        if (dup.usar) p = { id: dup.usar.id, codigo: dup.usar.codigo, nombre_completo: dup.usar.nombre_completo, telefono: dup.usar.telefono || tel } as Pac;
+        else {
         const { data, error } = await crearClienteNavegador().from('pacientes').insert({
           consultorio_id: m.consultorio_id, codigo: '', nombre_completo: nombre, telefono: tel, fecha_nacimiento: nvo.nac || null,
           fecha_ingreso: hoyISO(), estatus: 'ACTIVO', datos: nvo.motivo ? { motivo_consulta: nvo.motivo } : {},
@@ -391,6 +396,7 @@ function Agendar({ volver, prefill, limpiar, avisar }: { volver: () => void; pre
         await anotarBitacora('INGRESO', 'pacientes', data.codigo, nombre + ' (desde Agenda móvil)');
         fetch('/api/drive/carpeta', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ paciente_id: data.id }) }).catch(() => {});
         p = data as Pac;
+        }
       }
       await agendarCita({ paciente_id: p!.id, codigo: p!.codigo, fecha, hora, duracion: 60, motivo: motivo || (tipo === 'nuevo' ? nvo.motivo : '') || undefined, sala, modalidad: mod });
       avisar(`Cita agendada: ${p!.nombre_completo} el ${fechaTxt(fecha, { weekday: 'long', day: 'numeric', month: 'long' })} a las ${hora12txt(hora)}`);

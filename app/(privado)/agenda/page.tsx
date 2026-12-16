@@ -1,6 +1,7 @@
 'use client';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { crearClienteNavegador } from '@/lib/supabase/client';
+import { resolverDuplicado } from '@/lib/duplicados';
 import { miConsultorio, anotarBitacora } from '@/lib/consultorio';
 import { hoyISO, sinAcentos } from '@/lib/opciones';
 import { cons } from '@/lib/marca';
@@ -343,14 +344,15 @@ function NuevaCita({ inicial, onCerrar, onListo }: { inicial: { fecha: string; h
     if (nuevo && nomNuevo.length < 3) { setError('Escriba el nombre del paciente nuevo.'); return; }
     if (!nuevo && !pac) { setError('Elija al paciente.'); return; }
     if (!/^\d{2}:\d{2}$/.test(hora)) { setError('Elija la hora.'); return; }
-    if (nuevo && pacs.some((p) => sinAcentos(p.nombre_completo) === sinAcentos(nomNuevo))
-      && !confirm('Ya hay un paciente activo llamado «' + nomNuevo + '». ¿Registrar otro con el mismo nombre?')) return;
     setGuardando(true);
     try {
       const m = await miConsultorio();
       const sb = crearClienteNavegador();
       let elegido = pac as Pac;
-      if (nuevo) {
+      const dup = nuevo ? await resolverDuplicado(nomNuevo) : { usar: null };
+      if ('cancelar' in dup && dup.cancelar) { setGuardando(false); return; }
+      if (nuevo && dup.usar) elegido = { id: dup.usar.id, codigo: dup.usar.codigo, nombre_completo: dup.usar.nombre_completo, costo_consulta: dup.usar.costo_consulta ?? null } as Pac;
+      else if (nuevo) {
         const { data, error: eP } = await sb.from('pacientes').insert({
           consultorio_id: m.consultorio_id, codigo: '', nombre_completo: nomNuevo, estatus: 'ACTIVO', fecha_ingreso: hoyISO(),
           telefono: nuevo.tel.replace(/[^\d+]/g, '') || null, costo_consulta: nuevo.costo ? Number(nuevo.costo) : null,

@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { crearClienteNavegador } from '@/lib/supabase/client';
+import { resolverDuplicado } from '@/lib/duplicados';
 import { miConsultorio, anotarBitacora } from '@/lib/consultorio';
 import HistorialPaciente from './HistorialPaciente';
 import { SERVICIOS, FUENTES, GENEROS, LATERALIDAD, TURNOS, ESCOLARIDAD, ESTADO_CIVIL, ESTATUS, TIPOS_FAMILIA, RELIGIONES, ESTADO_ESTUDIOS, PAREJA, LEGADO_DATOS, tipoDe, edadDe, hoyISO, fechaCorta } from '@/lib/opciones';
@@ -112,6 +113,19 @@ export default function FichaPaciente({ id }: { id?: string }) {
       };
       const sb = crearClienteNavegador();
       if (nuevo) {
+        const dup = await resolverDuplicado(nombre);
+        if (dup.cancelar) return;
+        if (dup.usar) {
+          // Mismo expediente: se actualiza con lo que se capturó ahora, sin borrar lo que ya tenía
+          const { data: ant } = await sb.from('pacientes').select('datos').eq('id', dup.usar.id).single();
+          const upd: Record<string, unknown> = { datos: { ...((ant?.datos as Record<string, unknown>) || {}), ...datos }, estatus: 'ACTIVO' };
+          Object.entries(fila).forEach(([k, v]) => { if (k !== 'datos' && k !== 'estatus' && v !== null && v !== '' && v !== false) upd[k] = v; });
+          const { error: eU } = await sb.from('pacientes').update(upd).eq('id', dup.usar.id);
+          if (eU) throw eU;
+          await anotarBitacora('ACTUALIZAR', 'pacientes', dup.usar.codigo, nombre + ' (reingreso desde Ingreso)');
+          router.replace('/pacientes/' + dup.usar.id + '/datos');
+          return;
+        }
         const { data, error } = await sb.from('pacientes').insert({ ...fila, consultorio_id: m.consultorio_id, codigo: '' }).select('id, codigo').single();
         if (error) throw error;
         await anotarBitacora('INGRESO', 'pacientes', data.codigo, nombre);
