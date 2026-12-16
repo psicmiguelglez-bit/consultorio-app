@@ -12,13 +12,22 @@ export type Origen = typeof ORIGENES[number];
 export type Norma = { origen: Origen; anio?: string; edicion?: string; confirmado?: boolean };
 
 const SUGERIDAS: Record<string, Origen> = {
-  'WISC-IV': 'México', 'NEUROPSI': 'México', 'BANFE-2': 'México', 'BANPE': 'México', 'BANETA': 'México',
-  'ENI-2': 'México y otros países', 'PUEBLA-SEVILLA': 'México y otros países',
-  'ENFEN': 'España', 'CARAS': 'España', 'CUMANIN': 'España', 'PLON-R': 'España', 'STROOP': 'España', 'AAQ-II': 'España', 'MAAS': 'España', 'SCS-SF': 'España',
-  'CBCL': 'EE. UU.', 'CONNERS': 'EE. UU.', 'ADOS-2': 'EE. UU.', 'ADI-R': 'EE. UU.', 'SRS-2': 'EE. UU.', 'SCQ': 'EE. UU.', 'VINELAND': 'EE. UU.', 'ABAS-3': 'EE. UU.',
-  'PS2': 'EE. UU.', 'SPM-2': 'EE. UU.', 'BRIEF-2': 'EE. UU.', 'BAYLEY': 'EE. UU.', 'CARS': 'EE. UU.',
+  // Con normas mexicanas (confirmado: catálogo Pearson, Manual Moderno, estudios publicados)
+  'WISC-IV': 'México', 'WAIS-IV': 'México', 'NEUROPSI': 'México', 'BANFE-2': 'México', 'BANPE': 'México', 'BANETA': 'México',
+  'CMAS-R': 'México', 'AMAS-A': 'México', 'ENI-2': 'México y otros países', 'PUEBLA-SEVILLA': 'México y otros países', 'SPENCE': 'México y otros países',
+  // Normas de España (ediciones TEA / Pearson España)
+  'WISC-V': 'España', 'WPPSI': 'España', 'BRIEF-2': 'España', 'CELF-5': 'España', 'ENFEN': 'España', 'CARAS': 'España', 'CUMANIN': 'España', 'PLON-R': 'España',
+  'STROOP': 'España', 'TONI': 'España', 'LSB-50': 'España', 'SCQ': 'España', 'AAQ-II': 'España', 'MAAS': 'España', 'SCS-SF': 'España', 'CAMM': 'España',
+  // Normas de EE. UU.
+  'K-BIT': 'EE. UU.', 'BAYLEY': 'EE. UU.', 'CONNERS': 'EE. UU.', 'ADHDT': 'EE. UU.', 'ADOS-2': 'EE. UU.', 'ADI-R': 'EE. UU.', 'SRS-2': 'EE. UU.', 'ASRS-TEA': 'EE. UU.',
+  'CARS': 'EE. UU.', 'VINELAND': 'EE. UU.', 'ABAS-3': 'EE. UU.', 'CBCL': 'EE. UU.', 'PS2': 'EE. UU.', 'SPM-2': 'EE. UU.', 'BENDER': 'EE. UU.', 'FROSTIG': 'EE. UU.',
+  // Raven: en México se usan baremos de Argentina/Uruguay (hay estudios regionales mexicanos)
+  'RAVEN': 'Latinoamérica (otro país)', 'MACARTHUR': 'México y otros países', 'AFQ-Y8': 'Latinoamérica (otro país)',
+  // Cuestionarios de tamizaje: puntos de corte, sin baremo poblacional
   'SNAP-IV': 'Sin baremo (puntos de corte)', 'SDQ': 'Sin baremo (puntos de corte)', 'DSM5-N1': 'Sin baremo (puntos de corte)', 'CATS': 'Sin baremo (puntos de corte)',
-  'AQ': 'Sin baremo (puntos de corte)', 'ASRS-TDAH': 'Sin baremo (puntos de corte)', 'MCHAT': 'Sin baremo (puntos de corte)', 'SUENO': 'Sin baremo (puntos de corte)',
+  'AQ': 'Sin baremo (puntos de corte)', 'EQ': 'Sin baremo (puntos de corte)', 'CATQ': 'Sin baremo (puntos de corte)', 'ASRS-TDAH': 'Sin baremo (puntos de corte)',
+  'MCHAT': 'Sin baremo (puntos de corte)', 'SUENO': 'Sin baremo (puntos de corte)', 'MOCA': 'Sin baremo (puntos de corte)', 'SCARED': 'Sin baremo (puntos de corte)',
+  'CDI': 'Sin baremo (puntos de corte)', 'DIVA': 'Sin baremo (puntos de corte)', 'IDEA': 'Sin baremo (puntos de corte)',
 };
 const CLAVE = 'normas_pruebas';
 
