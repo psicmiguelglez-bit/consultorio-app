@@ -1244,6 +1244,7 @@ function ruAbrirCaso(casoId, tab) {
       RU.caso = res.caso; RU.hoy = res.hoy || RU.hoy; RU.dirty = false;
       RU.tab = tab || ruSiguiente(RU.caso).k; if (RU.tab === 'FIN') RU.tab = 'RES';
       ruPintarCaso(); ruIniciarAutoguardado();
+      setTimeout(function () { ruAutoCargar(true); }, 1200);   // v8.32: resultados nuevos de los programas, «por confirmar»
       if (RU.caso.FechaAnterior !== undefined) ruToast('Fecha de nacimiento actualizada desde el Ingreso: ' + RU.caso.FechaNacimiento + (RU.caso.FechaAnterior ? ' (antes ' + RU.caso.FechaAnterior + ')' : '') + '. Revisa las escalas que dependen de la edad.', 'info');   // v8.24
     });
   });
@@ -1612,6 +1613,7 @@ function ruVistaEscalas() {
   var c = RU.caso, L = c.Escalas || [], e = ruEdad(c);
   ruPelCargar();   // v8.30: links de pruebas en línea
   var h = '<div class="ru-sec"><h4><span>Escalas del caso</span><span class="ru-actions">' +
+    '<button class="ru-btn sm" onclick="ruAutoCargar(false)" title="Busca en sus programas de pruebas los resultados de este paciente y los coloca aquí, marcados por confirmar">🔄 Traer resultados nuevos</button>' +
     '<button class="ru-btn sm" onclick="ruGenerarPaquete()">＋ Paquete sugerido</button>' +
     '<button class="ru-btn sm" onclick="ruAgregarEscala()">＋ Otra escala</button>' +
     '<button class="ru-btn sm pri" onclick="ruGuardarEscalas()">💾 Guardar escalas</button></span></h4><div class="ru-body">' +
@@ -1626,7 +1628,7 @@ function ruVistaEscalas() {
     var cal = x.Estado === 'CALIFICADA' || x.Estado === 'DEVUELTA';
     var venc = (x.Estado === 'ENVIADA' || x.Estado === 'PENDIENTE') && x.FechaLimite && x.FechaLimite < ruHoy();
     return '<div class="ru-sec"><h4><span>' + ruEsc(x.Instrumento) + ruInfoBtn(x.Instrumento) + ' · <span class="ru-mini">' + ruEsc(x.Informante) + ' · ' + ruEsc(x.Paquete || '') + '</span></span><span>' +
-      (venc ? '<span class="ru-chip up">Vencida</span> ' : '') + (cal ? (elev ? '<span class="ru-chip up">Elevada</span>' : '<span class="ru-chip ok">No elevada</span>') : '') + '</span></h4><div class="ru-body">' +
+      (x.PorConfirmar ? '<span class="ru-chip eq" title="' + ruEsc(x.ImportInfo || '') + '">🟡 Por confirmar</span> ' : '') + (venc ? '<span class="ru-chip up">Vencida</span> ' : '') + (cal ? (elev ? '<span class="ru-chip up">Elevada</span>' : '<span class="ru-chip ok">No elevada</span>') : '') + '</span></h4><div class="ru-body">' +
       '<div class="ru-form" style="grid-template-columns:repeat(6,minmax(0,1fr))">' +
       '<div class="ru-f"><label>Tanda</label><select class="ru-in" data-e="' + i + '" data-ek="Tanda">' + RU_TANDAS.map(function (t) { return '<option value="' + t[0] + '"' + (t[0] === ruTandaEsc(x) ? ' selected' : '') + '>' + (t[0] ? 'Tanda ' + t[0] : 'En sesión') + '</option>'; }).join('') + '</select></div>' +
       '<div class="ru-f"><label>Informante</label><select class="ru-in" data-e="' + i + '" data-ek="Informante">' + RU_INFORMANTES.map(function (o) { return '<option' + (o === x.Informante ? ' selected' : '') + '>' + o + '</option>'; }).join('') + '</select></div>' +
@@ -1644,6 +1646,7 @@ function ruVistaEscalas() {
       }).join('') +
       '<div class="ru-f full"><label>Notas / lectura de la escala</label><textarea class="ru-in" data-e="' + i + '" data-ek="Notas" style="min-height:50px">' + ruEsc(x.Notas) + '</textarea></div></div>' +
       '<div class="ru-actions" style="margin-top:10px">' +
+      (x.PorConfirmar ? '<button class="ru-btn sm pri" onclick="ruConfirmarImport(' + i + ')">✓ Confirmar resultado</button><button class="ru-btn sm warn" onclick="ruDescartarImport(' + i + ')">✗ Descartar</button>' : '') +
       (src.SpreadsheetId ? '<button class="ru-btn sm" onclick="ruImportarEscala(' + i + ')">⇩ Traer de mi programa (' + ruEsc(src.Nombre || def.fuente) + ')</button>' : '') +
       (ruPelCandidatos(x).length ? '<button class="ru-btn sm pri" onclick="ruPelAbrir([' + i + '])">📲 Link en línea</button>' + ruPelChip(x) : '') +
       (src.Url ? '<button class="ru-btn sm" onclick="ruCopiarEnlace(' + i + ')">🔗 Copiar enlace para el informante</button>' : '') +
@@ -1994,6 +1997,7 @@ function ruAplicarImport(j) {
   x.Notas = ('Importado de tu programa (hoja ' + r.hoja + ', fila ' + r.fila + '). ' + m.resumen).substring(0, 1500);
   x.FechaDevolucion = x.FechaDevolucion || m.fecha || ruHoy();
   x.Estado = Object.keys(m.res).length ? 'CALIFICADA' : 'DEVUELTA';
+  x.PorConfirmar = false; x.ImportId = r.hoja + '#' + r.fila;
   ruCerrarModal(); RU.dirty = true;
   ruGuardarEscalas(function () { ruPintarCaso(); ruToast(Object.keys(m.res).length ? 'Resultados traídos y calificados' : 'Registro traído: completa los puntajes que no pude leer', Object.keys(m.res).length ? 'success' : 'info'); });
 }
@@ -2255,7 +2259,7 @@ var RU_GRAV = [['', '—'], ['leve', 'Leve'], ['moderada', 'Moderada'], ['grave'
 /* =================== S6 · INTEGRACIÓN =================== */
 function ruVistaS6(d) {
   var c = RU.caso, hip = ruHipotesis(c), activos = Object.keys(RU_HIP).filter(function (h) { return d['ver_' + h] === 'Confirmada' || d['ver_' + h] === 'Provisional'; });
-  var h = '';
+  var h = ruVistaIntegracion();
   // Paso 1
   h += '<div class="ru-sec"><h4><span>1 · Resumen del caso (3 minutos)</span><button class="ru-btn sm" onclick="ruBorradorResumen()">✨ Borrador</button></h4><div class="ru-body">' + ruTA('f_resumen', d, 'Quién es, por qué consulta, qué se aplicó, qué salió') + '</div></div>';
   // Paso 2
@@ -2608,7 +2612,7 @@ function ruGenerarInforme() {
   var e = ruEdad(c), el = (c.Escalas || []).filter(function (x) { return (x.Estado === 'CALIFICADA' || x.Estado === 'DEVUELTA'); });
   if (el.length) r7.push('Conducta, emoción y adaptación: ' + el.map(function (x) { return x.Instrumento + ' ' + x.Informante.toLowerCase() + ': ' + (ruEscalaElevada(x, e) ? 'elevada' : 'sin elevación') + (x.Resultado && x.Resultado.inat !== undefined ? ' (inatención ' + x.Resultado.inat + '/9, hiperactividad ' + (x.Resultado.hi || 0) + '/9)' : ''); }).join('; ') + '.');
   S['7'] = r7.join('\n');
-  S['8'] = 'Nivel funcional. ' + (d6.f_funcional || '[completar en Integración]') + '\n\nNivel sindrómico. ' + (d6.f_sindromico || '[completar en Integración]') + '\n\nNivel nosológico (DSM-5-TR).\n' + (d6.f_nosologico || '[completar en Integración]');
+  S['8'] = ruIntegracionTexto(c) + '\n\nNivel funcional. ' + (d6.f_funcional || '[completar en Integración]') + '\n\nNivel sindrómico. ' + (d6.f_sindromico || '[completar en Integración]') + '\n\nNivel nosológico (DSM-5-TR).\n' + (d6.f_nosologico || '[completar en Integración]');
   S['9'] = ruLista([d6.rec_clinicas ? 'Clínicas.\n' + d6.rec_clinicas : '', d6.rec_escolares ? '\nEscolares.\n' + d6.rec_escolares : '', d6.rec_familiares ? '\nFamiliares.\n' + d6.rec_familiares : '', d6.rec_seguimiento ? '\nSeguimiento.\n' + d6.rec_seguimiento : '']).replace(/; \n/g, '\n') || '[completar en Integración, paso 7]';
   S['10'] = (d6.firma_nombre || '[Nombre del evaluador]') + ', cédula profesional ' + (d6.firma_cedula || '[cédula]') + (d6.firma_super ? ' · ' + d6.firma_super : '') + ' · ' + (d6.firma_fecha || ruHoy()) + '. Este informe es confidencial, está dirigido a los padres o tutores y refleja el funcionamiento del paciente al momento de la evaluación.';
   c.Diagnostico = c.Diagnostico || {}; c.Diagnostico.informe = S;
@@ -3847,4 +3851,264 @@ function ruNotaNormas(pr) {
 function ruNotaEnLinea(c) {
   var n = (c.Escalas || []).filter(function (x) { return (x.Estado === 'CALIFICADA' || x.Estado === 'DEVUELTA') && /línea|linea|online/i.test(String(x.Origen || x.Fuente || x.Notas || '')); }).length;
   return n ? ' ' + (n === 1 ? 'Un cuestionario se contestó' : n + ' cuestionarios se contestaron') + ' en línea, sin supervisión directa.' : '';
+}
+
+
+/* ════════════════════════════════════════════════════════════
+ * CARGA AUTOMÁTICA «POR CONFIRMAR» (v8.32)
+ * Al abrir el caso (o con «🔄 Traer resultados nuevos») busca al paciente en cada programa conectado,
+ * toma el registro más reciente de cada informante y lo coloca en Escalas, calificado y marcado «por confirmar».
+ * Cuenta de inmediato en las hipótesis; el clínico lo confirma o lo descarta.
+ * ════════════════════════════════════════════════════════════ */
+function ruInfDe(datos, inst) {
+  if (['BANPE', 'BANFE-2', 'Stroop'].indexOf(inst) !== -1) return 'Aplicación directa';
+  var t = Object.keys(datos).filter(function (k) { return /^(informante|relacion|relación|quien contesta|contesta|forma|modo|tipo de informante|parentesco)/i.test(ruNormK(k)); })
+    .map(function (k) { return ruNormK(datos[k]); }).join(' ');
+  if (/maestr|docen|profe|escuela|escolar|teacher/.test(t)) return 'Maestro';
+  if (/auto|paciente|nino contesta|adolescente|propio/.test(t)) return 'Autoinforme';
+  if (/madre|mama/.test(t)) return 'Madre';
+  if (/padre|papa/.test(t)) return 'Padre';
+  return 'Padres';
+}
+function ruFechaReg(datos) {
+  var k = Object.keys(datos).filter(function (x) { return /fecha|marca temporal|timestamp/i.test(x) && /\d{4}-\d{2}-\d{2}/.test(String(datos[x])); })[0];
+  return k ? String(datos[k]).match(/\d{4}-\d{2}-\d{2}( \d{2}:\d{2})?/)[0] : '';
+}
+function ruBuscarEscalaPara(c, inst, inf) {
+  var L = c.Escalas || [];
+  var exacta = L.filter(function (x) { return x.Instrumento === inst && x.Informante === inf; })[0];
+  if (exacta) return exacta;
+  if (inf === 'Madre' || inf === 'Padre') {   // la escala genérica «Padres» la toma el primero que conteste
+    return L.filter(function (x) { return x.Instrumento === inst && x.Informante === 'Padres' && !(x.ImportId && x.Estado === 'CALIFICADA'); })[0] || null;
+  }
+  return null;
+}
+function ruAutoCargar(silencioso) {
+  var c = RU.caso; if (!c) return;
+  if (RU._autoCargando) return;
+  var fuentes = {};
+  Object.keys(RU_ESCALAS).forEach(function (inst) { var f = RU_ESCALAS[inst].fuente; if (f && (ruCfg(f) || {}).SpreadsheetId) (fuentes[f] = fuentes[f] || []).push(inst); });
+  var claves = Object.keys(fuentes);
+  if (!claves.length) { if (!silencioso) ruToast('Ningún programa tiene su SpreadsheetId en ⚙️ Configuración', 'info'); return; }
+  RU._autoCargando = true;
+  var casoId = c.CasoID, nuevos = [], errores = [], i = 0, pend = claves.length;
+  if (!silencioso) ruToast('Buscando resultados en ' + claves.length + ' programas…', 'info');
+  function aplicar(f, regs) {
+    if (!RU.caso || RU.caso.CasoID !== casoId) return;
+    fuentes[f].forEach(function (inst) {
+      // el registro más reciente de cada informante
+      var porInf = {};
+      regs.forEach(function (r) {
+        var inf = ruInfDe(r.datos || {}, inst), fe = ruFechaReg(r.datos || {});
+        var prev = porInf[inf]; if (!prev || (fe || '') >= (prev.fe || '')) porInf[inf] = { r: r, fe: fe };
+      });
+      Object.keys(porInf).forEach(function (inf) {
+        var r = porInf[inf].r, id = r.hoja + '#' + r.fila;
+        var m = ruMapearImport(inst, r.datos || {});
+        if (!Object.keys(m.res).length) return;   // ese programa no es de esta escala (p. ej. hoja compartida)
+        var x = ruBuscarEscalaPara(RU.caso, inst, inf);
+        if (x && ((x.Descartados || []).indexOf(id) !== -1 || x.ImportId === id)) return;   // ya traído o descartado
+        if (x && x.Estado === 'CALIFICADA' && !x.ImportId && !x.PorConfirmar) return;      // capturado a mano: no se pisa
+        if (!x) {
+          x = { Instrumento: inst, Informante: inf, Paquete: 'traído', Tanda: ruTandaDe(inst, inf, 'traído'), Resultado: {}, Notas: '', FechaEnvio: '', FechaLimite: '', FechaPlan: '' };
+          RU.caso.Escalas = RU.caso.Escalas || []; RU.caso.Escalas.push(x);
+        }
+        if (x.Informante === 'Padres' && (inf === 'Madre' || inf === 'Padre')) x.Informante = inf;
+        x._estadoPrevio = x._estadoPrevio || x.Estado || 'ENVIADA';
+        x.Resultado = Object.assign({}, m.res);
+        x.Estado = 'CALIFICADA'; x.PorConfirmar = true; x.ImportId = id;
+        x.FechaDevolucion = m.fecha || porInf[inf].fe.slice(0, 10) || x.FechaDevolucion || ruHoy();
+        x.ImportInfo = 'Traído de «' + (ruCfg(f).Nombre || f) + '», hoja ' + r.hoja + ' fila ' + r.fila + (r.porNombre ? ' (coincide solo por nombre: verifíquelo)' : '');
+        x.Notas = (x.ImportInfo + '. ' + m.resumen).substring(0, 1500);
+        nuevos.push(inst + ' (' + x.Informante + ')');
+      });
+    });
+  }
+  function siguiente() {
+    if (i >= claves.length) return;
+    var f = claves[i++];
+    ruCallQuieto('ruta_buscarEnFuente', [f, c.PatientID, c.NombrePaciente], function (res) { aplicar(f, res.registros || []); fin(); }, function (m) { errores.push((ruCfg(f).Nombre || f) + ': ' + m); fin(); });
+  }
+  var cerrado = false;
+  function fin() {
+    pend--; siguiente();
+    if (pend > 0 || cerrado) return;
+    cerrado = true; RU._autoCargando = false;
+    if (!RU.caso || RU.caso.CasoID !== casoId) return;
+    if (nuevos.length) {
+      RU.dirty = true;
+      ruGuardarEscalas(function () { ruPintarCaso(); }, true);
+      ruToast('🟡 ' + nuevos.length + ' resultado(s) nuevo(s) por confirmar: ' + nuevos.join(', '), 'success');
+    } else if (!silencioso) ruToast(errores.length ? 'No se pudieron leer: ' + errores.join(' · ') : 'No hay resultados nuevos en sus programas', errores.length ? 'error' : 'info');
+  }
+  siguiente(); siguiente(); siguiente();
+}
+function ruConfirmarImport(i) {
+  var x = RU.caso.Escalas[i]; if (!x) return;
+  x.PorConfirmar = false; delete x._estadoPrevio; RU.dirty = true;
+  ruGuardarEscalas(function () { ruPintarCaso(); ruToast('Resultado confirmado', 'success'); });
+}
+function ruDescartarImport(i) {
+  var x = RU.caso.Escalas[i]; if (!x) return;
+  if (!confirm('¿Descartar este resultado traído? No se volverá a traer el mismo registro (podrá capturarlo a mano).')) return;
+  x.Descartados = (x.Descartados || []).concat(x.ImportId ? [x.ImportId] : []);
+  x.Resultado = {}; x.Estado = x._estadoPrevio && x._estadoPrevio !== 'CALIFICADA' ? x._estadoPrevio : 'DEVUELTA';
+  x.PorConfirmar = false; x.ImportId = ''; x.ImportInfo = ''; delete x._estadoPrevio;
+  if (x.Paquete === 'traído' && !Object.keys(x.Resultado).length) RU.caso.Escalas.splice(i, 1);
+  RU.dirty = true; ruGuardarEscalas(function () { ruPintarCaso(); ruToast('Resultado descartado', 'info'); });
+}
+
+
+/* ════════════════════════════════════════════════════════════
+ * EVALUACIÓN INTEGRADA (v8.32) · Gabinete → paso 0
+ * Todas las pruebas, si casa y escuela coinciden, hipótesis apoyadas y descartadas, qué falta
+ * y borrador del apartado 8 del informe. Propone; el diagnóstico lo firma el clínico.
+ * ════════════════════════════════════════════════════════════ */
+var RU_DOM = [
+  ['aten', 'Atención e hiperactividad'], ['fe', 'Funciones ejecutivas en la vida diaria'], ['emo', 'Ansiedad, ánimo y trauma'],
+  ['cond', 'Conducta y oposición'], ['soc', 'Comunicación social'], ['adap', 'Conducta adaptativa'], ['sens', 'Procesamiento sensorial']
+];
+function ruCtxInf(inf) { return /maestr|docen|profe/i.test(inf || '') ? 'esc' : /auto/i.test(inf || '') ? 'pac' : /directa/i.test(inf || '') ? 'dir' : 'casa'; }
+// Para cada escala calificada: qué dominios evalúa y si salen elevados (true / false); undefined = no lo mide o sin dato
+function ruDomEscala(x, edad) {
+  var r = x.Resultado || {}, D = {}, n = function (k) { return ruNum(r[k]); }, hay = function (k) { return r[k] !== undefined && r[k] !== '' && r[k] !== null; };
+  switch (x.Instrumento) {
+    case 'SNAP-IV': if (hay('p_inat') || hay('p_hi') || hay('inat') || hay('hi')) { var sv = ruSnapEval(x, edad); D.aten = !!(sv.inat || sv.hi); } break;
+    case 'Conners': if (hay('ina') || hay('hi') || hay('sospecha')) D.aten = ruSi(r.sospecha) || (n('ina') || 0) >= 6 || (n('hi') || 0) >= 6; if (hay('tnd')) D.cond = (n('tnd') || 0) >= 4; break;
+    case 'CBCL':
+      if (hay('t_aten')) D.aten = n('t_aten') >= 67;
+      if (hay('t_ansdep') || hay('t_int')) D.emo = (n('t_ansdep') || 0) >= 67 || (n('t_int') || 0) >= 60;
+      if (hay('t_ext') || hay('t_agr')) D.cond = (n('t_ext') || 0) >= 60 || (n('t_agr') || 0) >= 67;
+      if (hay('t_social')) D.soc = n('t_social') >= 67; break;
+    case 'SDQ':
+      if (hay('hiper')) D.aten = r.hiper === 'anormal'; if (hay('emo')) D.emo = r.emo === 'anormal';
+      if (hay('cond')) D.cond = r.cond === 'anormal'; if (hay('pares')) D.soc = r.pares === 'anormal'; break;
+    case 'BRIEF-2': if (hay('tmax')) D.fe = n('tmax') >= 65; break;
+    case 'BANFE-2': case 'Stroop': case 'BANPE': D.fe = ruEscalaElevada(x, edad); break;
+    case 'SRS-2': case 'ASRS': if (hay('t')) D.soc = n('t') >= 60; break;
+    case 'SCQ': if (hay('total')) D.soc = n('total') >= 15; break;
+    case 'SCARED': case 'CMAS-R': case 'AMAS-A': case 'CDI': case 'LSB-50': case 'DSM-5 Nivel 1': D.emo = ruEscalaElevada(x, edad); break;
+    case 'Vineland-3': case 'ABAS-3': D.adap = ruEscalaElevada(x, edad); break;
+    case 'Perfil Sensorial 2': if (hay('mucho')) D.sens = ruEscalaElevada(x, edad); break;
+  }
+  return D;
+}
+function ruIntegracion(c) {
+  var e = ruEdad(c), cal = (c.Escalas || []).filter(function (x) { return x.Estado === 'CALIFICADA'; });
+  // 1) Convergencia por dominio y contexto
+  var dom = {};
+  RU_DOM.forEach(function (d) { dom[d[0]] = { casa: [], esc: [], pac: [], dir: [] }; });
+  cal.forEach(function (x) {
+    var D = ruDomEscala(x, e), ctx = ruCtxInf(x.Informante);
+    Object.keys(D).forEach(function (k) { if (dom[k]) dom[k][ctx].push({ n: x.Instrumento + (ctx === 'casa' && x.Informante !== 'Padres' ? ', ' + x.Informante.toLowerCase() : ''), alto: D[k], pc: !!x.PorConfirmar }); });
+  });
+  var conv = RU_DOM.map(function (d) {
+    var o = dom[d[0]], el = function (L) { return L.length ? (L.some(function (z) { return z.alto; }) ? 'alto' : 'normal') : ''; };
+    var ca = el(o.casa), es = el(o.esc), pa = el(o.pac), di = el(o.dir), v = '', nivel = '';
+    if (!ca && !es && !pa && !di) return null;
+    if (ca === 'alto' && es === 'alto') { v = 'Coinciden: elevado en casa y en la escuela'; nivel = 'up'; }
+    else if (ca === 'alto' && es === 'normal') { v = 'Solo en casa: la escuela no lo reporta'; nivel = 'eq'; }
+    else if (es === 'alto' && ca === 'normal') { v = 'Solo en la escuela: en casa no se reporta'; nivel = 'eq'; }
+    else if (ca === 'alto' && !es) { v = 'Elevado en casa; falta la versión de la escuela'; nivel = 'eq'; }
+    else if (es === 'alto' && !ca) { v = 'Elevado en la escuela; falta la versión de casa'; nivel = 'eq'; }
+    else if (pa === 'alto' && ca !== 'alto' && es !== 'alto') { v = 'Solo lo reporta el paciente'; nivel = 'eq'; }
+    else if (di === 'alto' && ca !== 'alto' && es !== 'alto') { v = 'Bajo en la prueba directa; los informantes no lo reportan'; nivel = 'eq'; }
+    else if (ca === 'alto' || es === 'alto' || pa === 'alto' || di === 'alto') { v = 'Elevado'; nivel = 'up'; }
+    else { v = 'Sin elevación'; nivel = 'ok'; }
+    return { k: d[0], t: d[1], casa: o.casa, esc: o.esc, pac: o.pac, dir: o.dir, veredicto: v, nivel: nivel };
+  }).filter(Boolean);
+  // 2) Hipótesis
+  var hip = ruHipotesis(c), H = Object.keys(RU_HIP).map(function (x) {
+    var ev = []; hip.cols.forEach(function (col) { var g = hip.grid[x][col]; if (g) g.txt.forEach(function (t) { ev.push(t.trim()); }); });
+    return { k: x, nombre: RU_HIP[x].nombre, dir: hip.estado[x] || '', ev: ev.slice(-4) };
+  });
+  // 3) Qué falta
+  var falta = [], vuelta = function (x) { return x.Estado === 'DEVUELTA' || x.Estado === 'CALIFICADA'; };
+  (c.Escalas || []).filter(function (x) { var t = ruTandaEsc(x); return (t === 1 || t === 2) && x.Estado !== 'NO_APLICA' && !vuelta(x); })
+    .forEach(function (x) { falta.push(x.Instrumento + ' (' + x.Informante.toLowerCase() + ') sin devolver'); });
+  var dev = (c.Escalas || []).filter(function (x) { return x.Estado === 'DEVUELTA'; });
+  if (dev.length) falta.push(dev.length + ' escala(s) devuelta(s) sin calificar: ' + dev.map(function (x) { return x.Instrumento; }).join(', '));
+  var pc = cal.filter(function (x) { return x.PorConfirmar; });
+  if (pc.length) falta.push(pc.length + ' resultado(s) traído(s) por confirmar en Escalas');
+  if (ruCapacidad(c).valor === null && (e === null || e >= 6)) falta.push('Capacidad intelectual (Sesión 2: WISC o BETA)');
+  var d3 = ruD(c, 'S3'); if (!d3.np_AFE && !d3.np_TOT && e !== null && e >= 6) falta.push('NEUROPSI Atención y Memoria (Sesión 3)');
+  conv.forEach(function (d) { if (/falta la versión de la escuela/.test(d.veredicto)) falta.push(d.t + ': un cuestionario de la escuela'); if (/falta la versión de casa/.test(d.veredicto)) falta.push(d.t + ': un cuestionario de casa'); });
+  H.forEach(function (h) { if (h.k === 'H0' && h.dir === '↑') falta.push('Descartar causa médica: ' + (h.ev.filter(function (t) { return /Pendiente/.test(t); })[0] || 'revisión médica').replace(/^↑\s*/, '')); });
+  // 4) Todas las pruebas
+  var filas = ruTablaPuntajes();
+  return { conv: conv, hip: H, falta: falta, filas: filas, cap: ruCapacidad(c), pc: pc.length };
+}
+function ruListaPruebas(L) { return L.map(function (z) { return z.n + (z.alto ? ' ↑' : '') + (z.pc ? ' 🟡' : ''); }).join(', '); }
+function ruVistaIntegracion() {
+  var c = RU.caso, I = ruIntegracion(c), FL = { '↑': ['up', 'Apoyada por los datos'], '↓': ['ok', 'No la apoyan los datos'], '=': ['eq', 'Datos contradictorios'], '': ['', 'Sin datos suficientes'] };
+  var h = '<div class="ru-sec"><h4><span>0 · Evaluación integrada</span><span class="ru-actions"><button class="ru-btn sm" onclick="ruAutoCargar(false)">🔄 Traer resultados nuevos</button>' +
+    '<button class="ru-btn sm pri" onclick="ruIntegracionAlInforme()">✨ Llevar al informe (apartado 8)</button></span></h4><div class="ru-body">' +
+    '<p class="ru-mini">Se arma sola con las sesiones, las escalas (🟡 = traída de su programa y aún por confirmar) y los cuestionarios en línea. Propone; el diagnóstico lo decide usted.</p>';
+  // a) Convergencia
+  h += '<h5 style="margin:12px 0 6px">¿Coinciden casa y escuela?</h5>' + (I.conv.length ?
+    '<table class="ru-tbl"><thead><tr><th>Área</th><th>Casa</th><th>Escuela</th><th>Paciente / directa</th><th>Lectura</th></tr></thead><tbody>' + I.conv.map(function (d) {
+      return '<tr><td><b>' + ruEsc(d.t) + '</b></td><td class="ru-mini">' + ruEsc(ruListaPruebas(d.casa) || '—') + '</td><td class="ru-mini">' + ruEsc(ruListaPruebas(d.esc) || '—') + '</td><td class="ru-mini">' +
+        ruEsc(ruListaPruebas(d.pac.concat(d.dir)) || '—') + '</td><td><span class="ru-chip ' + d.nivel + '">' + ruEsc(d.veredicto) + '</span></td></tr>';
+    }).join('') + '</tbody></table><p class="ru-mini" style="margin-top:4px">↑ = esa prueba salió elevada en el área. Una sola escala alta no abre una hipótesis: pesa lo que coincide en dos contextos.</p>'
+    : '<p class="ru-mini">Todavía no hay escalas calificadas.</p>');
+  // b) Hipótesis
+  h += '<h5 style="margin:14px 0 6px">Hipótesis</h5><table class="ru-tbl"><thead><tr><th>Hipótesis</th><th>Según los datos</th><th>En qué se basa</th></tr></thead><tbody>' + I.hip.map(function (x) {
+    var f = FL[x.dir] || FL[''];
+    return '<tr><td><b>' + x.k + '</b> ' + ruEsc(x.nombre) + '</td><td><span class="ru-chip ' + f[0] + '">' + (x.dir ? x.dir + ' ' : '') + f[1] + '</span></td><td class="ru-mini">' + (x.ev.length ? x.ev.map(ruEsc).join('<br>') : '—') + '</td></tr>';
+  }).join('') + '</tbody></table>';
+  // c) Qué falta
+  h += '<h5 style="margin:14px 0 6px">Qué falta para decidir</h5>' + (I.falta.length ? '<ul class="ru-mini" style="margin:0;padding-left:18px">' + I.falta.map(function (t) { return '<li>' + ruEsc(t) + '</li>'; }).join('') + '</ul>' : '<p class="ru-mini">✅ No falta nada esencial: puede pasar a la formulación.</p>');
+  // d) Todas las pruebas
+  h += '<details style="margin-top:14px"><summary style="cursor:pointer;font-weight:600">Todas las pruebas del caso (' + I.filas.length + ')</summary>' + (I.filas.length ?
+    '<table class="ru-tbl" style="margin-top:6px"><thead><tr><th>Prueba</th><th>Medida / informante</th><th>Resultado</th><th>Rango</th></tr></thead><tbody>' + I.filas.map(function (r) {
+      return '<tr><td>' + ruEsc(r[0]) + '</td><td class="ru-mini">' + ruEsc(r[1]) + '</td><td class="ru-mini">' + ruEsc(String(r[2]).substring(0, 160)) + '</td><td>' + ruEsc(r[4]) + '</td></tr>';
+    }).join('') + '</tbody></table>' : '<p class="ru-mini">Sin pruebas todavía.</p>') + '</details>';
+  h += '<div id="ru-integ-env" class="ru-mini" style="margin-top:10px"></div></div></div>';
+  setTimeout(ruIntegracionEnLinea, 50);
+  return h;
+}
+function ruIntegracionEnLinea() {
+  var box = document.getElementById('ru-integ-env'), c = RU.caso; if (!box || !c) return;
+  ruCallQuieto('ruta_enviosContestados', [c.PatientID], function (r) {
+    RU._integEnv = r.envios || [];
+    if (!RU._integEnv.length) return;
+    box.innerHTML = '<b>Cuestionarios contestados en línea</b> (no entran solos a la tabla de hipótesis: léalos y regístrelos si cambian algo):<br>' + RU._integEnv.map(function (e) {
+      var rs = e.Resumen || {}, al = (rs.alertas || []).join ? (rs.alertas || []).join(' · ') : '';
+      return '• ' + ruEsc(String(e.Prueba || '').replace(/^Brújula · /, '')) + ' (' + ruEsc(e.Informante || '') + ', ' + ruEsc(e.Fecha || '') + '): ' + ruEsc(rs.lectura || 'contestado') + (al ? ' <b style="color:#b45309">⚠ ' + ruEsc(al) + '</b>' : '');
+    }).join('<br>');
+  }, function () { });
+}
+function ruIntegracionTexto(c) {
+  var I = ruIntegracion(c), P = [];
+  var conv = I.conv.filter(function (d) { return d.nivel !== 'ok'; }).map(function (d) {
+    var fu = [], q = function (L, lug) { var a = L.filter(function (z) { return z.alto; }).map(function (z) { return z.n; }); if (a.length) fu.push(lug + ' (' + a.join('; ') + ')'); };
+    q(d.casa, 'en casa'); q(d.esc, 'en la escuela'); q(d.pac, 'por el propio paciente'); q(d.dir, 'en la aplicación directa');
+    var v = d.veredicto, base = fu.length ? 'elevado ' + fu.join(' y ') : 'elevado';
+    var cola = /^Coinciden/.test(v) ? '; los dos contextos coinciden' : /^Solo en casa/.test(v) ? '; la escuela no lo reporta' : /^Solo en la escuela/.test(v) ? '; en casa no se reporta'
+      : /falta la versión de la escuela/.test(v) ? '; falta la versión de la escuela' : /falta la versión de casa/.test(v) ? '; falta la versión de casa'
+      : /Solo lo reporta el paciente/.test(v) ? '; padres y maestros no lo reportan' : /prueba directa/.test(v) ? '; los informantes no lo reportan' : '';
+    return d.t + ': ' + base + cola + '.';
+  });
+  var sin = I.conv.filter(function (d) { return d.nivel === 'ok'; }).map(function (d) { return d.t.toLowerCase(); });
+  P.push('Integración de resultados. ' + (conv.length ? conv.join(' ') : 'Las escalas aplicadas no muestran áreas elevadas.') + (sin.length ? ' Sin elevación en: ' + sin.join(', ') + '.' : ''));
+  if (I.cap.valor !== null) P.push('Capacidad intelectual en el rango ' + ruRango(I.cap.valor, 'wisc').txt.toLowerCase() + ' (' + I.cap.etiqueta + ' ' + I.cap.valor + ').');
+  var ap = I.hip.filter(function (h) { return h.dir === '↑'; }).map(function (h) { return h.nombre; });
+  var de = I.hip.filter(function (h) { return h.dir === '↓'; }).map(function (h) { return h.nombre; });
+  var co = I.hip.filter(function (h) { return h.dir === '='; }).map(function (h) { return h.nombre; });
+  if (ap.length) P.push('Hipótesis que los datos apoyan: ' + ap.join('; ') + '.');
+  if (de.length) P.push('Hipótesis que los datos no apoyan: ' + de.join('; ') + '.');
+  if (co.length) P.push('Con datos contradictorios, a resolver con la observación clínica: ' + co.join('; ') + '.');
+  var fal = I.falta.filter(function (t) { return !/por confirmar/.test(t); });
+  if (fal.length) P.push('Pendiente antes de cerrar: ' + fal.join('; ') + '.');
+  if (I.pc) P.push('[Revisar: ' + I.pc + ' resultado(s) traído(s) de los programas aún sin confirmar.]');
+  return P.join(' ');
+}
+function ruIntegracionAlInforme() {
+  var c = RU.caso; c.Diagnostico = c.Diagnostico || {}; c.Diagnostico.informe = c.Diagnostico.informe || {};
+  var inf = c.Diagnostico.informe, txt = ruIntegracionTexto(c), act = String(inf['8'] || '');
+  var resto = act.replace(/^Integración de resultados\.[\s\S]*?(\n\n|$)/, '');
+  if (act && !/^Integración de resultados\./.test(act) && !confirm('El apartado 8 ya tiene texto. Se agregará la integración al principio, sin borrar lo demás. ¿Continuar?')) return;
+  inf['8'] = txt + (resto ? '\n\n' + resto : '');
+  RU.infDirty = true; ruSucio();
+  ruGuardarInforme(function () { ruToast('Integración llevada al apartado 8 del informe', 'success'); });
 }

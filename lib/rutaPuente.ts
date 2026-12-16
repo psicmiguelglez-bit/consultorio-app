@@ -9,6 +9,20 @@ import { crearClienteNavegador } from '@/lib/supabase/client';
 import { miConsultorio, anotarBitacora } from '@/lib/consultorio';
 import { presentacionActiva } from '@/lib/presentacion';
 
+// v8.32: datos de la carga automática («por confirmar») guardados dentro de resultado._imp
+const META_K = ['PorConfirmar', 'ImportId', 'ImportInfo', 'Descartados', '_estadoPrevio'] as const;
+function sinMeta(r: unknown): Record<string, unknown> { const o = { ...((r as Record<string, unknown>) || {}) }; delete o._imp; return o; }
+function metaDe(r: unknown): Record<string, unknown> { const m = ((r as Record<string, unknown>) || {})._imp as Record<string, unknown> | undefined; return m && typeof m === 'object' ? { ...m } : {}; }
+function conMeta(e: Record<string, unknown>): Record<string, unknown> {
+  const r: Record<string, unknown> = { ...((e.Resultado as Record<string, unknown>) || {}) };
+  delete r._imp;
+  const m: Record<string, unknown> = {};
+  META_K.forEach((k) => { const v = e[k]; if (v !== undefined && v !== '' && v !== false && !(Array.isArray(v) && !v.length)) m[k] = v; });
+  if (Object.keys(m).length) r._imp = m;
+  return r;
+}
+
+
 type Obj = Record<string, unknown>;
 const sb = () => crearClienteNavegador();
 const ok = (o: Obj = {}) => ({ ok: true, ...o });
@@ -87,7 +101,8 @@ const punPublico = (p: Pun) => ({ PuntajeID: p.id.slice(0, 8), Sesion: p.sesion,
 const escPublica = (e: Esc) => ({
   EscalaID: e.escala_id || e.id.slice(0, 8), Instrumento: e.instrumento, Informante: e.informante, Paquete: e.paquete || '',
   FechaEnvio: (e.fecha_envio || '').slice(0, 10), FechaLimite: (e.fecha_limite || '').slice(0, 10), FechaDevolucion: (e.fecha_devolucion || '').slice(0, 10),
-  Estado: e.estado, Resultado: e.resultado || {}, Elevada: e.elevada || '', Notas: e.notas || '',
+  Estado: e.estado, Resultado: sinMeta(e.resultado), Elevada: e.elevada || '', Notas: e.notas || '',
+  ...metaDe(e.resultado),
   Tanda: e.tanda === '' || e.tanda === null || e.tanda === undefined ? '' : Number(e.tanda), FechaPlan: (e.fecha_plan || '').slice(0, 10),
 });
 
@@ -309,7 +324,7 @@ export const FUNCIONES: Record<string, (...a: never[]) => Promise<unknown>> = {
       caso_id: c.id, consultorio_id: c.consultorio_id, escala_id: String(e.EscalaID || Math.random().toString(16).slice(2, 10)),
       instrumento: String(e.Instrumento || ''), informante: String(e.Informante || ''), paquete: String(e.Paquete || ''),
       fecha_envio: String(e.FechaEnvio || ''), fecha_limite: String(e.FechaLimite || ''), fecha_devolucion: String(e.FechaDevolucion || ''),
-      estado: String(e.Estado || 'PENDIENTE'), resultado: (e.Resultado as Obj) || {}, elevada: String(e.Elevada || ''), notas: String(e.Notas || ''),
+      estado: String(e.Estado || 'PENDIENTE'), resultado: conMeta(e), elevada: String(e.Elevada || ''), notas: String(e.Notas || ''),
       tanda: e.Tanda === undefined || e.Tanda === null ? '' : String(e.Tanda), fecha_plan: String(e.FechaPlan || ''), orden: i,
     }));
     if (filas.length) await q(sb().from('ruta_escalas').insert(filas));
