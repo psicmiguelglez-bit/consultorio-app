@@ -118,8 +118,9 @@ export default function FichaPaciente({ id }: { id?: string }) {
         if (dup.usar) {
           // Mismo expediente: se actualiza con lo que se capturó ahora, sin borrar lo que ya tenía
           const { data: ant } = await sb.from('pacientes').select('datos').eq('id', dup.usar.id).single();
-          const upd: Record<string, unknown> = { datos: { ...((ant?.datos as Record<string, unknown>) || {}), ...datos }, estatus: 'ACTIVO' };
-          Object.entries(fila).forEach(([k, v]) => { if (k !== 'datos' && k !== 'estatus' && v !== null && v !== '' && v !== false) upd[k] = v; });
+          // La fecha de su primer ingreso se conserva; la de hoy queda como fecha de reingreso
+          const upd: Record<string, unknown> = { datos: { ...((ant?.datos as Record<string, unknown>) || {}), ...datos, fecha_reingreso: fila.fecha_ingreso || hoyISO() }, estatus: 'ACTIVO' };
+          Object.entries(fila).forEach(([k, v]) => { if (!['datos', 'estatus', 'fecha_ingreso'].includes(k) && v !== null && v !== '' && v !== false) upd[k] = v; });
           const { error: eU } = await sb.from('pacientes').update(upd).eq('id', dup.usar.id);
           if (eU) throw eU;
           await anotarBitacora('ACTUALIZAR', 'pacientes', dup.usar.codigo, nombre + ' (reingreso desde Ingreso)');
