@@ -13,6 +13,8 @@ export const maxDuration = 26;
 export async function POST(req: Request) {
   const url = process.env.RUTA_PUENTE_URL, clave = process.env.RUTA_PUENTE_CLAVE;
   if (!url || !clave) return NextResponse.json({ error: 'Falta instalar el Puente de resultados (RUTA_PUENTE_URL y RUTA_PUENTE_CLAVE en Netlify).', codigo: 'sin-puente' }, { status: 400 });
+  // Nunca se muestra el valor (podría ser la clave pegada en la casilla equivocada)
+  if (!/^https:\/\/script\.google(usercontent)?\.com\//.test(url.trim())) return NextResponse.json({ error: 'En Netlify, RUTA_PUENTE_URL no es la dirección /exec del Puente (debe empezar con https://script.google.com/). Revise que no estén invertidas la URL y la clave.', codigo: 'sin-puente' }, { status: 400 });
   let b: { clave?: string; id?: string; nombre?: string };
   try { b = await req.json(); } catch { return NextResponse.json({ error: 'Solicitud inválida' }, { status: 400 }); }
   const fuente = String(b.clave || '').slice(0, 40), pid = String(b.id || '').trim().slice(0, 60), nombre = String(b.nombre || '').trim().slice(0, 120);
