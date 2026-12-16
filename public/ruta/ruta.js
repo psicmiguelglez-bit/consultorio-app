@@ -1540,6 +1540,7 @@ function ruVistaSesion(k) {
   else if (k === 'S8') main += ruBloques(s.bloques, d, ctx) + ruVistaS8(d);
   else main += ruBloques(s.bloques, d, ctx);
 
+  if (['S2', 'S3', 'S4', 'S5'].indexOf(k) !== -1) main += ruVistaCondiciones(d);
   if (k === 'S7') main += ruGuionNino();
   if (s.cierre) main += '<div class="ru-sec"><h4>Cierre con los padres (5 a 10 min)</h4><div class="ru-body"><div class="ru-guion">' + ruEsc(s.cierre.replace(/\[Nombre\]|\[nombre\]/g, ruPrimerNombre())) + '</div>' +
     '<div class="ru-f full" style="margin-top:10px"><label>Lo que se dijo en el cierre (tres renglones)</label><textarea data-f="cierre_dado">' + ruEsc(d.cierre_dado) + '</textarea></div></div></div>';
@@ -2583,7 +2584,7 @@ function ruGenerarInforme() {
   S['2'] = ruLista([d0.s0_quien_pide ? 'Solicita la evaluación: ' + ({ padres: 'los padres', escuela: 'la escuela', medico: 'el médico', otro: 'otro' }[d0.s0_quien_pide]) : '', d1.s1_mot_maestra ? 'La maestra refiere: «' + d1.s1_mot_maestra + '»' : '', d1.s1_mot_madre ? 'La madre refiere: «' + d1.s1_mot_madre + '»' : '', d1.s1_mot_padre ? 'El padre refiere: «' + d1.s1_mot_padre + '»' : '', !d1.s1_mot_madre && d0.s0_motivo ? 'Motivo: «' + d0.s0_motivo + '»' : '']) + '.';
   S['3'] = ruLista([d1.s1_boletas ? 'Boletas: ' + d1.s1_boletas : '', d4.s4_registros, d2.s2_vista ? 'Agudeza visual: ' + d2.s2_vista : '', d2.s2_oido ? 'audiometría: ' + d2.s2_oido : '']) + '.';
   S['4'] = ruLista([d1.s1_complic === 'si' ? 'Embarazo con complicaciones' : (d1.s1_semanas ? 'Embarazo de ' + d1.s1_semanas + ' semanas sin complicaciones referidas' : ''), d1.s1_camino ? 'caminó a los ' + d1.s1_camino + ' meses' : '', d1.s1_palabras ? 'primeras palabras a los ' + d1.s1_palabras + ' meses' : '', d1.s1_frases ? 'frases a los ' + d1.s1_frases + ' meses' : '', d1.s1_apoyo === 'si' ? 'ha recibido ' + (d1.s1_apoyo_tipo || 'apoyo') + (d1.s1_apoyo_meses ? ' durante ' + d1.s1_apoyo_meses + ' meses' : '') + (d1.s1_apoyo_mejoria ? ' con respuesta ' + d1.s1_apoyo_mejoria : '') : '', d1.s1_aten_ej, d1.s1_horas_sueno ? 'duerme ' + d1.s1_horas_sueno + ' horas' : '', d1.s1_amigos === 'si' ? 'relación con pares adecuada' : '', (d1.s1_fam || []).length ? 'antecedentes familiares de ' + (d1.s1_fam || []).join(', ') : '', d1.s1_fortalezas ? 'Fortalezas: ' + d1.s1_fortalezas : '']) + '.';
-  S['5'] = ruLista([d2.s2_conducta, d3.s3_conducta, d2.em_animo ? 'Ánimo: ' + d2.em_animo : '', d2.em_atencion ? 'Atención en la entrevista: ' + d2.em_atencion : '']) + '. Los resultados se consideran [válidos y representativos / con reservas].';
+  S['5'] = ruLista([d2.s2_conducta, d3.s3_conducta, d2.em_animo ? 'Ánimo: ' + d2.em_animo : '', d2.em_atencion ? 'Atención en la entrevista: ' + d2.em_atencion : '']) + '. ' + ruCondicionesTexto(c);
   var pr = ['Entrevista clínica a padres' + (ruEdad(c) >= 12 ? ' y al paciente' : '')];
   if (ruNum(d2.wisc_CIT) !== null || ruNum(d2.wisc_ICG) !== null) pr.push('Escala de Inteligencia de Wechsler para Niños, 4.ª ed. (WISC-IV)');
   if (d2.beta_ci) pr.push('BETA-III'); if (d2.raven_pc) pr.push('Matrices progresivas de Raven');
@@ -2592,7 +2593,7 @@ function ruGenerarInforme() {
   if (d4.s4_bender && d4.s4_bender !== 'na') pr.push('Test Gestáltico Visomotor de Bender, sistema Koppitz');
   var esc = {}; (c.Escalas || []).filter(function (x) { return x.Estado === 'CALIFICADA' || x.Estado === 'DEVUELTA'; }).forEach(function (x) { (esc[x.Instrumento] = esc[x.Instrumento] || []).push(x.Informante.toLowerCase()); });
   Object.keys(esc).forEach(function (k) { pr.push(k + ' (' + esc[k].join(', ') + ')'); });
-  S['6'] = pr.join('; ') + '.';
+  S['6'] = pr.join('; ') + '.' + ruNotaNormas(pr) + ruNotaEnLinea(c);
   var cg = ruCapacidad(c), r7 = [];
   if (cg.valor !== null) r7.push('Capacidad intelectual: rango ' + ruRango(cg.valor, 'wisc').txt.toLowerCase() + ' (' + cg.etiqueta + ' ' + cg.valor + ')' + (ruNum(d2.wisc_ICV) !== null ? '. ICV ' + d2.wisc_ICV + ', IRP ' + d2.wisc_IRP + ', IMT ' + d2.wisc_IMT + ', IVP ' + d2.wisc_IVP : '') + '.');
   if (d3.np_orient) r7.push('Orientación: ' + (d3.np_orient === 'normal' ? 'conservada' : 'alterada') + '.');
@@ -3788,4 +3789,62 @@ function ruPintarResultados() {
     var tot = R.fuentes.length, listos = Object.keys(R.res).length;
     est.innerHTML = R.pend > 0 ? '⏳ Revisando programas: ' + listos + ' de ' + tot + '…' : (tot ? '✅ Revisados ' + tot + ' programas.' : '');
   }
+}
+
+
+/* ════════════════════════════════════════════════════════════
+ * CONDICIONES DE LA APLICACIÓN Y NORMAS (v8.31)
+ * Base: APA (2020), Guidelines for Psychological Assessment and Evaluation, lineamientos 6, 8, 10, 12 y 15;
+ * AERA, APA y NCME (2014), Estándares para pruebas educativas y psicológicas.
+ * ════════════════════════════════════════════════════════════ */
+var RU_COND_FACT = [
+  ['fatiga', 'Cansancio o sueño'], ['malestar', 'Malestar o enfermedad ese día'], ['medic', 'Tomó un medicamento que puede influir (anótelo)'],
+  ['sensorial', 'Problema de vista u oído no corregido (no trajo lentes o audífonos)'], ['idioma', 'El español no es su lengua principal'],
+  ['emocion', 'Ansiedad, enojo o tristeza marcados durante la aplicación'], ['ambiente', 'Interrupciones, ruido o cambio de lugar'],
+  ['adapt', 'Aplicación adaptada (pausas extra, instrucciones repetidas fuera de protocolo)'], ['distancia', 'Aplicación en línea o a distancia']
+];
+var RU_SES_CORTO = { S2: 'Sesión 2 (inteligencia)', S3: 'Sesión 3 (NEUROPSI)', S4: 'Sesión 4 (ENI-2)', S5: 'Sesión 5' };
+function ruVistaCondiciones(d) {
+  var esf = d.cond_esf || '';
+  return '<div class="ru-sec"><h4>Condiciones de la aplicación <span class="ru-mini" style="font-weight:400">· pasan solas al informe (apartado 5)</span></h4><div class="ru-body">' +
+    '<div class="ru-f"><label>Cooperación y esfuerzo</label><select class="ru-in" data-f="cond_esf">' +
+    [['', '— Sin registrar —'], ['adecuado', 'Adecuados durante toda la sesión'], ['variable', 'Variables (hubo momentos de poco esfuerzo)'], ['insuficiente', 'Insuficientes: los resultados pueden subestimar su capacidad']]
+      .map(function (o) { return '<option value="' + o[0] + '"' + (esf === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></div>' +
+    '<p class="ru-mini" style="margin:10px 0 6px">Factores que pudieron influir en los resultados (marque solo los que ocurrieron):</p><div class="ru-checks">' +
+    RU_COND_FACT.map(function (f) { return '<label><input type="checkbox" data-f="cond" data-v="' + f[0] + '"' + (ruHas(d.cond, f[0]) ? ' checked' : '') + '>' + ruEsc(f[1]) + '</label>'; }).join('') + '</div>' +
+    '<div class="ru-f full" style="margin-top:10px"><label>Detalle (qué medicamento, qué se adaptó, a qué hora…)</label><textarea data-f="cond_nota">' + ruEsc(d.cond_nota) + '</textarea></div>' +
+    '<p class="ru-mini" style="margin-top:6px">Por qué se registra: la interpretación debe tomar en cuenta la comparación normativa, las influencias de la situación, el esfuerzo y si la aplicación fue estandarizada (APA, 2020, lineamiento 8).</p>' +
+    '</div></div>';
+}
+function ruCondicionesTexto(c) {
+  var con = [], sin = [], reservas = [];
+  ['S2', 'S3', 'S4', 'S5'].forEach(function (k) {
+    var d = ruD(c, k); if (!d || (!d.cond_esf && !(d.cond || []).length && !d.cond_nota)) return;
+    var facts = (d.cond || []).map(function (v) { var f = RU_COND_FACT.filter(function (x) { return x[0] === v; })[0]; return f ? f[1].replace(/ \(.*\)$/, '').toLowerCase() : ''; }).filter(Boolean);
+    var esf = d.cond_esf === 'variable' ? 'esfuerzo variable' : d.cond_esf === 'insuficiente' ? 'esfuerzo insuficiente' : '';
+    var prob = [esf].concat(facts).filter(Boolean);
+    if (prob.length) { con.push(RU_SES_CORTO[k] + ': ' + prob.join(', ') + (d.cond_nota ? ' (' + d.cond_nota.trim().replace(/\.$/, '') + ')' : '')); reservas.push(RU_SES_CORTO[k].replace(/ \(.*\)$/, '')); }
+    else sin.push(RU_SES_CORTO[k]);
+  });
+  if (!con.length && !sin.length) return 'Los resultados se consideran [válidos y representativos / con reservas]. [Registre las condiciones de la aplicación en cada sesión y este párrafo se llenará solo.]';
+  if (!con.length) return 'Durante las sesiones de aplicación cooperó y mostró un esfuerzo adecuado, sin factores que afectaran el desempeño; los resultados se consideran válidos y representativos de su funcionamiento actual.';
+  return 'Limitaciones de la evaluación: ' + con.join('; ') + '. Por ello, los resultados de la ' + reservas.join(' y la ') + ' se interpretan con reservas' +
+    (sin.length ? '; en la ' + sin.join(' y la ') + ' la cooperación y el esfuerzo fueron adecuados' : '') + '.';
+}
+// Normas: la plataforma deja en window.RU_NORMAS [{claves:[...], origen, anio, confirmado}]
+function ruNotaNormas(pr) {
+  var N = window.RU_NORMAS || [], ext = {};
+  pr.forEach(function (txt) {
+    var t = String(txt).toLowerCase();
+    var n = N.filter(function (x) { return x.claves.some(function (k) { return k && k.length > 2 && t.indexOf(String(k).toLowerCase()) !== -1; }); })[0];
+    if (!n || !n.origen || /méxico/i.test(n.origen) || /por confirmar/i.test(n.origen)) return;
+    var nom = String(txt).replace(/\s*\(.*$/, '').trim();
+    (ext[n.origen] = ext[n.origen] || []).push(nom);
+  });
+  var partes = Object.keys(ext).map(function (o) { return ext[o].join(', ') + (/sin baremo|puntos de corte/i.test(o) ? ' (sin baremos poblacionales; se usan puntos de corte de sus autores)' : ' (normas de ' + o + ')'); });
+  return partes.length ? ' Nota sobre las normas: ' + partes.join('; ') + '. Al no contar con normas mexicanas, sus resultados se interpretan con cautela y junto con el resto de la evaluación.' : '';
+}
+function ruNotaEnLinea(c) {
+  var n = (c.Escalas || []).filter(function (x) { return (x.Estado === 'CALIFICADA' || x.Estado === 'DEVUELTA') && /línea|linea|online/i.test(String(x.Origen || x.Fuente || x.Notas || '')); }).length;
+  return n ? ' ' + (n === 1 ? 'Un cuestionario se contestó' : n + ' cuestionarios se contestaron') + ' en línea, sin supervisión directa.' : '';
 }

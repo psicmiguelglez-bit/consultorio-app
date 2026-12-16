@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useRef } from 'react';
+import { normasParaRuta } from '@/lib/normas';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { instalarPuente } from '@/lib/rutaPuente';
 import { RUTA_MARCADO } from '@/lib/rutaMarcado';
@@ -23,7 +24,7 @@ function cargarRuta(): Promise<void> {
       s.onload = () => bien(); s.onerror = () => malo(new Error('No se pudo cargar la Ruta'));
       document.body.appendChild(s);
     });
-    cargar('/ruta/ruta.js?v=9').then(() => cargar('/ruta/modulos.js?v=7')).then(() => cargar('/ruta/joya.js?v=4')).then(ok, (e) => { w.__rutaCargada = undefined; mal(e); });
+    cargar('/ruta/ruta.js?v=10').then(() => cargar('/ruta/modulos.js?v=7')).then(() => cargar('/ruta/joya.js?v=4')).then(ok, (e) => { w.__rutaCargada = undefined; mal(e); });
   });
   return w.__rutaCargada;
 }
@@ -52,6 +53,7 @@ export default function RutaClinica() {
   useEffect(() => {
     let vivo = true;
     instalarPuente((r) => router.push(r));
+    normasParaRuta().then((n) => { (window as unknown as { RU_NORMAS?: unknown }).RU_NORMAS = n; }).catch(() => {});
     cargarRuta().then(() => {
       if (!vivo) return;
       const w = window as W;

@@ -4,6 +4,7 @@ import { useSearchParams } from 'next/navigation';
 import { crearClienteNavegador } from '@/lib/supabase/client';
 import { miConsultorio, anotarBitacora } from '@/lib/consultorio';
 import { PRUEBAS, PRUEBA_POR_ID, AREAS, type Prueba, type Area } from '@/lib/catalogoPruebas';
+import { ORIGENES, leerNormas, guardarNorma, normaDe, type Norma, type Origen } from '@/lib/normas';
 import { CATEGORIAS, fichaDeArchivo, type Categoria } from '@/lib/catalogoGuias';
 import { leerDisponibles, guardarDisponibles } from '@/lib/disponibles';
 
@@ -46,6 +47,12 @@ function Pruebas({ inicial }: { inicial: string }) {
   const [mias, setMias] = useState<Set<string> | null>(null);
   const [abierta, setAbierta] = useState<string>(inicial);
   useEffect(() => { leerDisponibles().then(setMias); }, []);
+  const [normas, setNormas] = useState<Record<string, Norma>>({});
+  useEffect(() => { leerNormas().then(setNormas); }, []);
+  async function cambiarNorma(id: string, n: Norma) {
+    setNormas((x) => ({ ...x, [id]: n }));
+    try { await guardarNorma(id, n); } catch (e) { alert('No se pudo guardar: ' + (e as Error).message); }
+  }
   useEffect(() => { if (inicial) setTimeout(() => document.getElementById('p-' + inicial)?.scrollIntoView({ block: 'center' }), 300); }, [inicial]);
 
   async function alternar(id: string) {
@@ -106,6 +113,7 @@ function Pruebas({ inicial }: { inicial: string }) {
                   <div style={{ fontSize: 13, marginTop: 4 }}>{p.evalua}</div>
                   <div className="bib-meta">
                     <span>👤 {p.edadTxt}</span><span>🗣️ {p.informantes.join(', ')}</span><span>⏱️ {p.tiempo}</span><span>🏷️ {p.areas.join(', ')}</span>
+                    {(() => { const n = normaDe(p.id, normas); return <span title={n.sugerida ? 'Sugerido: confírmelo con su manual' : 'Confirmado por el consultorio'}>📏 Normas: {n.origen}{n.anio ? ' ' + n.anio : ''}{n.sugerida ? ' (sugerido)' : ' ✓'}</span>; })()}
                   </div>
                 </div>
                 <span className="mutado" style={{ fontSize: 18 }}>{abiertaEsta ? '▴' : '▾'}</span>
@@ -125,6 +133,7 @@ function Pruebas({ inicial }: { inicial: string }) {
                   </>}
                   {!p.sustitutos.length && <p className="mutado">Sin sustituto directo en el catálogo.</p>}
                   {p.revisar && <p className="bib-aviso">📝 Por confirmar: {p.revisar}</p>}
+                  <NormasEditor key={JSON.stringify(normaDe(p.id, normas))} id={p.id} n={normaDe(p.id, normas)} onCambio={(n) => cambiarNorma(p.id, n)} />
                   <p className="mutado" style={{ fontSize: 12, marginTop: 8 }}>Edades y tiempos orientativos: siempre manda el manual de la prueba.</p>
                 </div>
               )}
@@ -292,6 +301,25 @@ function EditarDoc({ doc, cerrar, listo }: { doc: Doc; cerrar: () => void; listo
           <button className="boton" onClick={guardar} disabled={guardando}>{guardando ? 'Guardando…' : 'Guardar'}</button>
         </div>
       </div>
+    </div>
+  );
+}
+
+
+/** Origen de los baremos de la prueba (APA, 2020, lineamientos 6, 10 y 12). Lo confirma el consultorio con su manual. */
+function NormasEditor({ n, onCambio }: { id: string; n: Norma & { sugerida: boolean }; onCambio: (n: Norma) => void }) {
+  const [o, setO] = useState<Origen>(n.origen), [anio, setAnio] = useState(n.anio || ''), [ed, setEd] = useState(n.edicion || '');
+  const cambiado = o !== n.origen || anio !== (n.anio || '') || ed !== (n.edicion || '') || n.sugerida;
+  return (
+    <div className="caja-gris" style={{ marginTop: 10 }}>
+      <b>📏 Normas que usa su consultorio</b> <span className="mutado" style={{ fontSize: 12 }}>{n.sugerida ? '· sugerido: confírmelo con la edición de su manual' : '· confirmado ✓'}</span>
+      <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 2fr auto', gap: 8, marginTop: 6, alignItems: 'end' }}>
+        <div><label style={{ fontSize: 12 }}>De dónde son los baremos</label><select value={o} onChange={(e) => setO(e.target.value as Origen)}>{ORIGENES.map((x) => <option key={x}>{x}</option>)}</select></div>
+        <div><label style={{ fontSize: 12 }}>Año</label><input value={anio} onChange={(e) => setAnio(e.target.value.replace(/[^0-9]/g, '').slice(0, 4))} placeholder="Ej: 2007" /></div>
+        <div><label style={{ fontSize: 12 }}>Edición / editorial</label><input value={ed} onChange={(e) => setEd(e.target.value)} placeholder="Ej: Manual Moderno, versión mexicana" /></div>
+        <button className="boton chico" disabled={!cambiado} onClick={() => onCambio({ origen: o, anio: anio || undefined, edicion: ed || undefined, confirmado: true })}>{n.sugerida ? 'Confirmar' : 'Guardar'}</button>
+      </div>
+      <p className="mutado" style={{ fontSize: 11.5, margin: '6px 0 0' }}>Si no son normas mexicanas, el informe lo dice solo en «Pruebas administradas» y pide interpretar con cautela.</p>
     </div>
   );
 }
