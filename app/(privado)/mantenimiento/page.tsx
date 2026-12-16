@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { crearClienteNavegador } from '@/lib/supabase/client';
 import { miConsultorio, anotarBitacora, type Miembro } from '@/lib/consultorio';
 import { VERSION, FECHA_VERSION } from '@/lib/version';
+import { mismoNombre } from '@/lib/duplicados';
 
 /**
  * 🛠️ Mantenimiento (solo el administrador de la plataforma):
@@ -54,6 +55,7 @@ export default function Mantenimiento() {
       <div className="page-header"><div><h2>🛠️ Mantenimiento</h2><p>Respaldo, revisión del sistema y limpieza · solo usted ve esta sección</p></div></div>
       <RespaldoLocal yo={yo} />
       <Diagnostico yo={yo} />
+      <EscaneoResultados yo={yo} />
     </>
   );
 }
@@ -285,5 +287,129 @@ function Diagnostico({ yo }: { yo: Miembro }) {
         {hecho && <div className={hecho.startsWith('✅') ? 'ok-msg' : 'error'} style={{ marginTop: 12, marginBottom: 0 }}>{hecho}</div>}
       </div></div>
     </>
+  );
+}
+
+/* ───────────── 4. Escaneo general de resultados (solo el Centro) ───────────── */
+type PacE = { id: string; codigo: string; nombre_completo: string; estatus: string | null };
+type FilaI = { h: string; f: number; id: string; n: string; t: string };
+type Hall = { n: number; ult: string; porNombre: boolean };
+type Rep = { pac: PacE; pruebas: Record<string, Hall> };
+type Suelto = { id: string; nombre: string; pruebas: Record<string, Hall> };
+
+function EscaneoResultados({ yo }: { yo: Miembro }) {
+  const [avance, setAvance] = useState('');
+  const [error, setError] = useState('');
+  const [rep, setRep] = useState<Rep[] | null>(null);
+  const [sueltos, setSueltos] = useState<Suelto[]>([]);
+  const [fallas, setFallas] = useState<string[]>([]);
+  const [filtro, setFiltro] = useState<'con' | 'sin' | 'todos'>('con');
+  const [q, setQ] = useState('');
+
+  async function escanear() {
+    setError(''); setRep(null); setSueltos([]); setFallas([]);
+    try {
+      setAvance('Leyendo sus pacientes…');
+      const sb = crearClienteNavegador();
+      const pacs = await todo<PacE>((d) => sb.from('pacientes').select('id, codigo, nombre_completo, estatus').eq('consultorio_id', yo.consultorio_id).order('nombre_completo').range(d, d + 999));
+      const porCod = new Map(pacs.map((p) => [norm(p.codigo || ''), p]));
+      const R = new Map<string, Rep>(pacs.map((p) => [p.id, { pac: p, pruebas: {} }]));
+      const S = new Map<string, Suelto>(), cache = new Map<string, PacE | null>(), malas: string[] = [];
+      const anotar = (dest: Record<string, Hall>, prueba: string, fila: FilaI, porNombre: boolean) => {
+        const x = dest[prueba] || (dest[prueba] = { n: 0, ult: '', porNombre });
+        x.n++; if (fila.t > x.ult) x.ult = fila.t; if (!porNombre) x.porNombre = false;
+      };
+      const r0 = await fetch('/api/ruta/escaneo'); const j0 = await r0.json();
+      if (!r0.ok) throw new Error(j0.error || 'Sin permiso');
+      if (!j0.puente) throw new Error('Falta instalar el Puente de resultados.');
+      const fuentes: { clave: string; nombre: string }[] = j0.fuentes || [];
+      if (!fuentes.length) throw new Error('No hay programas con SpreadsheetId en ⚙️ Configuración de la Ruta.');
+      let hechas = 0;
+      const una = async (fu: { clave: string; nombre: string }) => {
+        try {
+          const r = await fetch('/api/ruta/escaneo', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ clave: fu.clave }) });
+          const j = await r.json();
+          if (!r.ok) { malas.push(fu.nombre + ': ' + (j.error || 'error')); return; }
+          (j.filas as FilaI[]).forEach((fila) => {
+            let p: PacE | null | undefined = fila.id ? porCod.get(norm(fila.id)) : undefined, porNombre = false;
+            if (!p && fila.n) {
+              const k = norm(fila.n);
+              if (!cache.has(k)) cache.set(k, pacs.find((x) => mismoNombre(x.nombre_completo, fila.n)) || null);
+              p = cache.get(k); porNombre = !!p;
+            }
+            if (p) anotar(R.get(p.id)!.pruebas, fu.nombre, fila, porNombre);
+            else {
+              const k = norm(fila.n || fila.id);
+              const s = S.get(k) || { id: fila.id, nombre: fila.n, pruebas: {} };
+              if (!s.id && fila.id) s.id = fila.id; if (!s.nombre && fila.n) s.nombre = fila.n;
+              S.set(k, s); anotar(s.pruebas, fu.nombre, fila, true);
+            }
+          });
+        } catch { malas.push(fu.nombre + ': no contestó'); }
+        finally { hechas++; setAvance(`Revisando programas… ${hechas} de ${fuentes.length}`); }
+      };
+      setAvance(`Revisando programas… 0 de ${fuentes.length}`);
+      for (let i = 0; i < fuentes.length; i += 3) await Promise.all(fuentes.slice(i, i + 3).map(una));
+      setRep([...R.values()]); setSueltos([...S.values()].sort((a, b) => (a.nombre || a.id).localeCompare(b.nombre || b.id))); setFallas(malas);
+      const con = [...R.values()].filter((x) => Object.keys(x.pruebas).length).length;
+      anotarBitacora('ESCANEO_RESULTADOS', 'ruta_config', '', `${con} de ${pacs.length} pacientes con resultados · ${S.size} sin expediente`);
+    } catch (e) { setError((e as Error).message); }
+    finally { setAvance(''); }
+  }
+
+  const lista = (rep || []).filter((x) => {
+    const tiene = Object.keys(x.pruebas).length > 0;
+    if (filtro === 'con' && !tiene) return false; if (filtro === 'sin' && tiene) return false;
+    return !q || norm(x.pac.nombre_completo + ' ' + x.pac.codigo).includes(norm(q));
+  });
+  const chips = (P: Record<string, Hall>) => Object.entries(P).sort().map(([k, h]) => (
+    <span key={k} className="chip" style={{ margin: '2px 4px 2px 0', display: 'inline-block' }} title={h.porNombre ? 'Encontrado por nombre (no por ID): confirme que sea la misma persona' : 'Encontrado por ID'}>
+      {k}{h.n > 1 ? ' ×' + h.n : ''}{h.ult ? ' · ' + h.ult.slice(0, 10) : ''}{h.porNombre ? ' ⚠' : ''}
+    </span>));
+  function csv() {
+    const filas = [['Codigo', 'Paciente', 'Estatus', 'Prueba', 'Veces', 'Ultima fecha', 'Encontrado por']];
+    (rep || []).forEach((x) => Object.entries(x.pruebas).forEach(([k, h]) => filas.push([x.pac.codigo, x.pac.nombre_completo, x.pac.estatus || '', k, String(h.n), h.ult, h.porNombre ? 'nombre' : 'ID'])));
+    sueltos.forEach((s) => Object.entries(s.pruebas).forEach(([k, h]) => filas.push([s.id, s.nombre, 'SIN EXPEDIENTE', k, String(h.n), h.ult, 'nombre'])));
+    const txt = '﻿' + filas.map((f) => f.map((c) => '"' + String(c).replace(/"/g, '""') + '"').join(',')).join('\r\n');
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: 'text/csv;charset=utf-8' }));
+    a.download = 'Escaneo_resultados_' + new Date().toLocaleDateString('sv-SE') + '.csv'; document.body.appendChild(a); a.click(); a.remove();
+  }
+  const con = (rep || []).filter((x) => Object.keys(x.pruebas).length).length;
+
+  return (
+    <div className="card" style={{ marginTop: 16 }}><div className="card-body">
+      <h3 style={{ marginTop: 0 }}>🔎 Escaneo general de resultados</h3>
+      <p style={{ marginTop: 0 }}>Revisa <b>todas</b> las hojas de sus programas de pruebas y cuestionarios (las de ⚙️ Configuración de la Ruta) y le dice qué ha contestado <b>cada paciente</b>, y quién aparece en las hojas pero <b>no tiene expediente</b> en la plataforma. Solo lee: no cambia nada. Úselo de vez en cuando.</p>
+      <button className="boton" onClick={escanear} disabled={!!avance}>{avance ? '⏳ ' + avance : '🔎 Escanear ahora'}</button>
+      {rep && <button className="boton sec" style={{ marginLeft: 8 }} onClick={csv}>⬇️ Descargar en Excel (.csv)</button>}
+      {error && <div className="error" style={{ marginTop: 10 }}>{error}</div>}
+      {fallas.length > 0 && <div className="aviso" style={{ marginTop: 10 }}>No se pudieron leer: {fallas.join(' · ')}</div>}
+      {rep && <>
+        <p style={{ margin: '12px 0 6px' }}><b>{con}</b> de {rep.length} pacientes tienen resultados en sus programas · <b>{sueltos.length}</b> personas en las hojas sin expediente.</p>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 8 }}>
+          <select value={filtro} onChange={(e) => setFiltro(e.target.value as 'con' | 'sin' | 'todos')}>
+            <option value="con">Con resultados</option><option value="sin">Sin ningún resultado</option><option value="todos">Todos</option>
+          </select>
+          <input placeholder="Buscar paciente…" value={q} onChange={(e) => setQ(e.target.value)} />
+        </div>
+        <div style={{ overflowX: 'auto' }}><table className="tabla">
+          <thead><tr><th>Paciente</th><th>Estatus</th><th>Pruebas y cuestionarios encontrados</th><th></th></tr></thead>
+          <tbody>{lista.map((x) => (
+            <tr key={x.pac.id}>
+              <td><Link href={'/pacientes/' + x.pac.id}>{x.pac.nombre_completo}</Link><div className="mutado" style={{ fontSize: 12 }}>{x.pac.codigo}</div></td>
+              <td>{x.pac.estatus || 'ACTIVO'}</td>
+              <td>{Object.keys(x.pruebas).length ? chips(x.pruebas) : <span className="mutado">—</span>}</td>
+              <td>{Object.keys(x.pruebas).length > 0 && <Link className="chip" href={'/ruta?paciente=' + encodeURIComponent(x.pac.codigo)}>🧭 Ruta</Link>}</td>
+            </tr>))}</tbody>
+        </table></div>
+        <p className="mutado" style={{ fontSize: 12.5 }}>⚠ = encontrado por nombre, no por ID: confirme que sea la misma persona. Al abrir su 🧭 Ruta, los resultados se cargan solos como 🟡 por confirmar.</p>
+        {sueltos.length > 0 && <details style={{ marginTop: 10 }}>
+          <summary style={{ cursor: 'pointer', fontWeight: 600 }}>En las hojas, pero sin expediente en la plataforma ({sueltos.length})</summary>
+          <p className="mutado" style={{ fontSize: 12.5 }}>Puede ser un paciente que no se ha registrado, o un ID/nombre escrito distinto en el cuestionario. Si es un paciente suyo, corrija el ID en la hoja o registre su ingreso.</p>
+          <table className="tabla"><thead><tr><th>Nombre en la hoja</th><th>ID en la hoja</th><th>Encontrado en</th></tr></thead>
+            <tbody>{sueltos.map((s, i) => <tr key={i}><td>{s.nombre || '—'}</td><td>{s.id || '—'}</td><td>{chips(s.pruebas)}</td></tr>)}</tbody></table>
+        </details>}
+      </>}
+    </div></div>
   );
 }

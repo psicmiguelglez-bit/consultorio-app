@@ -7,7 +7,7 @@ export type PacExistente = { id: string; codigo: string; nombre_completo: string
 const palabras = (s: string) => sinAcentos(s).replace(/[^a-zñ ]/g, ' ').split(/\s+/).filter((w) => w.length > 1);
 
 // Mismo nombre aunque cambien acentos, mayúsculas, orden o falte un apellido (mínimo 2 palabras en común)
-function mismoNombre(a: string, b: string) {
+export function mismoNombre(a: string, b: string) {
   const A = palabras(a), B = palabras(b);
   if (!A.length || !B.length) return false;
   if (A.join(' ') === B.join(' ')) return true;
