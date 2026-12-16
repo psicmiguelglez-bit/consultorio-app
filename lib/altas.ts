@@ -14,5 +14,6 @@ export type Alta = {
   sesiones: number; primera_sesion: string | null; ultima_sesion: string | null; comentarios: string | null; recomendaciones: string | null;
   seguimiento: boolean; fecha_seguimiento: string | null; tipo_seguimiento: string | null; seguimiento_hecho: string | null;
   nota_seguimiento: string | null; citas_canceladas: number; reingreso: string | null;
+  diagnostico_final?: string | null; codigo_cie11?: string | null; resumen_evolucion?: string | null; pronostico?: string | null;
   pacientes?: { nombre_completo: string; codigo: string; fecha_ingreso: string | null } | null;
 };

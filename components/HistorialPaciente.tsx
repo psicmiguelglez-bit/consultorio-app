@@ -1,5 +1,6 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
+import Cie11Buscador from './Cie11Buscador';
 import { crearClienteNavegador } from '@/lib/supabase/client';
 import { miConsultorio } from '@/lib/consultorio';
 import { hoyISO, fechaCorta } from '@/lib/opciones';
@@ -68,7 +69,7 @@ export default function HistorialPaciente({ id, nombre, codigo, ingreso, estatus
             <div key={a.id} className="alta-linea">
               <b>🏁 Alta {fechaCorta(a.fecha_alta)}</b> · {a.motivo === 'Otro' ? a.motivo_otro : a.motivo}{a.estado_al_alta ? ' · ' + a.estado_al_alta : ''}
               {a.reingreso ? <span className="mutado"> · reingresó {fechaCorta(a.reingreso)}</span> : null}
-              <button type="button" className="chip" style={{ marginLeft: 8 }} onClick={() => imprimirResumenAlta(a, nombre, codigo, ingreso, '')}>🖨 Resumen</button>
+              <button type="button" className="chip" style={{ marginLeft: 8 }} onClick={() => imprimirResumenAlta(a, nombre, codigo, ingreso, '')}>🖨 Hoja de egreso</button>
               <button type="button" className="chip" style={{ marginLeft: 4 }} title="Guardar el resumen en PDF en su Google Drive" onClick={async () => {
                 try {
                   const m = await miConsultorio().catch(() => null);
@@ -101,7 +102,14 @@ export default function HistorialPaciente({ id, nombre, codigo, ingreso, estatus
 function ModalAlta({ id, nombre, codigo, ingreso, sesiones, futuras, onCerrar, onListo }: {
   id: string; nombre: string; codigo: string; ingreso: string | null; sesiones: number; futuras: number; onCerrar: () => void; onListo: () => void;
 }) {
-  const [f, setF] = useState({ fecha: hoyISO(), motivo: '', otro: '', estado: '', comentarios: '', recomendaciones: '', seg: false, fseg: masMeses(3), tseg: 'Llamada', cancelar: futuras > 0 });
+  const [f, setF] = useState({ fecha: hoyISO(), motivo: '', otro: '', estado: '', comentarios: '', recomendaciones: '', seg: false, fseg: masMeses(3), tseg: 'Llamada', cancelar: futuras > 0, dxf: '', cie: '', evol: '', pron: '' });
+  // Hoja de egreso: el diagnóstico final se propone con el del historial clínico (usted lo confirma o corrige)
+  useEffect(() => {
+    crearClienteNavegador().from('historial_clinico').select('datos').eq('paciente_id', id).maybeSingle().then(({ data }) => {
+      const d = (data?.datos || {}) as Record<string, string>;
+      setF((x) => ({ ...x, dxf: x.dxf || d.DiagnosticoPrincipal || '', cie: x.cie || d.CodigoCIE11 || '' }));
+    });
+  }, [id]);
   const [error, setError] = useState('');
   const [confirmar, setConfirmar] = useState(false);
   const [guardando, setGuardando] = useState(false);
@@ -121,6 +129,11 @@ function ModalAlta({ id, nombre, codigo, ingreso, sesiones, futuras, onCerrar, o
     setGuardando(false);
     if (error) { setError(error.message.includes('dar_alta') ? 'Falta ejecutar en Supabase el archivo 6_altas.sql.' : error.message); setConfirmar(false); return; }
     const m = await miConsultorio().catch(() => null);
+    const extra = { diagnostico_final: f.dxf.trim() || null, codigo_cie11: f.cie.trim() || null, resumen_evolucion: f.evol.trim() || null, pronostico: f.pron.trim() || null };
+    if (Object.values(extra).some(Boolean)) {
+      const { error: eX } = await sb.from('altas').update(extra).eq('id', data as string);
+      if (eX) window.alert('El alta quedó registrada, pero el diagnóstico final, la evolución y el pronóstico no se guardaron: falta correr en Supabase el SQL 28 (hoja de egreso).');
+    }
     const { data: a } = await sb.from('altas').select('*').eq('id', data as string).maybeSingle();
     let drive = '';
     if (a) {
@@ -128,7 +141,7 @@ function ModalAlta({ id, nombre, codigo, ingreso, sesiones, futuras, onCerrar, o
       drive = await aDriveSiConectado(id, () => pdfAlta(a as Alta, { id, codigo, nombre_completo: nombre, fecha_ingreso: ingreso }, m?.nombre || '', m?.cedula), nombreAlta(a as Alta), 'Alta');
       setGuardando(false);
     }
-    if (a && window.confirm('Alta registrada.' + (drive ? ' ' + drive + '.' : '') + ' ¿Imprimir el resumen de alta?')) imprimirResumenAlta(a as Alta, nombre, codigo, ingreso, m?.nombre || '');
+    if (a && window.confirm('Alta registrada.' + (drive ? ' ' + drive + '.' : '') + ' ¿Imprimir la hoja de egreso?')) imprimirResumenAlta(a as Alta, nombre, codigo, ingreso, m?.nombre || '', m?.cedula);
     onListo();
   }
 
@@ -143,6 +156,15 @@ function ModalAlta({ id, nombre, codigo, ingreso, sesiones, futuras, onCerrar, o
           <div className="ancho"><label>Motivo del alta</label><select value={f.motivo} onChange={(e) => set('motivo', e.target.value)}><option value="">(Elegir)</option>{MOTIVOS_ALTA.map((x) => <option key={x}>{x}</option>)}</select></div>
           {f.motivo === 'Otro' && <div className="ancho"><label>¿Cuál?</label><input value={f.otro} onChange={(e) => set('otro', e.target.value)} /></div>}
         </div>
+        <label>Diagnóstico final (DSM-5-TR / CIE-10)</label>
+        <textarea value={f.dxf} onChange={(e) => set('dxf', e.target.value)} style={{ minHeight: 44 }} placeholder="Se propone el del historial clínico; corríjalo si cambió" />
+        <label>Código CIE-11</label>
+        <input value={f.cie} onChange={(e) => set('cie', e.target.value)} placeholder="Ej: 6A05.0 Trastorno por déficit de atención con hiperactividad…" />
+        <div style={{ marginTop: 4 }}><Cie11Buscador onElegir={(x) => set('cie', x.code + ' ' + x.title)} /></div>
+        <label>Resumen de la evolución y del tratamiento</label>
+        <textarea value={f.evol} onChange={(e) => set('evol', e.target.value)} placeholder="Qué se trabajó, cómo respondió, situación al cierre…" />
+        <label>Pronóstico</label>
+        <input value={f.pron} onChange={(e) => set('pron', e.target.value)} placeholder="Ej: Favorable, si continúa el apoyo en casa y en la escuela" />
         <label>Comentarios del psicólogo</label>
         <textarea value={f.comentarios} onChange={(e) => set('comentarios', e.target.value)} placeholder="Resumen del proceso, logros, situación al cierre…" />
         <label>Recomendaciones al paciente / familia (opcional)</label>

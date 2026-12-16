@@ -16,6 +16,7 @@ import { pdfNota, nombreNota, aDriveSiConectado } from '@/lib/expedientePDF';
 import { LogoCons, NombreCons } from '@/components/ConsDatos';
 import { cons } from '@/lib/marca';
 import Referencias from './Referencias';
+import Cie11Buscador from './Cie11Buscador';
 import VersionesHC from './VersionesHC';
 import { horaDe } from '@/lib/expediente';
 import { verExpediente } from '@/lib/consultorio';
@@ -749,9 +750,12 @@ function Editable({ valor, k, pk, className, mostrar }: { valor?: string | null;
           {txt && !ops.includes(txt) && <option>{txt}</option>}
         </select>
       ) : (
+        <>
+        {k === 'CodigoCIE11' && <div style={{ marginBottom: 6 }}><Cie11Buscador onElegir={(x) => setTxt(x.code + ' ' + x.title)} /></div>}
         <textarea className="hci-ta" autoFocus rows={Math.min(8, Math.max(2, Math.ceil(txt.length / 70)))} value={txt} onChange={(e) => setTxt(e.target.value)}
           onFocus={(e) => e.currentTarget.setSelectionRange(e.currentTarget.value.length, e.currentTarget.value.length)}
           onKeyDown={(e) => { if (e.key === 'Escape') setEditando(false); if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) guardar(); }} />
+        </>
       )}
       <div className="hci-bts">
         <button className="boton chico" disabled={ocupado} onClick={guardar}>{ocupado ? 'Guardando…' : 'Guardar'}</button>

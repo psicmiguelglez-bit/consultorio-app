@@ -29,6 +29,7 @@ const SECCIONES = [
     { href: '/ruta', t: 'Ruta clínica 6-18', i: '🧭' },
     { href: '/pruebas', t: 'Pruebas del paciente', i: '✏️' },
     { href: '/psicofarma', t: 'PsicoFarma', i: '💊' },
+    { href: '/cie11', t: 'Consultar CIE-11', i: '🌐' },
     { href: '/ruta?vista=guia&prot=TDAH', t: 'TDAH · cómo diagnosticar', i: '⚡' },
     { href: '/ruta?vista=guia&prot=TEA', t: 'TEA · cómo diagnosticar', i: '🧩' },
     { href: '/ruta?vista=guia&prot=DI', t: 'DI · cómo diagnosticar', i: '📐' },
@@ -52,7 +53,7 @@ const SECCIONES = [
 
 // Qué ve cada rol en el menú (los datos además están protegidos en la base de datos)
 const OCULTO: Record<string, string[]> = {
-  recepcion: ['/resumen-paciente', '/escuelas', '/psicofarma', '/notas', '/altas', '/finanzas', '/equipo', '/respaldo', '/pruebas', '/biblioteca', '/materiales', '/ruta', '/documentos'],
+  recepcion: ['/resumen-paciente', '/escuelas', '/psicofarma', '/cie11', '/notas', '/altas', '/finanzas', '/equipo', '/respaldo', '/pruebas', '/biblioteca', '/materiales', '/ruta', '/documentos'],
   psicologo: ['/equipo', '/respaldo', '/escuelas'],
   admin: [],
 };

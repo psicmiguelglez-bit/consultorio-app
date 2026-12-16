@@ -36,14 +36,15 @@ export function pdfNota(n: Nota, p: PacPDF, psicologo: string, cedula?: string |
 export function nombreAlta(a: Alta) { return nombreArchivo(a.fecha_alta, 'Alta', 'Resumen'); }
 export function pdfAlta(a: Alta, p: PacPDF, psicologo: string, cedula?: string | null) {
   return crearPDF({
-    titulo: 'Resumen de alta',
+    titulo: 'Hoja de egreso',
     filas: [
       ['Paciente', p.nombre_completo], ['ID', p.codigo], ['Fecha de ingreso', fechaCorta(p.fecha_ingreso || null)], ['Fecha de alta', fechaCorta(a.fecha_alta)],
       ['Sesiones realizadas', a.sesiones + (a.primera_sesion ? ` (del ${fechaCorta(a.primera_sesion)} al ${fechaCorta(a.ultima_sesion)})` : '')],
-      ['Motivo del alta', a.motivo === 'Otro' ? a.motivo_otro : a.motivo], ['Estado al alta', a.estado_al_alta],
+      ['Motivo del egreso', a.motivo === 'Otro' ? a.motivo_otro : a.motivo], ['Estado al egreso', a.estado_al_alta],
+      ['Diagnóstico final', a.diagnostico_final || null], ['Código CIE-11', a.codigo_cie11 || null], ['Pronóstico', a.pronostico || null],
       ['Seguimiento', a.seguimiento ? fechaCorta(a.fecha_seguimiento) + ' · ' + (a.tipo_seguimiento || '') : 'No programado'],
     ],
-    secciones: [{ t: 'Comentarios del psicólogo', texto: a.comentarios }, ...(a.recomendaciones ? [{ t: 'Recomendaciones', texto: a.recomendaciones }] : [])],
+    secciones: [...(a.resumen_evolucion ? [{ t: 'Resumen de la evolución y del tratamiento', texto: a.resumen_evolucion }] : []), { t: 'Comentarios del psicólogo', texto: a.comentarios }, ...(a.recomendaciones ? [{ t: 'Recomendaciones', texto: a.recomendaciones }] : [])],
     firma: psicologo,
     cedula: cedula ?? null,
   });

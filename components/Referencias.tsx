@@ -1,4 +1,5 @@
 'use client';
+import Cie11Buscador from './Cie11Buscador';
 import { useCallback, useEffect, useState } from 'react';
 import { crearClienteNavegador } from '@/lib/supabase/client';
 import { miConsultorio, anotarBitacora } from '@/lib/consultorio';
@@ -85,6 +86,7 @@ export default function Referencias({ p }: { p: Pac }) {
             <label>Motivo *</label><textarea rows={2} value={f.motivo} onChange={c('motivo')} placeholder="Por qué se refiere al paciente" />
             <label>Resumen clínico y estado actual</label><textarea rows={3} value={f.resumen} onChange={c('resumen')} />
             <label>Impresión diagnóstica</label><textarea rows={2} value={f.impresion} onChange={c('impresion')} />
+            <Cie11Buscador onElegir={(x) => setF((o) => ({ ...o, impresion: (o.impresion ? o.impresion.trim() + '\n' : '') + 'CIE-11 ' + x.code + ' ' + x.title }))} />
             <label>Estudios y pruebas realizadas</label><textarea rows={2} value={f.pruebas} onChange={c('pruebas')} />
             <label>Se solicita</label><textarea rows={2} value={f.solicitud} onChange={c('solicitud')} placeholder="Qué se pide al profesional que la recibe" />
             <p className="mutado" style={{ fontSize: 12.5 }}>Al guardarla queda con fecha, hora y su nombre, y ya no se puede modificar. Se descarga el PDF para imprimir y firmar.</p>
