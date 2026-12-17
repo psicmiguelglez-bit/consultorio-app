@@ -28,6 +28,7 @@ function Resultado({ e, consultorio }: { e: Envio; consultorio: string }) {
   const alertas = Array.isArray(r.alertas) ? (r.alertas as string[]) : r.alertas ? [txt(r.alertas)] : [];
   const resp = Array.isArray(r.respuestas) ? (r.respuestas as string[]) : null;
   const otros = Object.entries(r).filter(([k]) => !['tabla', 'alertas', 'respuestas', 'lectura', 'prueba', 'forma', 'contesta', 'informante', 'comentarios'].includes(k));
+  if (r.capturado && Object.keys(r).length === 1) return <p className="mutado" style={{ margin: 0 }}>Contestado en papel y capturado por el psicólogo en su programa ({fh(e.contestado_en)}). Los resultados están en la Ruta clínica → 📂 Resultados y en el 📄 PDF de resultados.</p>;
   if (!Object.keys(r).length) return <p className="mutado" style={{ margin: 0 }}>El programa no mandó resultados a la plataforma: véalos en el programa.</p>;
   return (
     <div className="pel-res">
@@ -117,6 +118,15 @@ export default function PruebasEnLinea({ codigo }: { codigo: string }) {
     await crearClienteNavegador().from('pruebas_envios').update({ estado: 'CANCELADO', actualizado_en: new Date().toISOString() }).eq('id', e.id);
     cargar();
   }
+  // Contestado en papel y capturado por el psicólogo directamente en su programa (sin el link): se marca a mano
+  async function capturado(e: Envio) {
+    if (!confirm('¿Marcar «' + nombreVisible(e.prueba) + '» como contestado?\n\nÚselo cuando lo contestaron en papel y usted capturó las respuestas en su programa. Los resultados se ven en la Ruta → 📂 Resultados y en el PDF de resultados.')) return;
+    const ahora = new Date().toISOString();
+    const { error } = await crearClienteNavegador().from('pruebas_envios')
+      .update({ estado: 'CONTESTADO', contestado_en: ahora, actualizado_en: ahora, resumen: { ...(e.resumen || {}), capturado: 'En papel; capturado por el psicólogo en su programa' } }).eq('id', e.id);
+    if (error) { setErr('No se pudo marcar: ' + error.message); return; }
+    setMsg('Marcado como contestado.'); cargar();
+  }
   async function agregarEnlace() {
     setErr('');
     const url = nuevo.url.trim();
@@ -178,6 +188,7 @@ export default function PruebasEnLinea({ codigo }: { codigo: string }) {
                     <button className="table-btn" title="Volver a mandar el mismo enlace" onClick={() => whatsapp(e)}>📱</button>{' '}
                     <button className="table-btn" title="Copiar mensaje con el enlace" onClick={() => copiar(e)}>📋</button>{' '}
                     <button className="table-btn" title="Abrir aquí" onClick={() => window.open('/c/' + e.token, '_blank')}>🖥️</button>{' '}
+                    <button className="table-btn" title="Ya lo contestaron en papel y usted lo capturó en su programa" onClick={() => capturado(e)}>✓ Lo capturé yo</button>{' '}
                     <button className="table-btn" title="Cancelar enlace" onClick={() => cancelar(e)}>✕</button>
                   </>)}
                 </td>
