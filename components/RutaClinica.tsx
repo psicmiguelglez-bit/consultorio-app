@@ -26,7 +26,7 @@ function cargarRuta(): Promise<void> {
       s.onload = () => bien(); s.onerror = () => malo(new Error('No se pudo cargar la Ruta'));
       document.body.appendChild(s);
     });
-    cargar('/ruta/ruta.js?v=14').then(() => cargar('/ruta/modulos.js?v=7')).then(() => cargar('/ruta/joya.js?v=4')).then(ok, (e) => { w.__rutaCargada = undefined; mal(e); });
+    cargar('/ruta/ruta.js?v=15').then(() => cargar('/ruta/modulos.js?v=7')).then(() => cargar('/ruta/joya.js?v=4')).then(ok, (e) => { w.__rutaCargada = undefined; mal(e); });
   });
   return w.__rutaCargada;
 }
@@ -57,6 +57,7 @@ export default function RutaClinica() {
     instalarPuente((r) => router.push(r));
     normasParaRuta().then((n) => { (window as unknown as { RU_NORMAS?: unknown }).RU_NORMAS = n; }).catch(() => {});
     // Cómo aparece cada paciente en las hojas de sus programas (lo guarda el Escaneo general de Mantenimiento)
+    miConsultorio().then((m) => { (window as unknown as { RU_ES_ADMIN?: boolean }).RU_ES_ADMIN = m.rol === 'admin'; }).catch(() => {});
     miConsultorio().then((m) => crearClienteNavegador().from('ajustes').select('valor').eq('consultorio_id', m.consultorio_id).eq('clave', 'alias_resultados').maybeSingle())
       .then(({ data }) => { (window as unknown as { RU_ALIAS?: unknown }).RU_ALIAS = (data?.valor as { mapa?: unknown })?.mapa || {}; }).catch(() => {});
     cargarRuta().then(() => {

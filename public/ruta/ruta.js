@@ -1238,6 +1238,49 @@ function ruCerrarModal() { var m = document.getElementById('ru-modal-bg'); if (m
    ========================================================= */
 var RU_TABS = [['RES', 'Resumen'], ['S0', 'S0 Triaje'], ['S1', 'S1 Entrevista'], ['ESC', 'Escalas'], ['S2', 'S2 Inteligencia'], ['S3', 'S3 NEUROPSI'], ['S4', 'S4 Prof. A'], ['S5', 'S5 Prof. B'], ['S6', 'Gabinete'], ['S7', 'S6 Devolución'], ['S8', 'S7 Escuela'], ['PUN', 'Puntajes'], ['HIP', 'Hipótesis y manuales'], ['INF', 'Informes'], ['RSL', '📂 Resultados'], ['PRU', '📚 Pruebas']];
 
+/* v8.35 · LAS PESTAÑAS SE ABREN EN ORDEN: cada una aparece al completar la anterior (menos abrumador).
+   Los casos que ya tienen datos en una pestaña la conservan abierta. El administrador puede desbloquear todo. */
+var RU_ABRE = { S1: ['S0'], ESC: ['S1'], S2: ['S1'], RSL: ['S1'], S3: ['S2'], PUN: ['S2'], S4: ['S3'], HIP: ['S3'], S5: ['S4'], S6: ['S5'], INF: ['S6'], S7: ['S6'], S8: ['S7'] };
+var RU_TAB_NOM = {}; RU_TABS.forEach(function (t) { RU_TAB_NOM[t[0]] = t[1]; });
+function ruSesHecha(c, k) { var st = ruSesEstado(c, k); return st === 'COMPLETA' || st === 'OMITIDA'; }
+function ruTabConDatos(c, k) {
+  if (k === 'ESC') return (c.Escalas || []).some(function (x) { return x.Estado && x.Estado !== 'PENDIENTE'; });
+  var s = c.Sesiones && c.Sesiones[k];
+  if (!s) return false;
+  if (s.Estado && s.Estado !== 'PENDIENTE') return true;
+  var d = s.Datos || {};
+  return Object.keys(d).some(function (x) { var v = d[x]; return v !== '' && v !== null && v !== undefined && !(Array.isArray(v) && !v.length); });
+}
+function ruDesbloqueado(c) { try { return localStorage.getItem('ru_desbloq_' + c.CasoID) === '1'; } catch (e) { return false; } }
+function ruTabAbierta(c, k) {
+  if (!c || ruDesbloqueado(c)) return true;
+  var req = RU_ABRE[k];
+  if (!req) return true;                          // Resumen, Triaje y el catálogo de pruebas siempre
+  if (ruTabConDatos(c, k)) return true;           // ya trabajada: nunca se esconde
+  return req.every(function (r) { return ruSesHecha(c, r); });
+}
+function ruAlternarDesbloqueo() {
+  var c = RU.caso; if (!c) return;
+  var on = ruDesbloqueado(c);
+  if (!on && !confirm('¿Desbloquear todas las pestañas de este caso? Úselo cuando el caso no siga el orden (por ejemplo, ya trae el WISC aplicado).')) return;
+  try { localStorage.setItem('ru_desbloq_' + c.CasoID, on ? '0' : '1'); } catch (e) { }
+  ruToast(on ? 'Pestañas en orden otra vez' : 'Todas las pestañas desbloqueadas en este caso', 'info'); ruPintarCaso();
+}
+// Tandas: la 2 aparece cuando regresa la 1; la 3 al terminar NEUROPSI (Sesión 3) o si ya se mandó algo de ella
+function ruTandaVisible(c, t) {
+  if (t === 0 || t === 1 || ruDesbloqueado(c)) return true;
+  var L = c.Escalas || [], vuelta = function (x) { return x.Estado === 'DEVUELTA' || x.Estado === 'CALIFICADA' || x.Estado === 'NO_APLICA'; };
+  if (L.some(function (x) { return ruTandaEsc(x) === t && x.Estado && x.Estado !== 'PENDIENTE'; })) return true;
+  if (t === 2) return L.filter(function (x) { return ruTandaEsc(x) === 1; }).every(vuelta);
+  return ruSesHecha(c, 'S3');
+}
+function ruTandaCandado(c, t) {
+  var L = c.Escalas || [], X = L.filter(function (x) { return ruTandaEsc(x) === t; });
+  if (!X.length) return '';
+  if (t === 2) { var f = L.filter(function (x) { return ruTandaEsc(x) === 1 && ['DEVUELTA', 'CALIFICADA', 'NO_APLICA'].indexOf(x.Estado) === -1; }).length; return '🔒 Se abre cuando regrese la Tanda 1 (faltan ' + f + ').'; }
+  return '🔒 Se abre al completar la Sesión 3 (NEUROPSI), solo si hay una sospecha que la justifique.';
+}
+
 function ruAbrirCaso(casoId, tab) {
   ruGuardarSiSucio(function () {
     ruMostrar('caso');
@@ -1245,6 +1288,7 @@ function ruAbrirCaso(casoId, tab) {
     ruApi('ruta_getCaso', [casoId], function (res) {
       RU.caso = res.caso; RU.hoy = res.hoy || RU.hoy; RU.dirty = false;
       RU.tab = tab || ruSiguiente(RU.caso).k; if (RU.tab === 'FIN') RU.tab = 'RES';
+      if (!ruTabAbierta(RU.caso, RU.tab)) RU.tab = 'RES';
       ruPintarCaso(); ruIniciarAutoguardado();
       setTimeout(function () { ruAutoCargar(true); }, 1200);   // v8.32: resultados nuevos de los programas, «por confirmar»
       if (RU.caso.FechaAnterior !== undefined) ruToast('Fecha de nacimiento actualizada desde el Ingreso: ' + RU.caso.FechaNacimiento + (RU.caso.FechaAnterior ? ' (antes ' + RU.caso.FechaAnterior + ')' : '') + '. Revisa las escalas que dependen de la edad.', 'info');   // v8.24
@@ -1260,16 +1304,24 @@ function ruPintarCaso() {
     '<div class="ru-meta">' + ruEsc(ruEdadTxt(c)) + ' · ' + ruEsc(fr.txt) + ' · ' + ruEsc(c.Escuela || '') + ' ' + ruEsc(c.Grado || '') + ' · ' + ruEsc(c.PatientID) + ' · ' + ruEsc(c.CasoID) + '</div></div>' +
     '<div style="min-width:240px;text-align:right"><div class="ru-mini">Avance de la ruta: ' + prog + '%</div><div class="ru-prog"><i style="width:' + prog + '%"></i></div>' +
     '<div class="ru-next">→ ' + ruEsc(ruSiguiente(c).txt) + '</div><div class="ru-save" id="ru-save"></div></div></div>';
+  if (!ruTabAbierta(c, RU.tab)) RU.tab = 'RES';
+  var proxCerr = null;
   html += '<div class="ru-tabs">' + RU_TABS.map(function (t) {
+    if (!ruTabAbierta(c, t[0])) {
+      // solo se asoma la siguiente pestaña cerrada, con candado
+      if (proxCerr || t[0] === 'PRU') return '';
+      proxCerr = t[0];
+      return '<button class="ru-tab" style="opacity:.55;cursor:default" title="Se abre al completar ' + ruEsc((RU_ABRE[t[0]] || []).map(function (r) { return RU_TAB_NOM[r] || r; }).join(' y ')) + '" onclick="ruToast(this.title,\'info\')">🔒 ' + t[1] + '</button>';
+    }
     var st = c.Sesiones && c.Sesiones[t[0]] ? c.Sesiones[t[0]].Estado : '';
     if (t[0] === 'ESC') st = (c.Escalas || []).length ? ((c.Escalas || []).every(function (e) { return e.Estado === 'CALIFICADA' || e.Estado === 'NO_APLICA'; }) ? 'COMPLETA' : 'EN_CURSO') : 'PENDIENTE';
     return '<button class="ru-tab' + (RU.tab === t[0] ? ' on' : '') + '" onclick="ruIrTab(\'' + t[0] + '\')">' + (st ? '<span class="ru-dot ' + st + '"></span>' : '') + t[1] + '</button>';
-  }).join('') + '</div><div id="ru-tab-body"></div>';
+  }).join('') + (window.RU_ES_ADMIN ? '<button class="ru-tab" style="margin-left:auto" title="Solo administrador: abrir todas las pestañas de este caso" onclick="ruAlternarDesbloqueo()">' + (ruDesbloqueado(c) ? '🔓 En orden' : '🔓 Desbloquear') + '</button>' : '') + '</div><div id="ru-tab-body"></div>';
   document.getElementById('ru-caso').innerHTML = html;
   ruPintarTab();
 }
 
-function ruIrTab(t) { ruGuardarSiSucio(function () { RU.tab = t; ruPintarCaso(); window.scrollTo({ top: 0 }); }); }
+function ruIrTab(t) { if (RU.caso && !ruTabAbierta(RU.caso, t)) { ruToast('Esa pestaña se abre al completar la anterior', 'info'); return; } ruGuardarSiSucio(function () { RU.tab = t; ruPintarCaso(); window.scrollTo({ top: 0 }); }); }
 function ruVolver() { ruGuardarSiSucio(function () { RU.caso = null; ruMostrar('lista'); ruCargarCasos(); }); }
 
 function ruPintarTab() {
@@ -1624,7 +1676,10 @@ function ruVistaEscalas() {
     'Si la escala existe en tus programas de Drive, usa <b>⇩ Traer de mi programa</b> (busca por el ID del paciente <b>' + ruEsc(c.PatientID) + '</b> o por su nombre).</p></div></div>';
   if (L.length) h += ruPanelTandas(c);   // v8.23
   if (!L.length) return h + '<div class="ru-card ru-empty">No hay escalas registradas. Pulsa <b>Paquete sugerido</b> (se arma con la historia de la Sesión 1).</div>';
+  var ocultas = L.filter(function (x) { return !ruTandaVisible(c, ruTandaEsc(x)); }).length;
+  if (ocultas) h += '<div class="ru-card ru-mini" style="margin-bottom:8px">🔒 ' + ocultas + ' escala(s) de las siguientes tandas se mostrarán cuando les toque (Tanda 2: al regresar la Tanda 1; Tanda 3: al completar la Sesión 3).</div>';
   h += L.map(function (x, i) {
+    if (!ruTandaVisible(c, ruTandaEsc(x))) return '';
     var def = RU_ESCALAS[x.Instrumento] || { campos: [], fuente: '' };
     var src = def.fuente ? ruCfg(def.fuente) : {};
     var elev = ruEscalaElevada(x, e);
@@ -1692,6 +1747,7 @@ function ruPanelTandas(c) {
   };
   var filas = RU_TANDAS.map(function (t) {
     var X = L.filter(function (x) { return ruTandaEsc(x) === t[0]; }); if (!X.length) return '';
+    if (!ruTandaVisible(c, t[0])) return '<tr><td style="vertical-align:top;width:30%"><b>' + ruEsc(t[1]) + '</b><br><span class="ru-mini">' + X.length + ' escala(s)</span></td><td class="ru-mini">' + ruEsc(ruTandaCandado(c, t[0])) + '</td></tr>';
     var porEntregar = X.filter(function (x) { return x.Estado === 'PENDIENTE'; }).length;
     var listos = X.filter(vuelta).length, activos = X.filter(function (x) { return x.Estado !== 'NO_APLICA'; }).length;
     return '<tr><td style="vertical-align:top;width:30%"><b>' + ruEsc(t[1]) + '</b><br><span class="ru-mini">' + ruEsc(t[2]) + ' · ' + listos + ' de ' + activos + ' de vuelta</span>' +
@@ -1699,7 +1755,7 @@ function ruPanelTandas(c) {
       (t[0] !== 0 && X.some(function (x) { return ruPelCandidatos(x).length && x.Estado !== 'NO_APLICA' && !vuelta(x); }) ? '<br><button class="ru-btn sm pri" style="margin-top:4px" onclick="ruPelAbrir([' + X.map(function (x) { return L.indexOf(x); }).join(',') + '], ' + t[0] + ')">📲 Links en línea</button>' : '') +
       '</td><td>' + X.map(chip).join(' ') + '</td></tr>';
   }).join('');
-  var faltan = L.filter(function (x) { var t = ruTandaEsc(x); return (t === 1 || t === 2) && x.Estado !== 'NO_APLICA' && !vuelta(x); });
+  var faltan = L.filter(function (x) { var t = ruTandaEsc(x); return (t === 1 || t === 2) && ruTandaVisible(c, t) && x.Estado !== 'NO_APLICA' && !vuelta(x); });
   var envs = L.filter(function (x) { return x.FechaEnvio; }).map(function (x) { return x.FechaEnvio; }).sort();
   var fin = L.filter(function (x) { return x.FechaDevolucion; }).map(function (x) { return x.FechaDevolucion; }).sort();
   var ventana = envs.length ? ruDiasEntre(envs[0], faltan.length ? hoy : (fin[fin.length - 1] || hoy)) : 0;
