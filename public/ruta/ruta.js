@@ -1681,11 +1681,11 @@ function ruOnEscala(el) {
 /* v8.23 · Panel de tandas: qué se entregó, qué toca y qué falta antes de interpretar */
 function ruPanelTandas(c) {
   var L = c.Escalas || [], hoy = ruHoy(), vuelta = function (x) { return x.Estado === 'DEVUELTA' || x.Estado === 'CALIFICADA'; };
-  var est = function (x) { return x.Estado === 'NO_APLICA' ? 'no aplica' : vuelta(x) ? 'devuelta' : x.Estado === 'ENVIADA' ? (x.FechaLimite && x.FechaLimite < hoy ? 'vencida' : 'entregada') : (x.FechaPlan ? 'por entregar ' + x.FechaPlan : 'por entregar'); };
+  var est = function (x) { return x.Estado === 'NO_APLICA' ? 'no aplica' : vuelta(x) ? (x.Estado === 'CALIFICADA' ? (x.PorConfirmar ? 'contestada · por confirmar' : 'calificada') : 'devuelta') : x.Estado === 'ENVIADA' ? (x.FechaLimite && x.FechaLimite < hoy ? 'vencida' : 'entregada') : (x.FechaPlan ? 'por entregar ' + x.FechaPlan : 'por entregar'); };
   var chip = function (x) {
     var s = est(x), i = L.indexOf(x), v = ruPelEnvio(x), link = ruPelCandidatos(x).length && x.Estado !== 'NO_APLICA';
     if (v && v.estado !== 'CANCELADO' && !vuelta(x)) s += ' · ' + (RU_PEL_EST[v.estado] || v.estado);
-    return '<span class="ru-chip ' + (s === 'devuelta' ? 'ok' : /vencida/.test(s) ? 'up' : '') + '" style="margin:2px' + (link ? ';cursor:pointer;text-decoration:underline dotted' : '') + '"' +
+    return '<span class="ru-chip ' + (/devuelta|calificada|por confirmar/.test(s) ? 'ok' : /vencida/.test(s) ? 'up' : '') + '" style="margin:2px' + (link ? ';cursor:pointer;text-decoration:underline dotted' : '') + '"' +
       (link ? ' title="Mandar o abrir el link de esta escala" onclick="ruPelAbrir([' + i + '])"' : '') + '>' + (link ? '📲 ' : '') + ruEsc(x.Instrumento) + ' · ' + ruEsc(x.Informante) + ' · ' + ruEsc(s) + '</span>';
   };
   var filas = RU_TANDAS.map(function (t) {
@@ -3613,7 +3613,21 @@ function ruPelAbrir(indices, titulo) {
   if (!titulo && indices.length === 1 && RU.caso.Escalas[indices[0]]) titulo = RU.caso.Escalas[indices[0]].Instrumento + ' · ' + RU.caso.Escalas[indices[0]].Informante;
   if (!RU_PEL || RU_PEL.cargando) { ruToast('Cargando los links de pruebas… intente en un momento', 'info'); ruPelCargar(); return; }
   if (RU_PEL.falta) { ruToast('Falta preparar Pruebas en línea en la base de datos (SQL 21).', 'error'); return; }
-  var L = RU.caso.Escalas || [], filas = indices.filter(function (i) { return L[i] && L[i].Estado !== 'NO_APLICA'; });
+  var L = RU.caso.Escalas || [];
+  // v8.34: si la escala ya se contestó, se avisa y se muestran sus resultados en vez de volver a mandarla
+  if (indices.length === 1 && L[indices[0]] && (L[indices[0]].Estado === 'DEVUELTA' || L[indices[0]].Estado === 'CALIFICADA') && !RU._pelForzar) {
+    var y = L[indices[0]], def = RU_ESCALAS[y.Instrumento] || { campos: [] }, r = y.Resultado || {};
+    var kv = def.campos.filter(function (cp) { return r[cp[0]] !== undefined && r[cp[0]] !== ''; });
+    ruModal('<h3>✅ ' + ruEsc(y.Instrumento) + ' · ' + ruEsc(y.Informante) + ' ya fue contestada' + (y.FechaDevolucion ? ' el ' + ruEsc(y.FechaDevolucion) : '') + '</h3>' +
+      (kv.length ? '<table class="ru-tbl">' + kv.map(function (cp) { return '<tr><td>' + ruEsc(cp[1]) + '</td><td><b>' + ruEsc(r[cp[0]]) + '</b></td></tr>'; }).join('') + '</table>' + (y.PorConfirmar ? '<p class="ru-mini">🟡 Traída de su programa: confírmela en Escalas.</p>' : '')
+        : '<p class="ru-mini">Está marcada como contestada pero aún no tiene resultados en la Ruta. Presione «Traer resultados» para bajarlos de su programa.</p>') +
+      '<div style="text-align:right;margin-top:10px"><button class="ru-btn sm" onclick="ruCerrarModal();ruAutoCargar(false)">🔄 Traer resultados</button> ' +
+      '<button class="ru-btn sm" onclick="ruCerrarModal();RU.tab=\'ESC\';ruPintarCaso()">Ver en Escalas</button> ' +
+      '<button class="ru-btn sm warn" onclick="if(confirm(\'¿Mandarla otra vez? Se contestaría de nuevo.\')){ruCerrarModal();RU._pelForzar=1;ruPelAbrir([' + indices[0] + ']);RU._pelForzar=0;}">Mandarla de nuevo</button></div>');
+    return;
+  }
+  var filas = indices.filter(function (i) { return L[i] && L[i].Estado !== 'NO_APLICA' && (RU._pelForzar || indices.length === 1 || (L[i].Estado !== 'DEVUELTA' && L[i].Estado !== 'CALIFICADA')); });
+  if (!filas.length && indices.length > 1) { ruToast('Todas las escalas de esta tanda ya están contestadas.', 'success'); return; }
   if (!filas.length) { ruToast('No hay escalas para mandar.', 'info'); return; }
   var grupos = ['Padres', 'Maestro', 'Paciente'].map(function (g) { return { g: g, filas: filas.filter(function (i) { return ruPelGrupo(L[i].Informante) === g; }) }; }).filter(function (G) { return G.filas.length; });
   var h = '<h3>📲 ' + ruEsc(titulo || 'Links de las escalas') + '</h3><p class="ru-mini">Cada link abre el programa de la escala con el ID de <b>' + ruEsc(RU.caso.NombrePaciente) + '</b> ya puesto; quien contesta solo ve «Gracias». Al contestar, aquí se marca sola como devuelta.</p>';
@@ -3890,6 +3904,11 @@ function ruBuscarEscalaPara(c, inst, inf) {
   var L = c.Escalas || [];
   var exacta = L.filter(function (x) { return x.Instrumento === inst && x.Informante === inf; })[0];
   if (exacta) return exacta;
+  // v8.34: el programa dice «Padres» pero la escala se pidió a la madre o al padre: se usa esa (la que no tenga ya un resultado traído)
+  if (inf === 'Padres') {
+    var mp = L.filter(function (x) { return x.Instrumento === inst && (x.Informante === 'Madre' || x.Informante === 'Padre') && !(x.ImportId && x.Estado === 'CALIFICADA'); })[0];
+    if (mp) return mp;
+  }
   if (inf === 'Madre' || inf === 'Padre') {   // la escala genérica «Padres» la toma el primero que conteste
     return L.filter(function (x) { return x.Instrumento === inst && x.Informante === 'Padres' && !(x.ImportId && x.Estado === 'CALIFICADA'); })[0] || null;
   }

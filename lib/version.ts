@@ -19,6 +19,7 @@ export const NOVEDADES: Entrega[] = [
       { t: 'Seis protocolos nuevos de «cómo diagnosticar» (6 a 18 años, DSM-5-TR): ansiedad, depresión, conducta (TND/TC), trauma y estrés, TOC y tics; cada uno con sesiones, pruebas, precauciones y decisiones.', centro: true },
       { t: 'Agenda: se quitó el botón «Agendar cita»; se agenda tocando un espacio libre.' },
       { t: 'Pruebas del paciente: en preescolar (3 y 4 años) con atención o conducta se sugiere el Conners abreviado de padres y de maestros; desde los 16 años con sospecha de autismo, el cuestionario TEA adultos (AQ-10 y, si sale alto, AQ + EQ + CAT-Q).' },
+      { t: 'Ruta: una escala ya contestada ya no se vuelve a mandar por error (avisa y muestra sus resultados); en Orden de entrega se distingue «devuelta», «por confirmar» y «calificada»; lo contestado como «Padres» se reconoce en la escala pedida a la madre o al padre.' },
       { t: 'Ruta: corregido · los CBCL guardados por el programa (columnas T_I … T_VIII, T_INT, T_EXT) ahora sí se traen a Escalas con sus puntuaciones T.' },
       { t: 'Pruebas en línea: botón «✓ Lo capturé yo» para marcar como contestado un cuestionario que llenaron en papel y usted capturó en su programa.' },
       { t: 'Ruta: 📝 «Contestar ahora en sesión» en cada escala (el informante lo llena en la computadora, tableta o su celular con QR y, al guardar, los resultados entran solos a Escalas) · 📄 PDF con todos los resultados del paciente · 📥 «Traer resultados a todos» los casos abiertos.' },
