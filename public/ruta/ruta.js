@@ -1538,6 +1538,49 @@ function ruCompletar() {
 }
 function ruReabrirSesion() { ruGuardarSesion('EN_CURSO'); setTimeout(ruPintarCaso, 600); }
 
+/* ---------- v8.35 · Resumen de la sesión: se guarda y se integra (Evaluación integrada e informe) ---------- */
+function ruVistaResumenSesion(k, d) {
+  var f = d.resumen_fecha ? ' · guardado el ' + ruEsc(d.resumen_fecha) : '';
+  return '<div class="ru-sec"><h4><span>Resumen de la sesión' + '<span class="ru-mini">' + f + '</span></span><span class="ru-actions">' +
+    '<button class="ru-btn sm" onclick="ruResumenBorrador()" title="Arma un borrador con lo capturado en esta sesión; usted lo corrige">✨ Borrador automático</button>' +
+    '<button class="ru-btn sm pri" onclick="ruGuardarResumen()">💾 Guardar resumen</button></span></h4><div class="ru-body">' +
+    '<p class="ru-mini" style="margin-bottom:6px">Lo esencial de hoy en sus palabras: qué se hizo, qué se observó y qué sigue. Se guarda en el caso y aparece en la Evaluación integrada (Gabinete) y en el informe.</p>' +
+    '<textarea class="ru-in" id="ru-resumen" data-f="resumen" rows="6" placeholder="Ej.: Se aplicó WISC-IV completo. Colaboró bien la primera hora; después se distrajo y pidió pausas…">' + ruEsc(d.resumen || '') + '</textarea></div></div>';
+}
+function ruResumenBorrador() {
+  var k = RU.tab, s = RU_SES_MAP[k], d = ruDatos(k), c = RU.caso, P = [];
+  var col = k === 'S0' ? 'S1' : k, g = ruHipotesis(c).grid;
+  var txt = function (v) { return Array.isArray(v) ? v.join(', ') : String(v == null ? '' : v); };
+  var campos = [];
+  (s.bloques || []).forEach(function (b) { (b.campos || []).forEach(function (f) { if (['textarea', 'text', 'select', 'number'].indexOf(f.type) !== -1) campos.push(f); }); });
+  campos.forEach(function (f) {
+    var v = txt(d[f.id]).trim(); if (!v || f.id === 'resumen') return;
+    if (f.type === 'select' && f.opts) { var o = f.opts.filter(function (x) { return String(x[0]) === v; })[0]; if (o) v = o[1]; }
+    P.push(f.label.replace(/[¿?]/g, '').replace(/:\s*$/, '') + ': ' + v);
+  });
+  var pts = (c.Puntajes || []).filter(function (p) { return p.Sesion === k; });
+  if (pts.length) P.push('Puntajes: ' + pts.slice(0, 12).map(function (p) { return (p.Indice || p.Prueba) + ' ' + (p.Valor != null ? p.Valor : ''); }).join('; ') + '.');
+  var mov = Object.keys(g).filter(function (h) { return g[h][col] && g[h][col].dir; }).map(function (h) { return h + ' ' + g[h][col].dir; });
+  if (mov.length) P.push('Hipótesis: ' + mov.join(', ') + '.');
+  P.push('Siguiente paso: ' + ruSiguiente(c).txt + '.');
+  var el = document.getElementById('ru-resumen'), nuevo = P.join('\n').substring(0, 3000);
+  if (el && el.value.trim() && !confirm('Ya hay un resumen escrito. ¿Agregar el borrador debajo?')) return;
+  d.resumen = el && el.value.trim() ? el.value.trim() + '\n\n' + nuevo : nuevo;
+  if (el) el.value = d.resumen;
+  RU.dirty = true; ruMarcarGuardado();
+}
+function ruGuardarResumen() {
+  var d = ruDatos(), el = document.getElementById('ru-resumen');
+  if (el) d.resumen = el.value;
+  if (!String(d.resumen || '').trim()) { ruToast('Escriba el resumen o use «Borrador automático»', 'info'); return; }
+  d.resumen_fecha = ruHoy();
+  ruGuardarSesion(null, function () { ruToast('Resumen guardado: ya aparece en la Evaluación integrada', 'ok'); });
+}
+function ruResumenesSesiones(c) {
+  return RU_SES.filter(function (s) { var x = c.Sesiones && c.Sesiones[s.key]; return x && x.Datos && String(x.Datos.resumen || '').trim(); })
+    .map(function (s) { var x = c.Sesiones[s.key].Datos; return { k: s.key, t: (RU_TAB_NOM[s.key] || s.key), fecha: x.resumen_fecha || '', txt: String(x.resumen).trim() }; });
+}
+
 /* ---------- Nota SOAP al historial (Anexo 8) ---------- */
 function ruNotaSOAP() {
   var k = RU.tab, s = RU_SES_MAP[k], d = ruDatos(k), c = RU.caso;
@@ -1603,6 +1646,7 @@ function ruVistaSesion(k) {
     s.control.items.map(function (it, i) { return '<label><input type="checkbox" data-f="ctl" data-v="' + i + '"' + (ruHas(d.ctl, String(i)) ? ' checked' : '') + '>' + ruEsc(it) + '</label>'; }).join('') +
     '</div><div class="ru-f full" style="margin-top:10px"><label>Pendientes para la siguiente sesión</label><textarea data-f="pendientes">' + ruEsc(d.pendientes) + '</textarea></div></div></div>';
 
+  if (k !== 'ESC') main += ruVistaResumenSesion(k, d);   // v8.35
   return '<div class="ru-layout"><div>' + main + '</div><div class="ru-side" id="ru-side">' + ruLateral(k) + '</div></div>';
 }
 
@@ -4151,6 +4195,9 @@ function ruVistaIntegracion() {
   var h = '<div class="ru-sec"><h4><span>0 · Evaluación integrada</span><span class="ru-actions"><button class="ru-btn sm" onclick="ruAutoCargar(false)">🔄 Traer resultados nuevos</button>' +
     '<button class="ru-btn sm" onclick="ruImprimirResultados()">📄 PDF de resultados</button><button class="ru-btn sm pri" onclick="ruIntegracionAlInforme()">✨ Llevar al informe (apartado 8)</button></span></h4><div class="ru-body">' +
     '<p class="ru-mini">Se arma sola con las sesiones, las escalas (🟡 = traída de su programa y aún por confirmar) y los cuestionarios en línea. Propone; el diagnóstico lo decide usted.</p>';
+  var RS = ruResumenesSesiones(c);   // v8.35
+  h += '<h5 style="margin:12px 0 6px">Resúmenes de las sesiones</h5>' + (RS.length ? RS.map(function (r) { return '<div class="ru-card" style="margin-bottom:6px"><b>' + ruEsc(r.t) + '</b> <span class="ru-mini">' + ruEsc(r.fecha) + '</span><div style="white-space:pre-wrap;margin-top:4px">' + ruEsc(r.txt) + '</div></div>'; }).join('')
+    : '<p class="ru-mini">Aún no hay resúmenes guardados. Al final de cada sesión use «💾 Guardar resumen».</p>');
   // a) Convergencia
   h += '<h5 style="margin:12px 0 6px">¿Coinciden casa y escuela?</h5>' + (I.conv.length ?
     '<table class="ru-tbl"><thead><tr><th>Área</th><th>Casa</th><th>Escuela</th><th>Paciente / directa</th><th>Lectura</th></tr></thead><tbody>' + I.conv.map(function (d) {
@@ -4208,7 +4255,10 @@ function ruIntegracionTexto(c) {
   var fal = I.falta.filter(function (t) { return !/por confirmar/.test(t); });
   if (fal.length) P.push('Pendiente antes de cerrar: ' + fal.join('; ') + '.');
   if (I.pc) P.push('[Revisar: ' + I.pc + ' resultado(s) traído(s) de los programas aún sin confirmar.]');
-  return P.join(' ');
+  var RS = ruResumenesSesiones(c);
+  var out = P.join(' ');
+  if (RS.length) out += '\n\nLo observado en cada sesión:\n' + RS.map(function (r) { return '• ' + r.t + (r.fecha ? ' (' + r.fecha + ')' : '') + ': ' + r.txt.replace(/\s*\n\s*/g, ' '); }).join('\n');
+  return out;
 }
 function ruIntegracionAlInforme() {
   var c = RU.caso; c.Diagnostico = c.Diagnostico || {}; c.Diagnostico.informe = c.Diagnostico.informe || {};
