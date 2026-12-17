@@ -44,6 +44,7 @@ var RU_FACTOR_ZONA = {
 
 /* ---------- Escalas de tamizaje (sección 3.2) ---------- */
 var RU_ESCALAS = {
+  'Vanderbilt': { fuente: 'VANDERBILT', campos: [['ina', 'Inatención: síntomas en 2-3 (de 9; corte 6)', 'number'], ['hip', 'Hiperactividad-impulsividad (de 9; corte 6)', 'number'], ['odd', 'Oposicional (de 8; corte 4)', 'number'], ['tc', 'Conducta (de 14; corte 3)', 'number'], ['ad', 'Ansiedad-depresión (de 7; corte 3)', 'number'], ['rend', 'Ítems de rendimiento con problema (4-5)', 'text'], ['cribado', 'Cribado TDAH', 'text'], ['presentacion', 'Presentación', 'text']], que: 'Cribado de TDAH y comorbilidades (padres o maestro)', edad: [6, 12] },
   'SNAP-IV':   { fuente: 'SNAP', campos: [['p_inat', 'Promedio por ítem · inatención (0-3)', 'number'], ['p_hi', 'Promedio por ítem · hiperactividad-impulsividad (0-3)', 'number'], ['inat', 'Síntomas de inatención en grado alto (de 9) · dato para el criterio A', 'number'], ['hi', 'Síntomas de hiperactividad-impulsividad (de 9) · dato para el criterio A', 'number']], que: 'Elevada si el promedio por ítem pasa el corte de Swanson (padres: inatención 1.78, hiperactividad 1.44 · maestro: 2.56 y 1.78)', edad: [5, 18] },
   'BRIEF-2':   { fuente: 'BRIEF2', campos: [['tmax', 'T más alta de los índices', 'number'], ['indices', 'Índices con T ≥ 65', 'text'], ['forma', 'Forma (familia o escuela)', 'text'], ['alertas', 'Avisos', 'text'], ['lectura', 'Lectura para la ruta', 'text']], que: 'Funciones ejecutivas en la vida diaria', edad: [5, 18] },
   'CBCL':      { fuente: 'CBCL', campos: [['t_aten', 'T Problemas de atención', 'number'], ['t_ansdep', 'T Ansiedad-depresión', 'number'], ['t_social', 'T Problemas sociales', 'number'], ['t_int', 'T Internalizante', 'number'], ['t_ext', 'T Externalizante', 'number'], ['t_ret', 'T Retraimiento', 'number'], ['t_pens', 'T Alteraciones del pensamiento', 'number'], ['t_agr', 'T Conducta agresiva', 'number'], ['alertas', 'Ítems de riesgo marcados', 'text'], ['lectura', 'Lectura para la ruta', 'text']], que: 'Mapa amplio emocional y conductual', edad: [4, 18] },
@@ -507,6 +508,7 @@ function ruEscalaElevada(e, edad) {
   var r = e.Resultado || {}, u = ruUmbralTDAH(edad);
   switch (e.Instrumento) {
     case 'SNAP-IV': var sv = ruSnapEval(e, edad); return sv.inat || sv.hi;
+    case 'Vanderbilt': return /positivo/i.test(r.cribado || '') || (ruNum(r.ina) || 0) >= 6 || (ruNum(r.hip) || 0) >= 6;
     case 'BRIEF-2': return (ruNum(r.tmax) || 0) >= 65;
     case 'CBCL': return ['t_aten', 't_ansdep', 't_social', 't_ret', 't_pens', 't_agr'].some(function (k) { return (ruNum(r[k]) || 0) >= 67; }) || ['t_int', 't_ext'].some(function (k) { return (ruNum(r[k]) || 0) >= 60; }) || !!r.alertas;
     case 'SDQ': return ['hiper', 'emo', 'cond', 'pares', 'total'].some(function (k) { return r[k] === 'anormal'; });
@@ -1881,6 +1883,13 @@ function ruMapearImport(inst, datos) {
       var m = keys.filter(function (k) { return /^cat_/i.test(k) && /mucho m/i.test(String(datos[k])); }).map(function (k) { return k.replace(/^cat_/i, ''); });
       if (m.length) R.mucho = m.join(', ');
     }
+  }
+  if (inst === 'Vanderbilt') {
+    // v8.34: programa Vanderbilt (columnas «INA (ítems 2-3)», «HIP …», «ODD …», «TC …», «AD …», «Cribado TDAH», «Presentación»)
+    var VM = { ina: 'ina', hip: 'hip', odd: 'odd', tc: 'tc', ad: 'ad' };
+    keys.forEach(function (k) { var mm = ruNormK(k).match(/^(ina|hip|odd|tc|ad) items 2 3$/), v = ruNumTxt(datos[k]); if (mm && v !== null) R[VM[mm[1]]] = v; });
+    var vcr = buscar(/^cribado tdah$/), vpr = buscar(/^presentacion$/), vre = buscar(/^problemas rendimiento$/);
+    if (vcr !== null) R.cribado = String(vcr); if (vpr !== null && String(vpr).trim()) R.presentacion = String(vpr); if (vre !== null && String(vre).trim()) R.rend = String(vre);
   }
   if (inst === 'CBCL') {
     keys.forEach(function (k) {
@@ -4015,6 +4024,7 @@ function ruDomEscala(x, edad) {
   var r = x.Resultado || {}, D = {}, n = function (k) { return ruNum(r[k]); }, hay = function (k) { return r[k] !== undefined && r[k] !== '' && r[k] !== null; };
   switch (x.Instrumento) {
     case 'SNAP-IV': if (hay('p_inat') || hay('p_hi') || hay('inat') || hay('hi')) { var sv = ruSnapEval(x, edad); D.aten = !!(sv.inat || sv.hi); } break;
+    case 'Vanderbilt': if (hay('ina') || hay('hip')) D.aten = (n('ina') || 0) >= 6 || (n('hip') || 0) >= 6; if (hay('odd') || hay('tc')) D.cond = (n('odd') || 0) >= 4 || (n('tc') || 0) >= 3; if (hay('ad')) D.emo = (n('ad') || 0) >= 3; break;
     case 'Conners': if (hay('ina') || hay('hi') || hay('sospecha')) D.aten = ruSi(r.sospecha) || (n('ina') || 0) >= 6 || (n('hi') || 0) >= 6; if (hay('tnd')) D.cond = (n('tnd') || 0) >= 4; break;
     case 'CBCL':
       if (hay('t_aten')) D.aten = n('t_aten') >= 67;
