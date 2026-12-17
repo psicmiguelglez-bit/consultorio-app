@@ -1770,25 +1770,25 @@ function ruPhi(z) { var t = 1 / (1 + 0.2316419 * Math.abs(z)), d = 0.3989423 * M
 // Métrica de cada campo: escala, zonas y cómo se dice en voz alta
 function ruMetrica(inst, k, x, edad) {
   var T = function (lim, cli, extra) { return { tipo: 'T', min: 30, max: 100, z: [[0, lim, 'ok', 'Esperado para su edad'], [lim, cli, 'lim', extra || 'Zona limítrofe'], [cli, 101, 'alto', 'Rango clínico']] }; };
-  var C = function (max, corte, lim) { return { tipo: 'conteo', min: 0, max: max, corte: corte, z: [[0, lim || corte, 'ok', 'Por debajo del corte'], [lim || corte, corte, 'lim', 'Cerca del corte'], [corte, max + 1, 'alto', 'En o por arriba del corte']] }; };
+  var C = function (max, corte, lim) { return { tipo: 'conteo', min: 0, max: max, corte: corte, z: [[0, lim || corte, 'ok', 'Por debajo del corte'], [lim || corte, corte, 'lim', 'Cerca del corte', 'o'], [corte, max + 1, 'alto', 'En o por arriba del corte']] }; };
   var SS = { tipo: 'SS', min: 40, max: 145, bajo: true, z: [[0, 70.5, 'alto', 'Muy bajo'], [70.5, 84.5, 'lim', 'Por debajo del promedio'], [84.5, 115.5, 'ok', 'Promedio'], [115.5, 200, 'ok', 'Por arriba del promedio']] };
   switch (inst) {
     case 'CBCL': return /t_(int|ext)/.test(k) ? T(60, 64) : T(65, 70);
-    case 'BRIEF-2': if (k === 'tmax') return T(60, 70, 'Algo elevado'); break;
+    case 'BRIEF-2': if (k === 'tmax') return { tipo: 'T', min: 30, max: 100, z: [[0, 60, 'ok', 'Dentro de lo esperado'], [60, 65, 'lim', 'Levemente elevado'], [65, 70, 'alto', 'Potencialmente clínico'], [70, 101, 'alto', 'Clínicamente elevado']] }; break;
     case 'SRS-2': case 'ASRS': if (k === 't') return { tipo: 'T', min: 30, max: 100, z: [[0, 60, 'ok', 'Dentro de lo esperado'], [60, 66, 'lim', 'Leve'], [66, 76, 'alto', 'Moderado'], [76, 101, 'alto', 'Severo']] }; break;
     case 'CMAS-R': if (k === 't') return { tipo: 'T', min: 30, max: 100, z: [[0, 61, 'ok', 'Sin problema'], [61, 71, 'lim', 'Moderadamente problemático'], [71, 101, 'alto', 'Extremadamente problemático']] }; break;
     case 'AMAS-A': if (k === 't') return T(65, 75, 'Clínicamente significativa'); break;
-    case 'Stroop': return { tipo: 'T', min: 20, max: 80, bajo: true, z: [[0, 35, 'alto', 'Bajo'], [35, 40, 'lim', 'Límite bajo'], [40, 101, 'ok', 'Esperado']] };
+    case 'Stroop': return { tipo: 'T', min: 20, max: 80, bajo: true, z: [[0, 35, 'alto', 'Bajo'], [35, 40, 'lim', 'Límite bajo', 'o'], [40, 101, 'ok', 'Esperado']] };
     case 'Vanderbilt': return ({ ina: C(9, 6, 4), hip: C(9, 6, 4), odd: C(8, 4, 3), tc: C(14, 3, 2), ad: C(7, 3, 2) })[k];
     case 'Conners': return ({ ina: C(9, 6, 4), hi: C(9, 6, 4), tnd: C(8, 4, 3) })[k];
     case 'SNAP-IV':
       var ct = RU_SNAP_CORTES[/maestr|docen|profe|escuela/i.test(x.Informante || '') ? 'docente' : 'padres'];
-      if (k === 'p_inat' || k === 'p_hi') { var cc = k === 'p_inat' ? ct.inat : ct.hi; return { tipo: 'prom', min: 0, max: 3, corte: cc, z: [[0, cc * 0.8, 'ok', 'Por debajo del corte'], [cc * 0.8, cc, 'lim', 'Cerca del corte'], [cc, 4, 'alto', 'En o por arriba del corte']] }; }
+      if (k === 'p_inat' || k === 'p_hi') { var cc = k === 'p_inat' ? ct.inat : ct.hi; return { tipo: 'prom', min: 0, max: 3, corte: cc, z: [[0, cc * 0.8, 'ok', 'Por debajo del corte'], [cc * 0.8, cc, 'lim', 'Cerca del corte', 'o'], [cc, 4, 'alto', 'En o por arriba del corte']] }; }
       if (k === 'inat' || k === 'hi') { var u = ruUmbralTDAH(edad); return C(9, u, u - 2); }
       break;
     case 'SCQ': if (k === 'total') return C(39, 15, 12); break;
     case 'SCARED': return ({ total: C(82, 25, 20), panico: C(26, 7, 5), gad: C(18, 9, 7), separacion: C(16, 5, 4), social: C(14, 8, 6), escolar: C(8, 3, 2) })[k];
-    case 'CDI': if (k === 'pd') return C(54, 19, 15); if (k === 'pc') return { tipo: 'pc', min: 0, max: 100, z: [[0, 85, 'ok', 'Esperado'], [85, 90, 'lim', 'Algo elevado'], [90, 101, 'alto', 'Elevado']] }; break;
+    case 'CDI': if (k === 'pd') return C(54, 19, 15); if (k === 'pc') return { tipo: 'pc', min: 0, max: 100, z: [[0, 85, 'ok', 'Esperado'], [85, 90, 'lim', 'Algo elevado', 'o'], [90, 101, 'alto', 'Elevado']] }; break;
     case 'Vineland-3': if (k === 'abc') return SS; break;
     case 'ABAS-3': if (k === 'gac') return SS; break;
     case 'BANFE-2': if (['om', 'pa', 'dl', 'tot'].indexOf(k) !== -1) return { tipo: 'SS', min: 40, max: 145, bajo: true, z: [[0, 70, 'alto', 'Alteración severa'], [70, 85, 'lim', 'Alteración leve a moderada'], [85, 116, 'ok', 'Normal'], [116, 200, 'ok', 'Normal alto']] }; break;
@@ -1803,7 +1803,7 @@ function ruQuien(x) {
   if (/madre|mam/i.test(i)) return 'su mamá'; if (/padre|pap/i.test(i)) return 'su papá';
   return 'sus papás';
 }
-function ruCampoCorto(t) { return String(t).replace(/:.*$/, '').replace(/^T\s+/, '').replace(/\s*\((?:de|0-|corte|T|normaliz)[^)]*\)/gi, '').replace(/\s*·.*$/, '').replace(/^Larga( padres)?:\s*/i, '').replace(/^síntomas de /i, '').trim(); }
+function ruCampoCorto(t) { var r = String(t).replace(/:.*$/, '').replace(/^T\s+/, '').replace(/\s*\((?:de|0-|corte|T|normaliz)[^)]*\)/gi, '').replace(/\s*·.*$/, '').replace(/^Larga( padres)?:\s*/i, '').replace(/^síntomas de /i, '').trim(); return r.charAt(0).toUpperCase() + r.slice(1); }
 function ruLecturaCampo(m, v) {
   var zona = m.z.filter(function (z) { return v >= z[0] && v < z[1]; })[0] || m.z[m.z.length - 1];
   var frase = '';
@@ -1832,7 +1832,7 @@ function ruVisualEscala(x, edad) {
       if (m) { var L = ruLecturaCampo(m, n); filas.push('<div style="display:grid;grid-template-columns:minmax(120px,1.1fr) 2fr minmax(140px,1.2fr);gap:10px;align-items:center;margin:10px 0">' +
         '<div><b>' + ruEsc(ruCampoCorto(cp[1])) + '</b><div class="ru-mini">' + ruEsc(n) + (m.tipo === 'T' ? ' (T)' : m.tipo === 'SS' ? ' (estándar)' : m.tipo === 'pc' ? ' (percentil)' : '') + '</div></div>' +
         '<div style="padding-top:4px">' + ruBarra(m, n) + '</div>' +
-        '<div><span style="color:' + RU_VC[L.zona[2]] + ';font-weight:600">' + ruEsc(L.zona[3]) + '</span><div class="ru-mini">' + ruEsc(L.frase) + '</div></div></div>'); }
+        '<div><span style="color:' + RU_VC[L.zona[2]] + ';font-weight:600">' + ruEsc(L.zona[3]) + '</span> ' + (L.zona[4] === 'o' ? '<span class="ru-mini" title="Esta zona amarilla es un aviso de la plataforma: el manual no la define como categoría clínica">🧭 orientativa</span>' : '<span class="ru-mini" title="Corte publicado en el manual de la prueba">📘 manual</span>') + '<div class="ru-mini">' + ruEsc(L.frase) + '</div></div></div>'); }
       else extras.push('<b>' + ruEsc(ruCampoCorto(cp[1])) + ':</b> ' + ruEsc(v));
     } else if (cp[2] === 'cat') {
       var cz = { normal: ['ok', 'Normal'], limitrofe: ['lim', 'Limítrofe'], anormal: ['alto', 'Anormal'] }[v] || ['gris', v];
@@ -1847,7 +1847,7 @@ function ruVisualEscala(x, edad) {
   var cab = '<div style="display:flex;gap:10px;align-items:center;margin-bottom:4px"><span style="font-size:22px">' + (elev ? '🔴' : '🟢') + '</span><div><b>' +
     (elev ? 'Lo que reporta ' + ruEsc(ruQuien(x)) + ' sale por arriba de lo esperado' : 'Lo que reporta ' + ruEsc(ruQuien(x)) + ' está dentro de lo esperado') + '</b>' +
     '<div class="ru-mini">' + ruEsc((RU_ESCALAS[x.Instrumento] || {}).que || '') + '</div></div></div>';
-  var ley = filas.length ? '<div class="ru-mini" style="display:flex;gap:14px;margin-top:6px"><span><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:' + RU_VC.ok + '"></i> esperado</span><span><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:' + RU_VC.lim + '"></i> en el límite</span><span><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:' + RU_VC.alto + '"></i> preocupa</span><span>● = donde cae ' + ruEsc(ruPrimerNombre() || 'el paciente') + '</span></div>' : '';
+  var ley = filas.length ? '<div class="ru-mini" style="display:flex;gap:14px;margin-top:6px"><span><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:' + RU_VC.ok + '"></i> esperado</span><span><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:' + RU_VC.lim + '"></i> en el límite</span><span><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:' + RU_VC.alto + '"></i> preocupa</span><span>● = donde cae ' + ruEsc(ruPrimerNombre() || 'el paciente') + '</span><span>📘 corte del manual · 🧭 aviso orientativo (no es categoría del manual)</span></div>' : '';
   return '<div style="padding:4px 2px 10px">' + cab + filas.join('') + ley + (extras.length ? '<div class="ru-mini" style="margin-top:8px;line-height:1.6">' + extras.join('<br>') + '</div>' : '') + '</div>';
 }
 function ruPanorama(c) {
