@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { crearClienteNavegador } from '@/lib/supabase/client';
 import { miConsultorio, anotarBitacora, type Miembro } from '@/lib/consultorio';
 import { VERSION, FECHA_VERSION } from '@/lib/version';
-import { mismoNombre } from '@/lib/duplicados';
+import { normId, mismoNombreFlexible } from '@/lib/coincidencias';
 
 /**
  * 🛠️ Mantenimiento (solo el administrador de la plataforma):
@@ -312,7 +312,13 @@ function EscaneoResultados({ yo }: { yo: Miembro }) {
       setAvance('Leyendo sus pacientes…');
       const sb = crearClienteNavegador();
       const pacs = await todo<PacE>((d) => sb.from('pacientes').select('id, codigo, nombre_completo, estatus').eq('consultorio_id', yo.consultorio_id).order('nombre_completo').range(d, d + 999));
-      const porCod = new Map(pacs.map((p) => [norm(p.codigo || ''), p]));
+      const porCod = new Map(pacs.map((p) => [normId(p.codigo || ''), p]));
+      const alias: Record<string, { f: string; id: string; n: string }[]> = {};
+      const anotarAlias = (p: PacE, f: string, fila: FilaI) => {
+        const L = alias[p.codigo] || (alias[p.codigo] = []);
+        const id = fila.id && fila.id !== p.codigo ? fila.id : '', n = fila.n && norm(fila.n) !== norm(p.nombre_completo) ? fila.n : '';
+        if ((id || n) && !L.some((x) => x.f === f && x.id === id && x.n === n) && L.length < 20) L.push({ f, id, n });
+      };
       const R = new Map<string, Rep>(pacs.map((p) => [p.id, { pac: p, pruebas: {} }]));
       const S = new Map<string, Suelto>(), cache = new Map<string, PacE | null>(), malas: string[] = [];
       const anotar = (dest: Record<string, Hall>, prueba: string, fila: FilaI, porNombre: boolean) => {
@@ -331,13 +337,18 @@ function EscaneoResultados({ yo }: { yo: Miembro }) {
           const j = await r.json();
           if (!r.ok) { malas.push(fu.nombre + ': ' + (j.error || 'error')); return; }
           (j.filas as FilaI[]).forEach((fila) => {
-            let p: PacE | null | undefined = fila.id ? porCod.get(norm(fila.id)) : undefined, porNombre = false;
+            const nid = fila.id ? normId(fila.id) : '';
+            let p: PacE | null | undefined = nid.length >= 6 ? porCod.get(nid) : undefined, porNombre = false;
             if (!p && fila.n) {
               const k = norm(fila.n);
-              if (!cache.has(k)) cache.set(k, pacs.find((x) => mismoNombre(x.nombre_completo, fila.n)) || null);
+              if (!cache.has(k)) cache.set(k, pacs.find((x) => mismoNombreFlexible(x.nombre_completo, fila.n)) || null);
               p = cache.get(k); porNombre = !!p;
             }
-            if (p) anotar(R.get(p.id)!.pruebas, fu.nombre, fila, porNombre);
+            if (p) {
+              anotar(R.get(p.id)!.pruebas, fu.nombre, fila, porNombre);
+              // escrito distinto en la hoja: se recuerda para que la Ruta lo encuentre
+              if ((fila.id && fila.id !== p.codigo && !porNombre) || (porNombre && norm(fila.n) !== norm(p.nombre_completo))) anotarAlias(p, fu.clave, fila);
+            }
             else {
               const k = norm(fila.n || fila.id);
               const s = S.get(k) || { id: fila.id, nombre: fila.n, pruebas: {} };
@@ -351,6 +362,7 @@ function EscaneoResultados({ yo }: { yo: Miembro }) {
       setAvance(`Revisando programas… 0 de ${fuentes.length}`);
       for (let i = 0; i < fuentes.length; i += 3) await Promise.all(fuentes.slice(i, i + 3).map(una));
       setRep([...R.values()]); setSueltos([...S.values()].sort((a, b) => (a.nombre || a.id).localeCompare(b.nombre || b.id))); setFallas(malas);
+      await sb.from('ajustes').upsert({ consultorio_id: yo.consultorio_id, clave: 'alias_resultados', valor: { mapa: alias, fecha: new Date().toISOString() }, actualizado: new Date().toISOString() });
       const con = [...R.values()].filter((x) => Object.keys(x.pruebas).length).length;
       anotarBitacora('ESCANEO_RESULTADOS', 'ruta_config', '', `${con} de ${pacs.length} pacientes con resultados · ${S.size} sin expediente`);
     } catch (e) { setError((e as Error).message); }
@@ -402,7 +414,8 @@ function EscaneoResultados({ yo }: { yo: Miembro }) {
               <td>{Object.keys(x.pruebas).length > 0 && <Link className="chip" href={'/ruta?paciente=' + encodeURIComponent(x.pac.codigo)}>🧭 Ruta</Link>}</td>
             </tr>))}</tbody>
         </table></div>
-        <p className="mutado" style={{ fontSize: 12.5 }}>⚠ = encontrado por nombre, no por ID: confirme que sea la misma persona. Al abrir su 🧭 Ruta, los resultados se cargan solos como 🟡 por confirmar.</p>
+        <p className="mutado" style={{ fontSize: 12.5 }}>⚠ = encontrado por nombre (o con el nombre escrito un poco distinto), no por ID: confirme que sea la misma persona. Los IDs y nombres escritos distinto en las hojas quedan recordados para que la Ruta los encuentre.</p>
+        <div className="ok-msg" style={{ marginTop: 8 }}>Para pasar estos resultados a los expedientes de una sola vez: <Link href="/ruta?cargar=todos"><b>📥 Cargar a todas las Rutas</b></Link> (entran como 🟡 por confirmar en cada caso abierto).</div>
         {sueltos.length > 0 && <details style={{ marginTop: 10 }}>
           <summary style={{ cursor: 'pointer', fontWeight: 600 }}>En las hojas, pero sin expediente en la plataforma ({sueltos.length})</summary>
           <p className="mutado" style={{ fontSize: 12.5 }}>Puede ser un paciente que no se ha registrado, o un ID/nombre escrito distinto en el cuestionario. Si es un paciente suyo, corrija el ID en la hoja o registre su ingreso.</p>

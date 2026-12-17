@@ -1614,6 +1614,7 @@ function ruVistaEscalas() {
   ruPelCargar();   // v8.30: links de pruebas en línea
   var h = '<div class="ru-sec"><h4><span>Escalas del caso</span><span class="ru-actions">' +
     '<button class="ru-btn sm" onclick="ruAutoCargar(false)" title="Busca en sus programas de pruebas los resultados de este paciente y los coloca aquí, marcados por confirmar">🔄 Traer resultados nuevos</button>' +
+    '<button class="ru-btn sm" onclick="ruImprimirResultados()" title="Todos los resultados del paciente en un solo documento para revisarlos o guardarlos en PDF">📄 PDF de resultados</button>' +
     '<button class="ru-btn sm" onclick="ruGenerarPaquete()">＋ Paquete sugerido</button>' +
     '<button class="ru-btn sm" onclick="ruAgregarEscala()">＋ Otra escala</button>' +
     '<button class="ru-btn sm pri" onclick="ruGuardarEscalas()">💾 Guardar escalas</button></span></h4><div class="ru-body">' +
@@ -1649,6 +1650,7 @@ function ruVistaEscalas() {
       (x.PorConfirmar ? '<button class="ru-btn sm pri" onclick="ruConfirmarImport(' + i + ')">✓ Confirmar resultado</button><button class="ru-btn sm warn" onclick="ruDescartarImport(' + i + ')">✗ Descartar</button>' : '') +
       (src.SpreadsheetId ? '<button class="ru-btn sm" onclick="ruImportarEscala(' + i + ')">⇩ Traer de mi programa (' + ruEsc(src.Nombre || def.fuente) + ')</button>' : '') +
       (ruPelCandidatos(x).length ? '<button class="ru-btn sm pri" onclick="ruPelAbrir([' + i + '])">📲 Link en línea</button>' + ruPelChip(x) : '') +
+      (src.Url && src.SpreadsheetId && x.Estado !== 'NO_APLICA' ? '<button class="ru-btn sm pri" onclick="ruEnSesion(' + i + ')" title="El informante lo contesta ahora (en esta computadora, una tableta o su celular) y al guardar los resultados entran solos aquí">📝 Contestar ahora en sesión</button>' : '') +
       (src.Url ? '<button class="ru-btn sm" onclick="ruCopiarEnlace(' + i + ')">🔗 Copiar enlace para el informante</button>' : '') +
       '<span class="ru-mini">' + ruEsc(def.que || '') + '</span>' +
       '<button class="ru-btn sm warn" style="margin-left:auto" onclick="ruQuitarEscala(' + i + ')">Quitar</button></div></div></div>';
@@ -1753,7 +1755,7 @@ function ruGuardarEscalas(cb, silencioso) {
     RU.busy = false; RU.dirty = false; ruMarcarGuardado(); if (!silencioso && !cb) ruToast('Escalas guardadas'); cb && cb();
   }, function () { RU.busy = false; ruMarcarGuardado('⚠ No se pudo guardar'); });
 }
-function ruCopiarEnlace(i) {
+function ruEnlaceDe(i) {
   var x = RU.caso.Escalas[i], def = RU_ESCALAS[x.Instrumento] || {}, src = ruCfg(def.fuente);
   var txt = src.Url + '\nID del paciente: ' + RU.caso.PatientID + '\nPaciente: ' + RU.caso.NombrePaciente;
   if (def.fuente === 'PS2' && src.Url) {
@@ -1820,6 +1822,10 @@ function ruCopiarEnlace(i) {
     var docV = /maestr|docen|profe/i.test(x.Informante || '');
     txt = src.Url + (src.Url.indexOf('?') < 0 ? '?' : '&') + 'modo=' + (docV ? 'docente' : 'padres') + '&id=' + encodeURIComponent(RU.caso.PatientID || '') + '&n=' + encodeURIComponent(RU.caso.NombrePaciente || '');
   }
+  return txt;
+}
+function ruCopiarEnlace(i) {
+  var txt = ruEnlaceDe(i); if (!txt) return;
   if (navigator.clipboard) navigator.clipboard.writeText(txt).then(function () { ruToast('Enlace copiado (incluye el ID del paciente)'); });
   else prompt('Copia el enlace:', txt);
 }
@@ -2631,8 +2637,8 @@ function ruInformeDoc() {
 }
 
 /* --- Impresión --- */
-function ruImprimir(titulo, cuerpo) {
-  var w = window.open('', '_blank');
+function ruImprimir(titulo, cuerpo, ventana) {
+  var w = ventana && !ventana.closed ? ventana : window.open('', '_blank');
   if (!w) { ruToast('El navegador bloqueó la ventana emergente: permítela para imprimir', 'error'); return; }
   w.document.write('<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>' + ruEsc(titulo) + '</title><style>body{font-family:Georgia,"Source Serif 4",serif;max-width:780px;margin:30px auto;color:#14251d;line-height:1.5;font-size:13.5px;padding:0 24px}h1{font-size:20px;border-bottom:2px solid #2e7359;padding-bottom:6px}h2{font-size:15px;color:#245c47;margin-top:18px}table{width:100%;border-collapse:collapse;font-family:Arial,sans-serif;font-size:11.5px;margin:6px 0}th,td{border:1px solid #c2cbc5;padding:4px 6px;text-align:left;vertical-align:top}th{background:#eef1ee}.m{font-family:Arial,sans-serif;font-size:11px;color:#51665b}p{white-space:pre-wrap;margin:4px 0}@media print{button{display:none}}</style></head><body><button onclick="window.print()" style="float:right">Imprimir / guardar PDF</button>' + cuerpo + '</body></html>');
   w.document.close();
@@ -3727,7 +3733,7 @@ function ruCallQuieto(fn, args, ok, mal) {
   r[fn].apply(r, [currentToken].concat(args || []));
 }
 function ruVistaResultados() {
-  return '<div class="ru-sec"><h4><span>📂 Pruebas que ya resolvió ' + ruEsc(ruNombre()) + '</span><button class="ru-btn sm" onclick="ruCargarResultados(true)">🔄 Volver a buscar</button></h4><div class="ru-body">' +
+  return '<div class="ru-sec"><h4><span>📂 Pruebas que ya resolvió ' + ruEsc(ruNombre()) + '</span><span class="ru-actions"><button class="ru-btn sm" onclick="ruImprimirResultados()">📄 PDF de resultados</button><button class="ru-btn sm" onclick="ruCargarResultados(true)">🔄 Volver a buscar</button></span></h4><div class="ru-body">' +
     '<p class="ru-mini">Reúne en un solo lugar los cuestionarios contestados en línea y lo que guardaron tus programas de pruebas en sus hojas, buscando por el ID <b>' + ruEsc(RU.caso.PatientID) + '</b> o por el nombre. Lo que coincide solo por nombre se marca para que lo verifiques. Para pasar puntajes a la Ruta, usa «⇩ Traer de mi programa» en la pestaña Escalas.</p>' +
     '<div id="ru-rsl-est" class="ru-mini" style="margin-top:6px"></div></div></div><div id="ru-rsl"></div>';
 }
@@ -3738,16 +3744,16 @@ function ruCargarResultados(forzar) {
   ruPintarResultados();
   ruCallQuieto('ruta_enviosContestados', [c.PatientID], function (r) { RU._rsl.envios = r.envios || []; ruPintarResultados(); }, function (m) { RU._rsl.envios = []; RU._rsl.errEnv = m; ruPintarResultados(); });
   ruCallQuieto('ruta_fuentesConectadas', [], function (r) {
-    var F = r.fuentes || [], i = 0; RU._rsl.fuentes = F; RU._rsl.pend = F.length; ruPintarResultados();
+    var F = r.fuentes || [], i = 0; RU._rsl.fuentes = F; RU._rsl.fuentesOk = true; RU._rsl.pend = F.length; ruPintarResultados();
     function sig() {
       if (i >= F.length || !RU._rsl || RU._rsl.caso !== c.CasoID) return;
       var f = F[i++];
-      ruCallQuieto('ruta_buscarEnFuente', [f.Clave, c.PatientID, c.NombrePaciente], function (res) { RU._rsl.res[f.Clave] = { regs: res.registros || [], hoja: res.nombre }; fin(); },
+      ruBuscarFuente(f.Clave, c, function (res) { RU._rsl.res[f.Clave] = { regs: res.registros || [], hoja: res.nombre }; fin(); },
         function (m) { RU._rsl.res[f.Clave] = { error: m }; fin(); });
     }
     function fin() { RU._rsl.pend--; ruPintarResultados(); sig(); }
     sig(); sig(); sig();   // tres programas a la vez
-  }, function (m) { RU._rsl.errFuentes = m; ruPintarResultados(); });
+  }, function (m) { RU._rsl.errFuentes = m; RU._rsl.fuentesOk = true; ruPintarResultados(); });
 }
 function ruRslTxt(d, re) { var k = Object.keys(d).filter(function (x) { return re.test(ruNormK(x)); })[0]; return k ? String(d[k]) : ''; }
 function ruPintarResultados() {
@@ -3883,18 +3889,20 @@ function ruBuscarEscalaPara(c, inst, inf) {
   }
   return null;
 }
-function ruAutoCargar(silencioso) {
-  var c = RU.caso; if (!c) return;
-  if (RU._autoCargando) return;
+// v8.33: casoExt = cargar un caso que no está abierto (Traer resultados a todos); alTerminar(nuevos, errores)
+function ruAutoCargar(silencioso, casoExt, alTerminar) {
+  var c = casoExt || RU.caso; if (!c) return;
+  var fondo = !!casoExt;
+  if (!fondo && RU._autoCargando) return;
   var fuentes = {};
   Object.keys(RU_ESCALAS).forEach(function (inst) { var f = RU_ESCALAS[inst].fuente; if (f && (ruCfg(f) || {}).SpreadsheetId) (fuentes[f] = fuentes[f] || []).push(inst); });
   var claves = Object.keys(fuentes);
-  if (!claves.length) { if (!silencioso) ruToast('Ningún programa tiene su SpreadsheetId en ⚙️ Configuración', 'info'); return; }
-  RU._autoCargando = true;
+  if (!claves.length) { if (!silencioso) ruToast('Ningún programa tiene su SpreadsheetId en ⚙️ Configuración', 'info'); alTerminar && alTerminar([], ['sin programas']); return; }
+  if (!fondo) RU._autoCargando = true;
   var casoId = c.CasoID, nuevos = [], errores = [], i = 0, pend = claves.length;
   if (!silencioso) ruToast('Buscando resultados en ' + claves.length + ' programas…', 'info');
   function aplicar(f, regs) {
-    if (!RU.caso || RU.caso.CasoID !== casoId) return;
+    if (!fondo && (!RU.caso || RU.caso.CasoID !== casoId)) return;
     fuentes[f].forEach(function (inst) {
       // el registro más reciente de cada informante
       var porInf = {};
@@ -3906,12 +3914,12 @@ function ruAutoCargar(silencioso) {
         var r = porInf[inf].r, id = r.hoja + '#' + r.fila;
         var m = ruMapearImport(inst, r.datos || {});
         if (!Object.keys(m.res).length) return;   // ese programa no es de esta escala (p. ej. hoja compartida)
-        var x = ruBuscarEscalaPara(RU.caso, inst, inf);
+        var x = ruBuscarEscalaPara(c, inst, inf);
         if (x && ((x.Descartados || []).indexOf(id) !== -1 || x.ImportId === id)) return;   // ya traído o descartado
         if (x && x.Estado === 'CALIFICADA' && !x.ImportId && !x.PorConfirmar) return;      // capturado a mano: no se pisa
         if (!x) {
           x = { Instrumento: inst, Informante: inf, Paquete: 'traído', Tanda: ruTandaDe(inst, inf, 'traído'), Resultado: {}, Notas: '', FechaEnvio: '', FechaLimite: '', FechaPlan: '' };
-          RU.caso.Escalas = RU.caso.Escalas || []; RU.caso.Escalas.push(x);
+          c.Escalas = c.Escalas || []; c.Escalas.push(x);
         }
         if (x.Informante === 'Padres' && (inf === 'Madre' || inf === 'Padre')) x.Informante = inf;
         x._estadoPrevio = x._estadoPrevio || x.Estado || 'ENVIADA';
@@ -3927,13 +3935,21 @@ function ruAutoCargar(silencioso) {
   function siguiente() {
     if (i >= claves.length) return;
     var f = claves[i++];
-    ruCallQuieto('ruta_buscarEnFuente', [f, c.PatientID, c.NombrePaciente], function (res) { aplicar(f, res.registros || []); fin(); }, function (m) { errores.push((ruCfg(f).Nombre || f) + ': ' + m); fin(); });
+    ruBuscarFuente(f, c, function (res) { aplicar(f, res.registros || []); fin(); }, function (m) { errores.push((ruCfg(f).Nombre || f) + ': ' + m); fin(); });
   }
   var cerrado = false;
   function fin() {
     pend--; siguiente();
     if (pend > 0 || cerrado) return;
-    cerrado = true; RU._autoCargando = false;
+    cerrado = true;
+    if (fondo) {
+      if (!nuevos.length) { alTerminar && alTerminar(nuevos, errores); return; }
+      var ed = ruEdad(c);
+      (c.Escalas || []).forEach(function (x) { x.Elevada = (x.Estado === 'CALIFICADA' || x.Estado === 'DEVUELTA') ? (ruEscalaElevada(x, ed) ? 'SI' : 'NO') : ''; });
+      ruCallQuieto('ruta_guardarEscalas', [c.CasoID, c.Escalas], function () { alTerminar && alTerminar(nuevos, errores); }, function (m) { alTerminar && alTerminar([], errores.concat(['no se pudo guardar: ' + m])); });
+      return;
+    }
+    RU._autoCargando = false;
     if (!RU.caso || RU.caso.CasoID !== casoId) return;
     if (nuevos.length) {
       RU.dirty = true;
@@ -4042,7 +4058,7 @@ function ruListaPruebas(L) { return L.map(function (z) { return z.n + (z.alto ? 
 function ruVistaIntegracion() {
   var c = RU.caso, I = ruIntegracion(c), FL = { '↑': ['up', 'Apoyada por los datos'], '↓': ['ok', 'No la apoyan los datos'], '=': ['eq', 'Datos contradictorios'], '': ['', 'Sin datos suficientes'] };
   var h = '<div class="ru-sec"><h4><span>0 · Evaluación integrada</span><span class="ru-actions"><button class="ru-btn sm" onclick="ruAutoCargar(false)">🔄 Traer resultados nuevos</button>' +
-    '<button class="ru-btn sm pri" onclick="ruIntegracionAlInforme()">✨ Llevar al informe (apartado 8)</button></span></h4><div class="ru-body">' +
+    '<button class="ru-btn sm" onclick="ruImprimirResultados()">📄 PDF de resultados</button><button class="ru-btn sm pri" onclick="ruIntegracionAlInforme()">✨ Llevar al informe (apartado 8)</button></span></h4><div class="ru-body">' +
     '<p class="ru-mini">Se arma sola con las sesiones, las escalas (🟡 = traída de su programa y aún por confirmar) y los cuestionarios en línea. Propone; el diagnóstico lo decide usted.</p>';
   // a) Convergencia
   h += '<h5 style="margin:12px 0 6px">¿Coinciden casa y escuela?</h5>' + (I.conv.length ?
@@ -4111,4 +4127,179 @@ function ruIntegracionAlInforme() {
   inf['8'] = txt + (resto ? '\n\n' + resto : '');
   RU.infDirty = true; ruSucio();
   ruGuardarInforme(function () { ruToast('Integración llevada al apartado 8 del informe', 'success'); });
+}
+
+
+/* ════════════════════════════════════════════════════════════
+ * v8.33 · BÚSQUEDA CON ALIAS · TRAER A TODOS · CONTESTAR EN SESIÓN · PDF DE RESULTADOS
+ * ════════════════════════════════════════════════════════════ */
+// Busca al paciente en un programa por su ID y nombre y, además, como quedó escrito en la hoja (alias del Escaneo general)
+function ruBuscarFuente(f, c, ok, mal) {
+  var A = ((window.RU_ALIAS || {})[c.PatientID] || []).filter(function (a) { return a.f === f; });
+  var Q = [['', '']].concat(A.map(function (a) { return [a.id || '', a.n || '']; })), regs = [], vistos = {}, nombre = '', err = '', k = 0, okN = 0;
+  function sig() {
+    if (k >= Q.length) { if (!okN && err) mal && mal(err); else ok && ok({ registros: regs, nombre: nombre }); return; }
+    var q = Q[k++], args = [f, c.PatientID, c.NombrePaciente], alias = !!(q[0] || q[1]);
+    if (alias) args.push(q[0], q[1]);
+    ruCallQuieto('ruta_buscarEnFuente', args, function (res) {
+      okN++; nombre = nombre || res.nombre || '';
+      (res.registros || []).forEach(function (r) { var id = r.hoja + '#' + r.fila; if (!vistos[id]) { vistos[id] = 1; if (alias && !q[0]) r.porNombre = true; regs.push(r); } });
+      sig();
+    }, function (m) { err = err || m; sig(); });
+  }
+  sig();
+}
+
+// 📥 Traer resultados a todos los casos abiertos
+function ruCargarTodos() {
+  if (RU._todos) { ruToast('Ya se están trayendo los resultados…', 'info'); return; }
+  function arrancar() {
+    var L = (RU.casos || []).filter(function (c) { return c.Estado !== 'CERRADO'; });
+    if (!L.length) { ruToast('No hay casos abiertos en la Ruta', 'info'); return; }
+    if (!confirm('Se buscarán los resultados de ' + L.length + ' caso(s) abierto(s) en todos sus programas y se colocarán en Escalas como 🟡 por confirmar.\n\nTarda unos segundos por caso. ¿Continuar?')) return;
+    RU._todos = { L: L, i: 0, res: [], err: [] };
+    ruModal('<h3>📥 Trayendo resultados a todos los casos</h3><div id="ru-todos-est" class="ru-mini">Preparando…</div><div class="ru-prog" style="margin:10px 0"><i id="ru-todos-bar" style="width:0%"></i></div><div id="ru-todos-res"></div>' +
+      '<div style="text-align:right;margin-top:10px"><button class="ru-btn" onclick="RU._todos&&(RU._todos.parar=1)">Detener</button> <button class="ru-btn" onclick="ruCerrarModal()">Cerrar</button></div>');
+    paso();
+  }
+  function paso() {
+    var T = RU._todos; if (!T) return;
+    var est = document.getElementById('ru-todos-est'), bar = document.getElementById('ru-todos-bar');
+    if (T.parar || T.i >= T.L.length) return final();
+    var cs = T.L[T.i++];
+    if (est) est.textContent = 'Caso ' + T.i + ' de ' + T.L.length + ': ' + (cs.NombrePaciente || cs.PatientID) + '…';
+    if (bar) bar.style.width = Math.round(100 * (T.i - 1) / T.L.length) + '%';
+    ruCallQuieto('ruta_getCaso', [cs.CasoID], function (r) {
+      ruAutoCargar(true, r.caso, function (nuevos, errores) { if (nuevos.length) T.res.push({ c: cs, n: nuevos }); if (errores.length) T.err.push((cs.NombrePaciente || cs.PatientID) + ': ' + errores[0]); paso(); });
+    }, function (m) { T.err.push((cs.NombrePaciente || cs.PatientID) + ': ' + m); paso(); });
+  }
+  function final() {
+    var T = RU._todos; RU._todos = null;
+    var est = document.getElementById('ru-todos-est'), bar = document.getElementById('ru-todos-bar'), box = document.getElementById('ru-todos-res');
+    if (bar) bar.style.width = '100%';
+    var tot = T.res.reduce(function (a, x) { return a + x.n.length; }, 0);
+    if (est) est.innerHTML = (T.parar ? '⏹ Detenido. ' : '✅ Terminado. ') + '<b>' + tot + '</b> resultado(s) nuevo(s) en <b>' + T.res.length + '</b> caso(s), por confirmar.';
+    if (box) box.innerHTML = (T.res.length ? '<table class="ru-tbl"><thead><tr><th>Caso</th><th>Resultados nuevos</th></tr></thead><tbody>' + T.res.map(function (x) {
+      return '<tr><td><a href="#" onclick="ruCerrarModal();ruAbrirCaso(\'' + ruEsc(x.c.CasoID) + '\',\'ESC\');return false">' + ruEsc(x.c.NombrePaciente || x.c.PatientID) + '</a></td><td class="ru-mini">' + ruEsc(x.n.join(', ')) + '</td></tr>';
+    }).join('') + '</tbody></table>' : '<p class="ru-mini">No había resultados nuevos.</p>') +
+      (T.err.length ? '<details style="margin-top:8px"><summary class="ru-mini">Avisos (' + T.err.length + ')</summary><p class="ru-mini">' + T.err.map(ruEsc).join('<br>') + '</p></details>' : '') +
+      '<p class="ru-mini" style="margin-top:8px">Los pacientes con resultados pero sin caso abierto en la Ruta no se cargan: abra su caso con «＋ Nuevo caso» y se traen solos.</p>';
+    if (typeof ruCargarCasos === 'function') ruCargarCasos();
+  }
+  if (RU.casos && RU.casos.length) arrancar();
+  else ruCallQuieto('ruta_listCasos', [false], function (r) { RU.casos = r.casos || []; arrancar(); }, function (m) { ruToast('No se pudieron leer los casos: ' + m, 'error'); });
+}
+
+// 📝 Contestar ahora en sesión: el informante llena el cuestionario mientras usted trabaja con el paciente
+function ruEnSesion(i) {
+  var c = RU.caso, x = c.Escalas[i], def = RU_ESCALAS[x.Instrumento] || {}, src = ruCfg(def.fuente);
+  var url = ruEnlaceDe(i); if (!url) return;
+  if (url.indexOf('\n') !== -1) url = src.Url + (src.Url.indexOf('?') < 0 ? '?' : '&') + 'id=' + encodeURIComponent(c.PatientID || '') + '&n=' + encodeURIComponent(c.NombrePaciente || '');
+  ruSesParar(true);
+  var S = RU._ses = { caso: c.CasoID, i: i, inst: x.Instrumento, inf: x.Informante, f: def.fuente, url: url, conocidos: null, vueltas: 0, inicio: Date.now() };
+  if (x.Estado === 'PENDIENTE' || !x.Estado) { x.Estado = 'ENVIADA'; x.FechaEnvio = x.FechaEnvio || ruHoy(); RU.dirty = true; }
+  ruModal('<h3>📝 ' + ruEsc(x.Instrumento) + ' · ' + ruEsc(x.Informante) + ' · en sesión</h3>' +
+    '<p class="ru-mini">El cuestionario ya lleva el ID <b>' + ruEsc(c.PatientID) + '</b>. Cuando el informante termine y presione <b>Guardar</b>, los resultados entran solos a Escalas, listos para evaluarse con los demás.</p>' +
+    '<div style="display:flex;gap:18px;flex-wrap:wrap;align-items:flex-start;margin:10px 0">' +
+    '<div><button class="ru-btn pri" onclick="window.open(RU._ses.url,\'_blank\')">🖥️ Abrir aquí (esta computadora o tableta)</button><br><br>' +
+    '<button class="ru-btn sm" onclick="navigator.clipboard&&navigator.clipboard.writeText(RU._ses.url).then(function(){ruToast(\'Enlace copiado\')})">🔗 Copiar enlace</button></div>' +
+    '<div style="text-align:center"><div id="ru-ses-qr" style="width:170px;height:170px;background:#fff;padding:6px;border:1px solid #ddd"></div><div class="ru-mini">o que lo escanee con su celular</div></div></div>' +
+    '<div id="ru-ses-est" class="ru-al amarillo">⏳ Esperando a que termine… (reviso cada 20 segundos)</div>' +
+    '<div style="text-align:right;margin-top:10px"><button class="ru-btn sm" onclick="ruSesRevisar(true)">Ya terminó: revisar ahora</button> <button class="ru-btn sm" onclick="ruCerrarModal()">Seguir con la sesión (sigo esperando)</button> <button class="ru-btn sm warn" onclick="ruSesParar();ruCerrarModal()">Dejar de esperar</button></div>');
+  ruQR('ru-ses-qr', url);
+  // primero se anota lo que ya existe en la hoja, para reconocer el registro nuevo
+  ruBuscarFuente(S.f, c, function (res) { if (RU._ses === S) S.conocidos = (res.registros || []).map(function (r) { return r.hoja + '#' + r.fila; }); }, function () { if (RU._ses === S) S.conocidos = []; });
+  S.timer = setInterval(function () { ruSesRevisar(false); }, 20000);
+}
+function ruSesParar(silencio) { var S = RU._ses; if (!S) return; clearInterval(S.timer); RU._ses = null; if (!silencio) ruToast('Ya no se espera el cuestionario', 'info'); }
+function ruSesRevisar(manual) {
+  var S = RU._ses; if (!S || S.busy) return;
+  if (!RU.caso || RU.caso.CasoID !== S.caso) return;
+  var est = document.getElementById('ru-ses-est');
+  if (Date.now() - S.inicio > 90 * 60000) { ruSesParar(true); if (est) est.textContent = 'Dejé de esperar (pasó hora y media). Use «🔄 Traer resultados nuevos» cuando lo contesten.'; return; }
+  if (S.conocidos === null) { if (manual && est) est.textContent = 'Un momento: todavía estoy leyendo la hoja…'; return; }
+  S.busy = 1; S.vueltas++;
+  if (manual && est) est.textContent = '🔎 Revisando…';
+  ruBuscarFuente(S.f, RU.caso, function (res) {
+    S.busy = 0; if (RU._ses !== S) return;
+    var nuevos = (res.registros || []).filter(function (r) { return S.conocidos.indexOf(r.hoja + '#' + r.fila) === -1 && Object.keys(ruMapearImport(S.inst, r.datos || {}).res).length; });
+    if (!nuevos.length) { if (est) est.textContent = '⏳ Todavía no llega… (revisé ' + S.vueltas + (S.vueltas === 1 ? ' vez' : ' veces') + '; sigo cada 20 segundos)'; return; }
+    var r = nuevos[nuevos.length - 1];
+    var x = RU.caso.Escalas[S.i];
+    if (!x || x.Instrumento !== S.inst) x = ruBuscarEscalaPara(RU.caso, S.inst, S.inf);
+    if (!x) { x = { Instrumento: S.inst, Informante: S.inf, Paquete: 'en sesión', Tanda: '', Resultado: {} }; RU.caso.Escalas.push(x); }
+    var m = ruMapearImport(S.inst, r.datos || {}), id = r.hoja + '#' + r.fila;
+    x.Resultado = Object.assign({}, m.res); x.Estado = 'CALIFICADA'; x.PorConfirmar = !!r.porNombre; x.ImportId = id;
+    x.FechaDevolucion = ruHoy();
+    x.ImportInfo = 'Contestado en sesión el ' + ruHoy() + ' («' + (ruCfg(S.f).Nombre || S.f) + '», hoja ' + r.hoja + ' fila ' + r.fila + ')' + (r.porNombre ? '; coincide solo por nombre: verifíquelo' : '');
+    x.Notas = (x.ImportInfo + '. ' + (m.resumen || '')).substring(0, 1500);
+    ruSesParar(true);
+    RU.dirty = true;
+    ruGuardarEscalas(function () {
+      var y = window.scrollY; if (RU.tab === 'ESC' || RU.tab === 'S6') ruPintarTab(); window.scrollTo(0, y);
+      var e2 = document.getElementById('ru-ses-est');
+      if (e2) { e2.className = 'ru-al info'; e2.innerHTML = '✅ Llegaron las respuestas de ' + ruEsc(S.inst) + ' (' + ruEsc(x.Informante) + ') y ya están en Escalas' + (x.PorConfirmar ? ', por confirmar.' : ', calificadas.') + (m.resumen ? '<br><span class="ru-mini">' + ruEsc(String(m.resumen).substring(0, 300)) + '</span>' : ''); }
+      ruToast('✅ ' + S.inst + ' (' + x.Informante + ') contestado: ya está en la Ruta', 'success');
+    }, true);
+  }, function (msg) { S.busy = 0; if (est && manual) est.textContent = 'No se pudo revisar: ' + msg + '. Sigo intentando.'; });
+}
+function ruQR(id, texto) {
+  function pintar() { var el = document.getElementById(id); if (!el || !window.QRCode) return; el.innerHTML = ''; try { new window.QRCode(el, { text: texto, width: 170, height: 170, correctLevel: window.QRCode.CorrectLevel.L }); } catch (e) { el.innerHTML = '<p class="ru-mini">Enlace demasiado largo para QR: use «Copiar enlace».</p>'; } }
+  if (window.QRCode) return pintar();
+  var s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js'; s.onload = pintar;
+  s.onerror = function () { var el = document.getElementById(id); if (el) el.innerHTML = '<p class="ru-mini">No se pudo dibujar el QR: use «Abrir aquí» o «Copiar enlace».</p>'; };
+  document.head.appendChild(s);
+}
+
+// 📄 PDF con todos los resultados del paciente (documento de trabajo para el psicólogo)
+function ruImprimirResultados(ventana) {
+  var c = RU.caso; if (!c) return;
+  // la ventana se abre en el clic (si se abre después, el navegador la bloquea)
+  if (!ventana) {
+    ventana = window.open('', '_blank');
+    if (!ventana) { ruToast('El navegador bloqueó la ventana: permita las ventanas emergentes de este sitio', 'error'); return; }
+    ventana.document.write('<p style="font-family:Arial;margin:40px">Reuniendo todos los resultados de ' + ruEsc(c.NombrePaciente) + '… (unos segundos)</p>');
+    RU._pdfN = 0;
+  }
+  var R = RU._rsl;
+  if (!R || R.caso !== c.CasoID) { ruCargarResultados(true); R = RU._rsl; }
+  var listo = R && R.fuentesOk && R.envios !== null && R.pend <= 0 && Object.keys(R.res).length >= R.fuentes.length;
+  if (!listo && (RU._pdfN = (RU._pdfN || 0) + 1) < 40 && !ventana.closed) { clearTimeout(RU._pdfT); RU._pdfT = setTimeout(function () { ruImprimirResultados(ventana); }, 1500); return; }
+  RU._pdfN = 0;
+  var e = ruEdad(c), I = ruIntegracion(c), h = '';
+  h += '<h1>Resultados de la evaluación</h1><p class="m"><b>' + ruEsc(c.NombrePaciente) + '</b> · ' + ruEsc(ruEdadTxt(c)) + ' · ID ' + ruEsc(c.PatientID) + (c.Escuela ? ' · ' + ruEsc(c.Escuela) + ' ' + ruEsc(c.Grado || '') : '') + ' · Generado el ' + ruEsc(ruHoy()) +
+    '<br>Documento de trabajo para el psicólogo: reúne todos los resultados para revisarlos juntos. No es el informe.</p>';
+  var filas = ruTablaPuntajes();
+  h += '<h2>1. Resumen de puntajes</h2>' + (filas.length ? ruTablaHtml(['Prueba', 'Medida / informante', 'Puntaje', 'Tipo', 'Rango', 'Observación'], filas.map(function (r) { return r.slice(0, 6); })) : '<p class="m">Sin puntajes todavía.</p>');
+  var cal = (c.Escalas || []).filter(function (x) { return x.Estado === 'CALIFICADA' || x.Estado === 'DEVUELTA'; });
+  h += '<h2>2. Escalas y cuestionarios (detalle)</h2>';
+  h += cal.length ? cal.map(function (x) {
+    var def = RU_ESCALAS[x.Instrumento] || { campos: [] }, r = x.Resultado || {};
+    var kv = def.campos.filter(function (cp) { return r[cp[0]] !== undefined && r[cp[0]] !== ''; }).map(function (cp) { return [cp[1], r[cp[0]]]; });
+    return '<h3 style="font-size:13.5px;margin:12px 0 2px">' + ruEsc(x.Instrumento) + ' · ' + ruEsc(x.Informante) + (x.FechaDevolucion ? ' · ' + ruEsc(x.FechaDevolucion) : '') + ' — ' + (ruEscalaElevada(x, e) ? '<b style="color:#b42318">Elevada</b>' : 'No elevada') + (x.PorConfirmar ? ' · <i>por confirmar</i>' : '') + '</h3>' +
+      (kv.length ? ruTablaHtml(['Medida', 'Resultado'], kv) : '') + (x.Notas ? '<p class="m">' + ruEsc(String(x.Notas).substring(0, 900)) + '</p>' : '');
+  }).join('') : '<p class="m">Ninguna escala calificada todavía.</p>';
+  h += '<h2>3. Integración</h2>';
+  if (I.conv.length) h += '<p class="m">¿Coinciden casa y escuela?</p>' + ruTablaHtml(['Área', 'Casa', 'Escuela', 'Paciente / directa', 'Lectura'], I.conv.map(function (d) { return [d.t, ruListaPruebas(d.casa) || '—', ruListaPruebas(d.esc) || '—', ruListaPruebas(d.pac.concat(d.dir)) || '—', d.veredicto]; }));
+  var FL = { '↑': 'Apoyada por los datos', '↓': 'No la apoyan los datos', '=': 'Datos contradictorios', '': 'Sin datos suficientes' };
+  h += '<p class="m">Hipótesis</p>' + ruTablaHtml(['Hipótesis', 'Según los datos', 'En qué se basa'], I.hip.map(function (x) { return [x.k + ' ' + x.nombre, FL[x.dir] || FL[''], x.ev.join(' · ') || '—']; }));
+  h += '<p class="m">Qué falta para decidir</p>' + (I.falta.length ? '<ul>' + I.falta.map(function (t) { return '<li>' + ruEsc(t) + '</li>'; }).join('') + '</ul>' : '<p>No falta nada esencial.</p>');
+  var env = (R && R.envios) || [];
+  h += '<h2>4. Cuestionarios contestados en línea</h2>' + (env.length ? env.map(function (x) {
+    var rs = x.Resumen || {}, al = (rs.alertas || []).join ? (rs.alertas || []).join(' · ') : String(rs.alertas || '');
+    var tb = (rs.tabla || []).map(function (t) { return [t.n, String(t.v) + (t.alto ? ' ⚠' : '')]; });
+    return '<h3 style="font-size:13.5px;margin:12px 0 2px">' + ruEsc(String(x.Prueba || '').replace(/^Brújula · /, '')) + ' · ' + ruEsc(x.Informante || '') + ' · ' + ruEsc(x.Fecha || '') + '</h3>' +
+      (rs.lectura ? '<p>' + ruEsc(rs.lectura) + '</p>' : '') + (al ? '<p><b>Alertas:</b> ' + ruEsc(al) + '</p>' : '') + (tb.length ? ruTablaHtml(['Medida', 'Resultado'], tb.slice(0, 30)) : '');
+  }).join('') : '<p class="m">Ninguno.</p>');
+  var enEsc = {}; Object.keys(RU_ESCALAS).forEach(function (k) { if (RU_ESCALAS[k].fuente) enEsc[RU_ESCALAS[k].fuente] = 1; });
+  var otros = ((R && R.fuentes) || []).filter(function (f) { var x = R.res[f.Clave]; return x && x.regs && x.regs.length && !enEsc[f.Clave]; });
+  h += '<h2>5. Otros programas de pruebas</h2>' + (otros.length ? otros.map(function (f) {
+    var x = R.res[f.Clave], r = x.regs[x.regs.length - 1], d = r.datos || {};
+    var keys = Object.keys(d).filter(function (k) { return !/^(p|i|r|item|ítem|preg|pregunta|reactivo|q)[\s_.-]*\d+/i.test(k) && String(d[k]).length < 400; }).slice(0, 45);
+    return '<h3 style="font-size:13.5px;margin:12px 0 2px">' + ruEsc(f.Nombre) + ' · ' + x.regs.length + ' registro(s); se muestra el más reciente' + (r.porNombre ? ' · <i>coincide por nombre</i>' : '') + '</h3>' +
+      (d.Ruta_Lectura ? '<p>' + ruEsc(d.Ruta_Lectura) + '</p>' : '') + (d.Ruta_Alertas ? '<p><b>Alertas:</b> ' + ruEsc(d.Ruta_Alertas) + '</p>' : '') +
+      ruTablaHtml(['Dato', 'Valor'], keys.map(function (k) { return [k, d[k]]; }));
+  }).join('') : '<p class="m">Ninguno además de las escalas.</p>');
+  h += '<p class="m" style="margin-top:18px;border-top:1px solid #c2cbc5;padding-top:6px">Información clínica confidencial (NOM-004-SSA3-2012). Los resultados marcados «por confirmar» se trajeron automáticamente de los programas y aún no los revisa el psicólogo.</p>';
+  ruImprimir('Resultados · ' + ruNombre(), h, ventana);
 }

@@ -331,8 +331,8 @@ export const FUNCIONES: Record<string, (...a: never[]) => Promise<unknown>> = {
     return ok({ n: filas.length });
   },
 
-  async ruta_buscarEnFuente(clave: string, patientId?: string, nombre?: string) {
-    const r = await fetch('/api/ruta/fuente', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ clave, id: patientId || '', nombre: nombre || '' }) });
+  async ruta_buscarEnFuente(clave: string, patientId?: string, nombre?: string, aliasId?: string, aliasNombre?: string) {
+    const r = await fetch('/api/ruta/fuente', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ clave, id: patientId || '', nombre: nombre || '', alias_id: aliasId || '', alias_nombre: aliasNombre || '' }) });
     const j = await r.json().catch(() => ({ error: 'Respuesta inválida del servidor' }));
     if (!r.ok) throw new Error(j.error || 'No se pudo leer el programa');
     return ok({ nombre: j.nombre, registros: j.registros || [] });

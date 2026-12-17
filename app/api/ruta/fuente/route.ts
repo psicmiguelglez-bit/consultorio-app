@@ -15,9 +15,12 @@ export async function POST(req: Request) {
   if (!url || !clave) return NextResponse.json({ error: 'Falta instalar el Puente de resultados (RUTA_PUENTE_URL y RUTA_PUENTE_CLAVE en Netlify).', codigo: 'sin-puente' }, { status: 400 });
   // Nunca se muestra el valor (podría ser la clave pegada en la casilla equivocada)
   if (!/^https:\/\/script\.google(usercontent)?\.com\//.test(url.trim())) return NextResponse.json({ error: 'En Netlify, RUTA_PUENTE_URL no es la dirección /exec del Puente (debe empezar con https://script.google.com/). Revise que no estén invertidas la URL y la clave.', codigo: 'sin-puente' }, { status: 400 });
-  let b: { clave?: string; id?: string; nombre?: string };
+  let b: { clave?: string; id?: string; nombre?: string; alias_id?: string; alias_nombre?: string };
   try { b = await req.json(); } catch { return NextResponse.json({ error: 'Solicitud inválida' }, { status: 400 }); }
   const fuente = String(b.clave || '').slice(0, 40), pid = String(b.id || '').trim().slice(0, 60), nombre = String(b.nombre || '').trim().slice(0, 120);
+  // Alias: cómo quedó escrito este paciente en la hoja (encontrado por el Escaneo general); el permiso se revisa con su ID real
+  const aliasId = String(b.alias_id || '').trim().slice(0, 60), aliasNom = String(b.alias_nombre || '').trim().slice(0, 120);
+  const usarAlias = !!(aliasId || aliasNom);
   if (!fuente || (!pid && !nombre)) return NextResponse.json({ error: 'Faltan datos' }, { status: 400 });
 
   const sb = await crearClienteServidor();
@@ -42,7 +45,7 @@ export async function POST(req: Request) {
   const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 24000);
   try {
     const partes = await Promise.all(sids.map(async (uno) => {
-      const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ k: clave, accion: 'buscar', sid: uno, id: pid, nombre }), redirect: 'follow', signal: ctl.signal, cache: 'no-store' });
+      const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ k: clave, accion: 'buscar', sid: uno, id: usarAlias ? aliasId : pid, nombre: usarAlias ? aliasNom : nombre }), redirect: 'follow', signal: ctl.signal, cache: 'no-store' });
       const txt = await r.text();
       let j: { ok?: boolean; error?: string; nombre?: string; registros?: unknown[] };
       try { j = JSON.parse(txt); } catch { throw new Error('El Puente de resultados no contestó bien (revise que esté implementado como aplicación web).'); }

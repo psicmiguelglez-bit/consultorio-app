@@ -1,11 +1,13 @@
 'use client';
 import { useEffect, useRef } from 'react';
 import { normasParaRuta } from '@/lib/normas';
+import { miConsultorio } from '@/lib/consultorio';
+import { crearClienteNavegador } from '@/lib/supabase/client';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { instalarPuente } from '@/lib/rutaPuente';
 import { RUTA_MARCADO } from '@/lib/rutaMarcado';
 
-type W = Window & { goToView?: (v: string) => void; guAbrirGuia?: (p: string, ses?: number) => void; GU_PROT?: Record<string, unknown>; tdIrTablero?: () => void; teIrTablero?: () => void; RU_MODS?: Record<string, { irTablero?: () => void }>; ruEntrar?: () => void; ruAbrirCaso?: (id: string, tab?: string) => void; ruNuevoCaso?: () => void; RU?: { casos: { CasoID: string; PatientID: string; Estado: string }[] }; __rutaCargada?: Promise<void> };
+type W = Window & { goToView?: (v: string) => void; guAbrirGuia?: (p: string, ses?: number) => void; GU_PROT?: Record<string, unknown>; tdIrTablero?: () => void; teIrTablero?: () => void; RU_MODS?: Record<string, { irTablero?: () => void }>; ruEntrar?: () => void; ruAbrirCaso?: (id: string, tab?: string) => void; ruNuevoCaso?: () => void; ruCargarTodos?: () => void; RU?: { casos: { CasoID: string; PatientID: string; Estado: string }[] }; __rutaCargada?: Promise<void> };
 
 function cargarRuta(): Promise<void> {
   const w = window as W;
@@ -24,7 +26,7 @@ function cargarRuta(): Promise<void> {
       s.onload = () => bien(); s.onerror = () => malo(new Error('No se pudo cargar la Ruta'));
       document.body.appendChild(s);
     });
-    cargar('/ruta/ruta.js?v=11').then(() => cargar('/ruta/modulos.js?v=7')).then(() => cargar('/ruta/joya.js?v=4')).then(ok, (e) => { w.__rutaCargada = undefined; mal(e); });
+    cargar('/ruta/ruta.js?v=12').then(() => cargar('/ruta/modulos.js?v=7')).then(() => cargar('/ruta/joya.js?v=4')).then(ok, (e) => { w.__rutaCargada = undefined; mal(e); });
   });
   return w.__rutaCargada;
 }
@@ -54,6 +56,9 @@ export default function RutaClinica() {
     let vivo = true;
     instalarPuente((r) => router.push(r));
     normasParaRuta().then((n) => { (window as unknown as { RU_NORMAS?: unknown }).RU_NORMAS = n; }).catch(() => {});
+    // Cómo aparece cada paciente en las hojas de sus programas (lo guarda el Escaneo general de Mantenimiento)
+    miConsultorio().then((m) => crearClienteNavegador().from('ajustes').select('valor').eq('consultorio_id', m.consultorio_id).eq('clave', 'alias_resultados').maybeSingle())
+      .then(({ data }) => { (window as unknown as { RU_ALIAS?: unknown }).RU_ALIAS = (data?.valor as { mapa?: unknown })?.mapa || {}; }).catch(() => {});
     cargarRuta().then(() => {
       if (!vivo) return;
       const w = window as W;
@@ -61,7 +66,8 @@ export default function RutaClinica() {
       const p = new URLSearchParams(window.location.search);
       abrirVista(p.get('vista') || '', p.get('tablero') || '', p.get('prot') || '');
       const caso = p.get('caso'), pac = p.get('paciente'), tab = p.get('tab') || undefined;
-      if (caso) setTimeout(() => w.ruAbrirCaso?.(caso, tab), 300);
+      if (p.get('cargar') === 'todos') setTimeout(() => w.ruCargarTodos?.(), 1500);
+      else if (caso) setTimeout(() => w.ruAbrirCaso?.(caso, tab), 300);
       else if (pac) {
         // Abre el caso abierto del paciente; si no tiene, ofrece abrir uno nuevo
         let n = 0;
