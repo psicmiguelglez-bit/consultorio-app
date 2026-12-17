@@ -1718,6 +1718,7 @@ function ruVistaEscalas() {
     '<button class="ru-btn sm pri" onclick="ruGuardarEscalas()">💾 Guardar escalas</button></span></h4><div class="ru-body">' +
     '<p class="ru-mini">Se entregan por tandas para que nadie conteste todo de golpe: la tanda 1 en la Sesión 1, la tanda 2 una semana después y la tanda 3 solo si al terminar WISC y NEUROPSI hay una sospecha que la justifique. ' +
     'Si la escala existe en tus programas de Drive, usa <b>⇩ Traer de mi programa</b> (busca por el ID del paciente <b>' + ruEsc(c.PatientID) + '</b> o por su nombre).</p></div></div>';
+  if (L.length) h += ruPanorama(c);   // v8.36
   if (L.length) h += ruPanelTandas(c);   // v8.23
   if (!L.length) return h + '<div class="ru-card ru-empty">No hay escalas registradas. Pulsa <b>Paquete sugerido</b> (se arma con la historia de la Sesión 1).</div>';
   var ocultas = L.filter(function (x) { return !ruTandaVisible(c, ruTandaEsc(x)); }).length;
@@ -1731,6 +1732,8 @@ function ruVistaEscalas() {
     var venc = (x.Estado === 'ENVIADA' || x.Estado === 'PENDIENTE') && x.FechaLimite && x.FechaLimite < ruHoy();
     return '<div class="ru-sec"><h4><span>' + ruEsc(x.Instrumento) + ruInfoBtn(x.Instrumento) + ' · <span class="ru-mini">' + ruEsc(x.Informante) + ' · ' + ruEsc(x.Paquete || '') + '</span></span><span>' +
       (x.PorConfirmar ? '<span class="ru-chip eq" title="' + ruEsc(x.ImportInfo || '') + '">🟡 Por confirmar</span> ' : '') + (venc ? '<span class="ru-chip up">Vencida</span> ' : '') + (cal ? (elev ? '<span class="ru-chip up">Elevada</span>' : '<span class="ru-chip ok">No elevada</span>') : '') + '</span></h4><div class="ru-body">' +
+      ruVisualEscala(x, e) +
+      '<details' + (cal ? '' : ' open') + '><summary class="ru-mini" style="cursor:pointer;margin:6px 0">✏️ ' + (cal ? 'Ver o corregir los números y el envío' : 'Datos de envío y captura') + '</summary>' +
       '<div class="ru-form" style="grid-template-columns:repeat(6,minmax(0,1fr))">' +
       '<div class="ru-f"><label>Tanda</label><select class="ru-in" data-e="' + i + '" data-ek="Tanda">' + RU_TANDAS.map(function (t) { return '<option value="' + t[0] + '"' + (t[0] === ruTandaEsc(x) ? ' selected' : '') + '>' + (t[0] ? 'Tanda ' + t[0] : 'En sesión') + '</option>'; }).join('') + '</select></div>' +
       '<div class="ru-f"><label>Informante</label><select class="ru-in" data-e="' + i + '" data-ek="Informante">' + RU_INFORMANTES.map(function (o) { return '<option' + (o === x.Informante ? ' selected' : '') + '>' + o + '</option>'; }).join('') + '</select></div>' +
@@ -1746,7 +1749,7 @@ function ruVistaEscalas() {
         else inp = '<input class="ru-in" type="' + (cp[2] === 'number' ? 'number' : 'text') + '" data-e="' + i + '" data-er="' + cp[0] + '" value="' + ruEsc(v) + '">';
         return '<div class="ru-f"><label>' + ruEsc(cp[1]) + '</label>' + inp + '</div>';
       }).join('') +
-      '<div class="ru-f full"><label>Notas / lectura de la escala</label><textarea class="ru-in" data-e="' + i + '" data-ek="Notas" style="min-height:50px">' + ruEsc(x.Notas) + '</textarea></div></div>' +
+      '<div class="ru-f full"><label>Notas / lectura de la escala</label><textarea class="ru-in" data-e="' + i + '" data-ek="Notas" style="min-height:50px">' + ruEsc(x.Notas) + '</textarea></div></div></details>' +
       '<div class="ru-actions" style="margin-top:10px">' +
       (x.PorConfirmar ? '<button class="ru-btn sm pri" onclick="ruConfirmarImport(' + i + ')">✓ Confirmar resultado</button><button class="ru-btn sm warn" onclick="ruDescartarImport(' + i + ')">✗ Descartar</button>' : '') +
       (src.SpreadsheetId ? '<button class="ru-btn sm" onclick="ruImportarEscala(' + i + ')">⇩ Traer de mi programa (' + ruEsc(src.Nombre || def.fuente) + ')</button>' : '') +
@@ -1757,6 +1760,128 @@ function ruVistaEscalas() {
       '<button class="ru-btn sm warn" style="margin-left:auto" onclick="ruQuitarEscala(' + i + ')">Quitar</button></div></div></div>';
   }).join('');
   return h;
+}
+
+/* =========================================================
+   v8.36 · ESCALAS VISUALES: panorama por áreas + barras con zonas y lectura en lenguaje claro
+   ========================================================= */
+var RU_VC = { ok: '#2e9e5b', lim: '#e0a020', alto: '#d64545', gris: '#9aa3ad' };
+function ruPhi(z) { var t = 1 / (1 + 0.2316419 * Math.abs(z)), d = 0.3989423 * Math.exp(-z * z / 2), p = d * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274)))); return z > 0 ? 1 - p : p; }
+// Métrica de cada campo: escala, zonas y cómo se dice en voz alta
+function ruMetrica(inst, k, x, edad) {
+  var T = function (lim, cli, extra) { return { tipo: 'T', min: 30, max: 100, z: [[0, lim, 'ok', 'Esperado para su edad'], [lim, cli, 'lim', extra || 'Zona limítrofe'], [cli, 101, 'alto', 'Rango clínico']] }; };
+  var C = function (max, corte, lim) { return { tipo: 'conteo', min: 0, max: max, corte: corte, z: [[0, lim || corte, 'ok', 'Por debajo del corte'], [lim || corte, corte, 'lim', 'Cerca del corte'], [corte, max + 1, 'alto', 'En o por arriba del corte']] }; };
+  var SS = { tipo: 'SS', min: 40, max: 145, bajo: true, z: [[0, 70.5, 'alto', 'Muy bajo'], [70.5, 84.5, 'lim', 'Por debajo del promedio'], [84.5, 115.5, 'ok', 'Promedio'], [115.5, 200, 'ok', 'Por arriba del promedio']] };
+  switch (inst) {
+    case 'CBCL': return /t_(int|ext)/.test(k) ? T(60, 64) : T(65, 70);
+    case 'BRIEF-2': if (k === 'tmax') return T(60, 70, 'Algo elevado'); break;
+    case 'SRS-2': case 'ASRS': if (k === 't') return { tipo: 'T', min: 30, max: 100, z: [[0, 60, 'ok', 'Dentro de lo esperado'], [60, 66, 'lim', 'Leve'], [66, 76, 'alto', 'Moderado'], [76, 101, 'alto', 'Severo']] }; break;
+    case 'CMAS-R': if (k === 't') return { tipo: 'T', min: 30, max: 100, z: [[0, 61, 'ok', 'Sin problema'], [61, 71, 'lim', 'Moderadamente problemático'], [71, 101, 'alto', 'Extremadamente problemático']] }; break;
+    case 'AMAS-A': if (k === 't') return T(65, 75, 'Clínicamente significativa'); break;
+    case 'Stroop': return { tipo: 'T', min: 20, max: 80, bajo: true, z: [[0, 35, 'alto', 'Bajo'], [35, 40, 'lim', 'Límite bajo'], [40, 101, 'ok', 'Esperado']] };
+    case 'Vanderbilt': return ({ ina: C(9, 6, 4), hip: C(9, 6, 4), odd: C(8, 4, 3), tc: C(14, 3, 2), ad: C(7, 3, 2) })[k];
+    case 'Conners': return ({ ina: C(9, 6, 4), hi: C(9, 6, 4), tnd: C(8, 4, 3) })[k];
+    case 'SNAP-IV':
+      var ct = RU_SNAP_CORTES[/maestr|docen|profe|escuela/i.test(x.Informante || '') ? 'docente' : 'padres'];
+      if (k === 'p_inat' || k === 'p_hi') { var cc = k === 'p_inat' ? ct.inat : ct.hi; return { tipo: 'prom', min: 0, max: 3, corte: cc, z: [[0, cc * 0.8, 'ok', 'Por debajo del corte'], [cc * 0.8, cc, 'lim', 'Cerca del corte'], [cc, 4, 'alto', 'En o por arriba del corte']] }; }
+      if (k === 'inat' || k === 'hi') { var u = ruUmbralTDAH(edad); return C(9, u, u - 2); }
+      break;
+    case 'SCQ': if (k === 'total') return C(39, 15, 12); break;
+    case 'SCARED': return ({ total: C(82, 25, 20), panico: C(26, 7, 5), gad: C(18, 9, 7), separacion: C(16, 5, 4), social: C(14, 8, 6), escolar: C(8, 3, 2) })[k];
+    case 'CDI': if (k === 'pd') return C(54, 19, 15); if (k === 'pc') return { tipo: 'pc', min: 0, max: 100, z: [[0, 85, 'ok', 'Esperado'], [85, 90, 'lim', 'Algo elevado'], [90, 101, 'alto', 'Elevado']] }; break;
+    case 'Vineland-3': if (k === 'abc') return SS; break;
+    case 'ABAS-3': if (k === 'gac') return SS; break;
+    case 'BANFE-2': if (['om', 'pa', 'dl', 'tot'].indexOf(k) !== -1) return { tipo: 'SS', min: 40, max: 145, bajo: true, z: [[0, 70, 'alto', 'Alteración severa'], [70, 85, 'lim', 'Alteración leve a moderada'], [85, 116, 'ok', 'Normal'], [116, 200, 'ok', 'Normal alto']] }; break;
+  }
+  return null;
+}
+function ruQuien(x) {
+  var i = String(x.Informante || ''), n = ruPrimerNombre() || 'el paciente';
+  if (/maestr|docen|profe/i.test(i)) return 'su maestro(a)';
+  if (/auto/i.test(i)) return n + ' (de sí mismo)';
+  if (/directa/i.test(i)) return 'la prueba aplicada por usted';
+  if (/madre|mam/i.test(i)) return 'su mamá'; if (/padre|pap/i.test(i)) return 'su papá';
+  return 'sus papás';
+}
+function ruCampoCorto(t) { return String(t).replace(/:.*$/, '').replace(/^T\s+/, '').replace(/\s*\((?:de|0-|corte|T|normaliz)[^)]*\)/gi, '').replace(/\s*·.*$/, '').replace(/^Larga( padres)?:\s*/i, '').replace(/^síntomas de /i, '').trim(); }
+function ruLecturaCampo(m, v) {
+  var zona = m.z.filter(function (z) { return v >= z[0] && v < z[1]; })[0] || m.z[m.z.length - 1];
+  var frase = '';
+  if (zona[2] === 'ok' && !(m.tipo === 'SS' && v > 115)) frase = m.tipo === 'conteo' ? v + ' de ' + m.max + ' · el corte es ' + m.corte : m.tipo === 'prom' ? 'Promedio ' + v + ' por pregunta · el corte es ' + (Math.round(m.corte * 100) / 100) : 'Como la mayoría de los niños de su edad';
+  else if (m.tipo === 'T' && !m.bajo) { var pc = Math.round(ruPhi((v - 50) / 10) * 100); if (v >= 55) frase = 'Más alto que ' + Math.min(pc, 99) + ' de cada 100 de su edad'; else frase = 'Como la mayoría de su edad'; }
+  else if (m.tipo === 'T' && m.bajo) { var pb = Math.round(ruPhi((v - 50) / 10) * 100); frase = v < 45 ? 'Solo ' + Math.max(pb, 1) + ' de cada 100 de su edad rinden así de bajo' : 'Como la mayoría de su edad'; }
+  else if (m.tipo === 'SS') { var ps = Math.round(ruPhi((v - 100) / 15) * 100); frase = v < 85 ? 'Solo ' + Math.max(ps, 1) + ' de cada 100 de su edad quedan así de bajo' : v > 115 ? 'Por arriba de ' + Math.min(ps, 99) + ' de cada 100 de su edad' : 'En el promedio de su edad'; }
+  else if (m.tipo === 'conteo') frase = v + ' de ' + m.max + ' · el corte es ' + m.corte;
+  else if (m.tipo === 'prom') frase = 'Promedio ' + v + ' por pregunta · el corte es ' + (Math.round(m.corte * 100) / 100);
+  else if (m.tipo === 'pc') frase = 'Más alto que ' + Math.min(Math.round(v), 99) + ' de cada 100 de su edad';
+  return { zona: zona, frase: frase };
+}
+function ruBarra(m, v) {
+  var W = function (a) { return Math.max(0, Math.min(100, (a - m.min) / (m.max - m.min) * 100)); };
+  var segs = m.z.map(function (z) { var a = W(Math.max(z[0], m.min)), b = W(Math.min(z[1], m.max)); return b > a ? '<i style="position:absolute;top:0;bottom:0;left:' + a + '%;width:' + (b - a) + '%;background:' + RU_VC[z[2]] + ';opacity:.28"></i>' : ''; }).join('');
+  var pos = W(v);
+  return '<div style="position:relative;height:12px;border-radius:6px;overflow:hidden;background:rgba(127,127,127,.12)">' + segs + '</div>' +
+    '<div style="position:relative;height:0"><span style="position:absolute;left:calc(' + pos + '% - 8px);top:-16px;width:16px;height:16px;border-radius:50%;border:3px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.4);background:' + RU_VC[(m.z.filter(function (z) { return v >= z[0] && v < z[1]; })[0] || m.z[m.z.length - 1])[2]] + '"></span></div>';
+}
+function ruVisualEscala(x, edad) {
+  var def = RU_ESCALAS[x.Instrumento] || { campos: [] }, r = x.Resultado || {}, filas = [], extras = [];
+  def.campos.forEach(function (cp) {
+    var v = r[cp[0]]; if (v === undefined || v === null || v === '') return;
+    if (cp[2] === 'number') {
+      var n = ruNum(v), m = n === null ? null : ruMetrica(x.Instrumento, cp[0], x, edad);
+      if (m) { var L = ruLecturaCampo(m, n); filas.push('<div style="display:grid;grid-template-columns:minmax(120px,1.1fr) 2fr minmax(140px,1.2fr);gap:10px;align-items:center;margin:10px 0">' +
+        '<div><b>' + ruEsc(ruCampoCorto(cp[1])) + '</b><div class="ru-mini">' + ruEsc(n) + (m.tipo === 'T' ? ' (T)' : m.tipo === 'SS' ? ' (estándar)' : m.tipo === 'pc' ? ' (percentil)' : '') + '</div></div>' +
+        '<div style="padding-top:4px">' + ruBarra(m, n) + '</div>' +
+        '<div><span style="color:' + RU_VC[L.zona[2]] + ';font-weight:600">' + ruEsc(L.zona[3]) + '</span><div class="ru-mini">' + ruEsc(L.frase) + '</div></div></div>'); }
+      else extras.push('<b>' + ruEsc(ruCampoCorto(cp[1])) + ':</b> ' + ruEsc(v));
+    } else if (cp[2] === 'cat') {
+      var cz = { normal: ['ok', 'Normal'], limitrofe: ['lim', 'Limítrofe'], anormal: ['alto', 'Anormal'] }[v] || ['gris', v];
+      filas.push('<div style="display:grid;grid-template-columns:minmax(120px,1.1fr) 2fr minmax(140px,1.2fr);gap:10px;align-items:center;margin:8px 0"><div><b>' + ruEsc(cp[1]) + '</b></div>' +
+        '<div style="display:flex;gap:4px">' + ['ok', 'lim', 'alto'].map(function (z) { return '<i style="flex:1;height:12px;border-radius:6px;background:' + RU_VC[z] + ';opacity:' + (z === cz[0] ? 1 : .18) + '"></i>'; }).join('') + '</div>' +
+        '<div style="color:' + RU_VC[cz[0]] + ';font-weight:600">' + ruEsc(cz[1]) + '</div></div>');
+    } else if (cp[2] === 'sino') { if (ruSi(v)) extras.push('<span style="color:' + RU_VC.alto + '">●</span> <b>' + ruEsc(cp[1].replace(/[¿?]/g, '')) + ':</b> sí'); }
+    else if (String(v).trim()) extras.push('<b>' + ruEsc(ruCampoCorto(cp[1])) + ':</b> ' + ruEsc(v));
+  });
+  if (!filas.length && !extras.length) return '';
+  var elev = ruEscalaElevada(x, edad);
+  var cab = '<div style="display:flex;gap:10px;align-items:center;margin-bottom:4px"><span style="font-size:22px">' + (elev ? '🔴' : '🟢') + '</span><div><b>' +
+    (elev ? 'Lo que reporta ' + ruEsc(ruQuien(x)) + ' sale por arriba de lo esperado' : 'Lo que reporta ' + ruEsc(ruQuien(x)) + ' está dentro de lo esperado') + '</b>' +
+    '<div class="ru-mini">' + ruEsc((RU_ESCALAS[x.Instrumento] || {}).que || '') + '</div></div></div>';
+  var ley = filas.length ? '<div class="ru-mini" style="display:flex;gap:14px;margin-top:6px"><span><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:' + RU_VC.ok + '"></i> esperado</span><span><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:' + RU_VC.lim + '"></i> en el límite</span><span><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:' + RU_VC.alto + '"></i> preocupa</span><span>● = donde cae ' + ruEsc(ruPrimerNombre() || 'el paciente') + '</span></div>' : '';
+  return '<div style="padding:4px 2px 10px">' + cab + filas.join('') + ley + (extras.length ? '<div class="ru-mini" style="margin-top:8px;line-height:1.6">' + extras.join('<br>') + '</div>' : '') + '</div>';
+}
+function ruPanorama(c) {
+  var I = ruIntegracion(c), n = ruPrimerNombre() || 'el paciente';
+  if (!I.conv.length) return '';
+  var CTX = [['casa', '🏠', 'Casa'], ['esc', '🏫', 'Escuela'], ['pac', '🧒', n], ['dir', '🎯', 'Prueba directa']];
+  var col = { up: RU_VC.alto, eq: RU_VC.lim, ok: RU_VC.ok };
+  var frase = function (d) {
+    var v = d.veredicto;
+    if (/^Coinciden/.test(v)) return 'Casa y escuela ven lo mismo: es la señal más fuerte. Vale la pena seguir esta pista.';
+    if (/^Solo en casa/.test(v)) return 'Se ve en casa pero no en la escuela. Pregunte qué cambia entre los dos lugares.';
+    if (/^Solo en la escuela/.test(v)) return 'Se ve en la escuela pero no en casa. Piense en exigencia académica o el grupo.';
+    if (/falta la versión de la escuela/.test(v)) return 'En casa sale alto; falta la mirada de la escuela para confirmarlo.';
+    if (/falta la versión de casa/.test(v)) return 'En la escuela sale alto; falta la mirada de casa para confirmarlo.';
+    if (/Solo lo reporta el paciente/.test(v)) return n + ' lo vive por dentro aunque los adultos no lo noten. Escúchelo con calma.';
+    if (/prueba directa/.test(v)) return 'La prueba lo muestra aunque los informantes no lo reporten.';
+    if (/^Sin elevación/.test(v)) return 'Nadie lo reporta como problema. Es un área de fortaleza o sin preocupación.';
+    return v;
+  };
+  var tarjetas = I.conv.map(function (d) {
+    var puntos = CTX.map(function (k) {
+      var L = d[k[0]]; if (!L.length) return '<div class="ru-mini" style="opacity:.55">' + k[1] + ' ' + ruEsc(k[2]) + ': <i>sin dato</i></div>';
+      var alto = L.some(function (z) { return z.alto; });
+      return '<div class="ru-mini">' + k[1] + ' ' + ruEsc(k[2]) + ': <b style="color:' + (alto ? RU_VC.alto : RU_VC.ok) + '">' + (alto ? 'alto' : 'esperado') + '</b> <span style="opacity:.7">(' + ruEsc(L.map(function (z) { return z.n; }).join(', ')) + ')</span></div>';
+    }).join('');
+    return '<div class="ru-card" style="border-left:6px solid ' + (col[d.nivel] || RU_VC.gris) + ';margin:0"><div style="font-weight:700;margin-bottom:4px">' + ruEsc(d.t) + '</div>' + puntos +
+      '<div style="margin-top:6px">' + ruEsc(frase(d)) + '</div></div>';
+  }).join('');
+  var altos = I.conv.filter(function (d) { return d.nivel === 'up'; }).length, dud = I.conv.filter(function (d) { return d.nivel === 'eq'; }).length, bien = I.conv.filter(function (d) { return d.nivel === 'ok'; }).length;
+  var cont = function (num, txt, co) { return '<div style="flex:1;min-width:120px;text-align:center;padding:10px;border-radius:10px;background:' + co + '22"><div style="font-size:26px;font-weight:700;color:' + co + '">' + num + '</div><div class="ru-mini">' + txt + '</div></div>'; };
+  return '<div class="ru-sec"><h4><span>¿Qué nos dicen los cuestionarios de ' + ruEsc(n) + '?</span></h4><div class="ru-body">' +
+    '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px">' + cont(altos, 'áreas que preocupan', RU_VC.alto) + cont(dud, 'áreas por aclarar', RU_VC.lim) + cont(bien, 'áreas sin preocupación', RU_VC.ok) + '</div>' +
+    '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px">' + tarjetas + '</div>' +
+    '<p class="ru-mini" style="margin-top:10px">Cómo leerlo: una sola escala alta no es un diagnóstico; lo que pesa es que <b>dos personas en dos lugares</b> vean lo mismo. Las escalas orientan la evaluación; las pruebas directas y la entrevista la confirman.</p></div></div>';
 }
 
 function ruOnEscala(el) {
