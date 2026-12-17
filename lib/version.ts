@@ -19,6 +19,7 @@ export const NOVEDADES: Entrega[] = [
       { t: 'Seis protocolos nuevos de «cómo diagnosticar» (6 a 18 años, DSM-5-TR): ansiedad, depresión, conducta (TND/TC), trauma y estrés, TOC y tics; cada uno con sesiones, pruebas, precauciones y decisiones.', centro: true },
       { t: 'Agenda: se quitó el botón «Agendar cita»; se agenda tocando un espacio libre.' },
       { t: 'Pruebas del paciente: en preescolar (3 y 4 años) con atención o conducta se sugiere el Conners abreviado de padres y de maestros; desde los 16 años con sospecha de autismo, el cuestionario TEA adultos (AQ-10 y, si sale alto, AQ + EQ + CAT-Q).' },
+      { t: 'Pruebas del paciente → «📑 PDF con todas sus pruebas»: junta en un solo documento todos sus programas de pruebas y cuestionarios en línea, con los resultados completos de cada registro (opcional: respuestas ítem por ítem).' },
       { t: 'Ruta: el Vanderbilt ahora entra a Escalas (inatención, hiperactividad, oposicional, conducta, ansiedad-depresión, rendimiento y cribado) y cuenta en la evaluación integrada y el PDF.' },
       { t: 'Ruta: una escala ya contestada ya no se vuelve a mandar por error (avisa y muestra sus resultados); en Orden de entrega se distingue «devuelta», «por confirmar» y «calificada»; lo contestado como «Padres» se reconoce en la escala pedida a la madre o al padre.' },
       { t: 'Ruta: corregido · los CBCL guardados por el programa (columnas T_I … T_VIII, T_INT, T_EXT) ahora sí se traen a Escalas con sus puntuaciones T.' },

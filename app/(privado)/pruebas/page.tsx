@@ -6,6 +6,7 @@ import { crearClienteNavegador } from '@/lib/supabase/client';
 import { anotarBitacora } from '@/lib/consultorio';
 import { leerDisponibles } from '@/lib/disponibles';
 import PruebasEnLinea from '@/components/PruebasEnLinea';
+import PdfTodasLasPruebas from '@/components/PdfTodasLasPruebas';
 import { AFECTACIONES, adivinarAfectaciones, planEscalonado, alertasRiesgo, elevada, devuelta, type Afectacion, type EscalaRuta, type Sugerencia, type Informante } from '@/lib/escalonado';
 
 type Pac = { id: string; codigo: string; nombre_completo: string; fecha_nacimiento: string | null; datos: Record<string, unknown> | null };
@@ -164,6 +165,7 @@ function Plan({ codigo }: { codigo: string }) {
         </div>
       </div></div>
 
+      <PdfTodasLasPruebas codigo={pac.codigo} nombre={pac.nombre_completo} />
       <PruebasEnLinea codigo={pac.codigo} />
 
       {riesgo.map((r) => <div key={r} className="error" style={{ marginBottom: 10, fontWeight: 600 }}>🚨 {r}</div>)}
