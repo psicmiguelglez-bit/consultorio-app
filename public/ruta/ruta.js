@@ -1888,6 +1888,12 @@ function ruMapearImport(inst, datos) {
       if (/atenc/.test(n)) R.t_aten = v; else if (/ansied|depres/.test(n)) R.t_ansdep = v; else if (/social/.test(n)) R.t_social = v; else if (/internal/.test(n)) R.t_int = v; else if (/external/.test(n)) R.t_ext = v;
       else if (/retraim/.test(n)) R.t_ret = v; else if (/pensam/.test(n)) R.t_pens = v; else if (/agresiv/.test(n)) R.t_agr = v;
     });
+    // v8.34: el programa CBCL guarda las T como T_I … T_VIII, T_INT, T_EXT, T_TOT (síndromes de Achenbach 4-18)
+    var ROM = { i: 't_ret', iii: 't_ansdep', iv: 't_social', v: 't_pens', vi: 't_aten', viii: 't_agr', int: 't_int', ext: 't_ext' };
+    keys.forEach(function (k) {
+      var mm = String(k).trim().match(/^t[\s_]+(i|ii|iii|iv|v|vi|vii|viii|int|ext|tot)$/i), v = ruNumTxt(datos[k]);
+      if (mm && v !== null && ROM[mm[1].toLowerCase()] && R[ROM[mm[1].toLowerCase()]] === undefined) R[ROM[mm[1].toLowerCase()]] = v;
+    });
     // v8.4: columnas legibles del CBCL (versión nov 2026)
     var cal = buscar(/^ruta alertas$/), clec = buscar(/^ruta lectura$/);
     if (cal !== null && !/^ninguna$/i.test(String(cal).trim())) R.alertas = String(cal);
