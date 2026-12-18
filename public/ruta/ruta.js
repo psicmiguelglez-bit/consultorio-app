@@ -1844,8 +1844,10 @@ function ruVisualEscala(x, edad) {
   });
   if (!filas.length && !extras.length) return '';
   var elev = ruEscalaElevada(x, edad);
-  var cab = '<div style="display:flex;gap:10px;align-items:center;margin-bottom:4px"><span style="font-size:22px">' + (elev ? '🔴' : '🟢') + '</span><div><b>' +
-    (elev ? 'Lo que reporta ' + ruEsc(ruQuien(x)) + ' sale por arriba de lo esperado' : 'Lo que reporta ' + ruEsc(ruQuien(x)) + ' está dentro de lo esperado') + '</b>' +
+  // v8.37: si la escala tiene puntajes numéricos pero no llegó ninguno (p. ej. BRIEF-2 sin las T de TEAcorrige), no se dice «dentro de lo esperado»
+  var sinPuntaje = !elev && def.campos.some(function (cp) { return cp[2] === 'number'; }) && !def.campos.some(function (cp) { return cp[2] === 'number' && ruNum(r[cp[0]]) !== null; });
+  var cab = '<div style="display:flex;gap:10px;align-items:center;margin-bottom:4px"><span style="font-size:22px">' + (elev ? '🔴' : sinPuntaje ? '⏳' : '🟢') + '</span><div><b>' +
+    (elev ? 'Lo que reporta ' + ruEsc(ruQuien(x)) + ' sale por arriba de lo esperado' : sinPuntaje ? 'Ya contestó ' + ruEsc(ruQuien(x)) + ', pero faltan los puntajes para interpretarla' + (x.Instrumento === 'BRIEF-2' ? ': capture las T de TEAcorrige en el programa del BRIEF-2 (o la T más alta aquí abajo)' : '') : 'Lo que reporta ' + ruEsc(ruQuien(x)) + ' está dentro de lo esperado') + '</b>' +
     '<div class="ru-mini">' + ruEsc((RU_ESCALAS[x.Instrumento] || {}).que || '') + '</div></div></div>';
   var ley = filas.length ? '<div class="ru-mini" style="display:flex;gap:14px;margin-top:6px"><span><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:' + RU_VC.ok + '"></i> esperado</span><span><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:' + RU_VC.lim + '"></i> en el límite</span><span><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:' + RU_VC.alto + '"></i> preocupa</span><span>● = donde cae ' + ruEsc(ruPrimerNombre() || 'el paciente') + '</span><span>📘 corte del manual · 🧭 aviso orientativo (no es categoría del manual)</span></div>' : '';
   return '<div style="padding:4px 2px 10px">' + cab + filas.join('') + ley + (extras.length ? '<div class="ru-mini" style="margin-top:8px;line-height:1.6">' + extras.join('<br>') + '</div>' : '') + '</div>';
