@@ -1,4 +1,5 @@
 'use client';
+import { MonitorDown, Smartphone } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 
@@ -40,7 +41,7 @@ export default function InstalarApp({ grande = false }: { grande?: boolean }) {
     <>
       {grande
         ? <button type="button" className="boton" style={{ width: 'auto' }} onClick={instalar}>{movil ? '📲' : '💻'} {texto}</button>
-        : <button type="button" className="nav-btn" onClick={instalar}><span className="icono">{movil ? '📲' : '💻'}</span>{texto}</button>}
+        : <button type="button" className="nav-btn" onClick={instalar} title={texto}>{movil ? <Smartphone size={16} strokeWidth={1.75} className="icono" aria-hidden /> : <MonitorDown size={16} strokeWidth={1.75} className="icono" aria-hidden />}<span className="nav-txt">{texto}</span></button>}
       {ayuda && createPortal(
         <div className="instalar-fondo" onClick={() => setAyuda(false)}>
           <div className="instalar-caja" onClick={(e) => e.stopPropagation()}>
