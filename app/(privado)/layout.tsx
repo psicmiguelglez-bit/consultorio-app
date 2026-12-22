@@ -6,7 +6,6 @@ import { redirect } from 'next/navigation';
 import { crearClienteServidor } from '@/lib/supabase/server';
 import { configurado } from '@/lib/supabase/config';
 import Navegacion from '@/components/Navegacion';
-import BotonPresentacion from '@/components/BotonPresentacion';
 import SinConsultorio from '@/components/SinConsultorio';
 import ConsDatos from '@/components/ConsDatos';
 import Bienvenida from '@/components/Bienvenida';
@@ -78,7 +77,6 @@ export default async function LayoutPrivado({ children }: { children: React.Reac
         <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
           <Guias rol={rol} />
           <Suspense fallback={null}><AyudaPantalla /></Suspense>
-          <BotonPresentacion />
           <form action="/salir" method="post"><button className="boton sec chico" type="submit">Cerrar sesión</button></form>
         </div>
       </header>

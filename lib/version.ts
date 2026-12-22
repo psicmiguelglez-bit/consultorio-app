@@ -19,6 +19,7 @@ export const NOVEDADES: Entrega[] = [
       { t: 'Seis protocolos nuevos de «cómo diagnosticar» (6 a 18 años, DSM-5-TR): ansiedad, depresión, conducta (TND/TC), trauma y estrés, TOC y tics; cada uno con sesiones, pruebas, precauciones y decisiones.', centro: true },
       { t: 'Agenda: se quitó el botón «Agendar cita»; se agenda tocando un espacio libre.' },
       { t: 'Pruebas del paciente: en preescolar (3 y 4 años) con atención o conducta se sugiere el Conners abreviado de padres y de maestros; desde los 16 años con sospecha de autismo, el cuestionario TEA adultos (AQ-10 y, si sale alto, AQ + EQ + CAT-Q).' },
+      { t: 'Se retiró el «Modo presentación» del encabezado (no se usaba).' },
       { t: 'Prueba: «Menú arriba» (al final del menú lateral) pone el menú en horizontal, con los grupos como listas desplegables; con el botón de la derecha regresa a la izquierda.' },
       { t: 'Agenda en línea con la vista de Google Calendar: datos del consultorio, calendario del mes y la semana en columnas con los horarios libres. En la configuración: nombre, dirección e información para el cliente, e instrucciones de qué hacer con el link (requiere el SQL 30b).' },
       { t: 'Agenda → «Agenda en línea»: un link para que los clientes escojan día y hora (esta semana y la siguiente) y la cita queda firme. Si es nuevo llena una ficha corta, se le crea su expediente y al terminar recibe el enlace a su anamnesis (requiere el SQL 30).' },

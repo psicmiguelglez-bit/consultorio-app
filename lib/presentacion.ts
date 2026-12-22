@@ -4,8 +4,10 @@
 // oculta los montos y NO permite guardar cambios (para no grabar datos ficticios).
 
 const CLAVE = 'modo_presentacion';
+// dic 2026: el modo presentación se retiró (no se usaba). Si alguien lo tenía prendido, se apaga solo.
 export function presentacionActiva() {
-  try { return localStorage.getItem(CLAVE) === '1'; } catch { return false; }
+  try { localStorage.removeItem(CLAVE); } catch { /* */ }
+  return false;
 }
 export function cambiarPresentacion(on: boolean) {
   try { if (on) localStorage.setItem(CLAVE, '1'); else localStorage.removeItem(CLAVE); } catch { /* */ }
