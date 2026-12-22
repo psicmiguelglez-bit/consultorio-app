@@ -6,6 +6,8 @@ import { miConsultorio, anotarBitacora } from '@/lib/consultorio';
 import { hoyISO, sinAcentos } from '@/lib/opciones';
 import { cons } from '@/lib/marca';
 import { descargarCalendario } from '@/lib/calendarioICS';
+import RecordatoriosCitas from '@/components/RecordatoriosCitas';
+import { enviarRecordatorio } from '@/lib/recordatorios';
 
 type Cita = {
   id: string; fecha: string; hora_inicio: string; hora_fin: string; estatus: string; motivo: string | null; costo: number | null;
@@ -181,6 +183,7 @@ export default function Agenda() {
         </div>
         <button className="boton sec chico" onClick={exportarCalendario} title="Descarga un archivo con las citas de esta semana y la siguiente para importarlo en Google Calendar">📅 Google Calendar</button>
       </div>
+      <RecordatoriosCitas />
       <div className="buscador">
         <button className="chip" onClick={() => setFecha(sumarDias(fecha, vista === 'dia' ? -1 : -7))}>← Anterior</button>
         <button className="chip" onClick={() => setFecha(hoyISO())}>Hoy</button>
@@ -259,7 +262,7 @@ export default function Agenda() {
           <button className="peligro" onClick={() => { estatusRapido(menu.cita, 'CANCELADA'); setMenu(null); }}>✕ Cancelar cita</button>
           <button className="peligro" onClick={async () => { const c = menu.cita; setMenu(null); if (!confirm('¿Borrar por completo la cita de ' + (c.pacientes?.nombre_completo || '') + '? No se puede deshacer.\n\nSi solo no vino o la cancelaron, mejor márquela como Faltó o Cancelada.')) return; const e = await borrarCita(c); if (e) alert(e); cargar(); }}>🗑 Borrar cita</button>
           <hr />
-          <button onClick={() => { whatsPaciente('recordatorio', menu.cita, menu.cita.fecha, menu.cita.hora_inicio); setMenu(null); }}>📱 Recordatorio por WhatsApp</button>
+          <button onClick={() => { const c = menu.cita; setMenu(null); enviarRecordatorio(c as never); }}>📱 Recordatorio por WhatsApp</button>
         </div>
       )}
       {confirmar && (
