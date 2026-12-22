@@ -8,7 +8,7 @@ import { enviarRecordatorio, hoyLocal, mananaLocal, type CitaRec } from '@/lib/r
 type Fila = CitaRec & { confirmacion?: string | null; confirmacion_nota?: string | null; recordatorio_en?: string | null };
 
 /** Panel «Citas de mañana»: un toque por paciente para mandar el recordatorio por WhatsApp, y quién ya confirmó. */
-export default function RecordatoriosCitas() {
+export default function RecordatoriosCitas({ siempreAbierto = false }: { siempreAbierto?: boolean }) {
   const [dia, setDia] = useState<'manana' | 'hoy'>('manana');
   const [filas, setFilas] = useState<Fila[] | null>(null);
   const [falta, setFalta] = useState(false);   // falta correr el SQL 29
@@ -28,7 +28,7 @@ export default function RecordatoriosCitas() {
     }
     setFalta(false); setFilas((data || []) as unknown as Fila[]);
   }, [dia]);
-  useEffect(() => { try { setAbierto(localStorage.getItem('rec_panel') !== '0'); } catch {} }, []);
+  useEffect(() => { if (siempreAbierto) return; try { setAbierto(localStorage.getItem('rec_panel') !== '0'); } catch {} }, [siempreAbierto]);
   useEffect(() => { cargar(); const t = setInterval(cargar, 60000); return () => clearInterval(t); }, [cargar]);
 
   const mandar = async (c: Fila) => {
@@ -63,7 +63,7 @@ export default function RecordatoriosCitas() {
           <button type="button" className={'chip' + (dia === 'hoy' ? ' on' : '')} onClick={() => setDia('hoy')}>Hoy</button>
         </div>
       </div>
-      {abierto && (
+      {(abierto || siempreAbierto) && (
         <div className="rec-cuerpo">
           {falta && <div className="aviso" style={{ marginBottom: 8 }}>Para que el mensaje lleve el enlace «Confirmo / Necesito cambiar», corra una vez el archivo <b>SQL_29_recordatorios_citas.sql</b> en Supabase. Mientras tanto se manda el recordatorio de siempre.</div>}
           {aviso && <div className="aviso" style={{ marginBottom: 8 }} onClick={() => setAviso('')}>{aviso}</div>}

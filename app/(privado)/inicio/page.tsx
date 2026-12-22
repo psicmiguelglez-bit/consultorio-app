@@ -10,6 +10,8 @@ import Practica from '@/components/Practica';
 import { sumarDias, lunesDe, hora12, fechaLarga, COLOR_SERVICIO, etiquetaEstatus } from '@/lib/fechas';
 import Grafica from '@/components/Grafica';
 import AgendaRecepcion from '@/components/AgendaRecepcion';
+import RecordatoriosCitas from '@/components/RecordatoriosCitas';
+import AgendaEnLineaConfig from '@/components/AgendaEnLineaConfig';
 import { useCons } from '@/components/ConsDatos';
 
 type Pac = { id: string; codigo: string; nombre_completo: string; estatus: string; tipo_paciente: string | null; tipo_servicio: string | null; fecha_nacimiento: string | null; fuente: string | null; datos: Record<string, string> | null };
@@ -34,6 +36,7 @@ export default function Dashboard() {
   const [falta, setFalta] = useState('');
   const [verAlertas, setVerAlertas] = useState(true);
   const [recepcion, setRecepcion] = useState(false);
+  const [recordatorios, setRecordatorios] = useState(false);
   const [rol, setRol] = useState('');
   const [plataforma, setPlataforma] = useState(false);
   const [error, setError] = useState('');
@@ -137,6 +140,8 @@ export default function Dashboard() {
           {rol && rol !== 'recepcion' && <Link href="/notas" className="boton sec chico">📝 Notas del día</Link>}
           {rol && rol !== 'recepcion' && <Link href="/resumen-paciente" className="boton sec chico">🪪 Resumen de paciente</Link>}
           <button className="boton chico btn-wa" onClick={() => setRecepcion(true)}>📤 Agenda de mañana a recepción</button>
+          <button className="boton sec chico" onClick={() => setRecordatorios(true)}>🔔 Recordatorios</button>
+          <AgendaEnLineaConfig etiqueta="Cliente nuevo" />
           <Link href="/pacientes/nuevo" className="boton chico">+ Nuevo paciente</Link>
         </div>
       </div>
@@ -265,6 +270,13 @@ export default function Dashboard() {
         </div>
       </div>
       {recepcion && <AgendaRecepcion onCerrar={() => setRecepcion(false)} />}
+      {recordatorios && (
+        <div className="modal-fondo" onClick={() => setRecordatorios(false)}>
+          <div className="modal" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 860, width: '96vw' }}>
+            <div className="fila-titulo" style={{ marginBottom: 8 }}><h2 style={{ margin: 0, fontSize: 18 }}>Recordatorios de citas</h2><button className="boton sec chico" onClick={() => setRecordatorios(false)}>✕</button></div>
+            <RecordatoriosCitas siempreAbierto />
+          </div>
+        </div>)}
     </>
   );
 }

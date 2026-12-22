@@ -6,7 +6,6 @@ import { miConsultorio, anotarBitacora } from '@/lib/consultorio';
 import { hoyISO, sinAcentos } from '@/lib/opciones';
 import { cons } from '@/lib/marca';
 import { descargarCalendario } from '@/lib/calendarioICS';
-import RecordatoriosCitas from '@/components/RecordatoriosCitas';
 import AgendaEnLineaConfig from '@/components/AgendaEnLineaConfig';
 import { enviarRecordatorio } from '@/lib/recordatorios';
 
@@ -185,7 +184,6 @@ export default function Agenda() {
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}><AgendaEnLineaConfig />
         <button className="boton sec chico" onClick={exportarCalendario} title="Descarga un archivo con las citas de esta semana y la siguiente para importarlo en Google Calendar">📅 Google Calendar</button></div>
       </div>
-      <RecordatoriosCitas />
       <div className="buscador">
         <button className="chip" onClick={() => setFecha(sumarDias(fecha, vista === 'dia' ? -1 : -7))}>← Anterior</button>
         <button className="chip" onClick={() => setFecha(hoyISO())}>Hoy</button>
