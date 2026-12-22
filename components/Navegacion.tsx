@@ -7,7 +7,7 @@ import {
   ChevronDown, ChevronRight, Search, PanelLeftClose, PanelLeftOpen, Moon, Sun,
   CalendarCheck, ListChecks, NotebookPen, Smartphone, Printer, UserPlus, FolderCheck, School,
   Route, ClipboardList, BookOpen, Stethoscope, Pill, Globe, Boxes, Wallet, UsersRound, DatabaseBackup,
-  Wrench, CreditCard, User,
+  Wrench, CreditCard, User, PanelTop, PanelLeft,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import InstalarApp from './InstalarApp';
@@ -80,6 +80,8 @@ export default function Navegacion({ nombre, rol = 'admin', plataforma = false, 
   const [abiertos, setAbiertos] = useState<Record<string, boolean>>({});
   const [buscando, setBuscando] = useState(false);
   const [movil, setMovil] = useState(false);
+  const [arriba, setArriba] = useState(false);
+  const [desplegado, setDesplegado] = useState('');
   useEffect(() => { const mq = window.matchMedia('(max-width: 860px)'); const f = () => setMovil(mq.matches); f(); mq.addEventListener('change', f); return () => mq.removeEventListener('change', f); }, []);
 
   useEffect(() => {
@@ -88,11 +90,15 @@ export default function Navegacion({ nombre, rol = 'admin', plataforma = false, 
     const m = leer('menu_mini') === '1';
     document.documentElement.classList.toggle('menu-mini', m); setMini(m);
     try { setAbiertos(JSON.parse(leer('menu_grupos') || '{}')); } catch {}
+    const ar = leer('menu_arriba') === '1'; document.documentElement.classList.toggle('menu-arriba', ar); setArriba(ar);
     const tecla = (e: KeyboardEvent) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setBuscando(true); } };
     window.addEventListener('keydown', tecla);
     return () => window.removeEventListener('keydown', tecla);
   }, []);
   const cambiarTema = () => { const o = !oscuro; document.documentElement.classList.toggle('oscuro', o); guardar('tema', o ? 'oscuro' : 'claro'); setOscuro(o); };
+  const cambiarArriba = () => { const a = !arriba; document.documentElement.classList.toggle('menu-arriba', a); guardar('menu_arriba', a ? '1' : '0'); setArriba(a); setDesplegado(''); };
+  useEffect(() => { setDesplegado(''); }, [ruta]);
+  useEffect(() => { if (!desplegado) return; const c = (e: MouseEvent) => { if (!(e.target as HTMLElement).closest('.tn-grupo')) setDesplegado(''); }; document.addEventListener('mousedown', c); return () => document.removeEventListener('mousedown', c); }, [desplegado]);
   const cambiarMini = () => { const m = !mini; document.documentElement.classList.toggle('menu-mini', m); guardar('menu_mini', m ? '1' : '0'); setMini(m); };
 
   // En la Ruta las vistas viven en la misma página (?vista=guia|dxnp)
@@ -113,6 +119,35 @@ export default function Navegacion({ nombre, rol = 'admin', plataforma = false, 
 
   const alternar = (k: string, abierto: boolean) => { const n = { ...abiertos, [k]: !abierto }; setAbiertos(n); guardar('menu_grupos', JSON.stringify(n)); };
   const ini = nombre.replace(/^(Mtro|Mtra|Lic|Dr|Dra)\.?\s+/i, '').split(' ').filter(Boolean).slice(0, 2).map((x) => x[0]).join('').toUpperCase();
+
+  const irA = buscando && <IrA cerrar={() => setBuscando(false)} ir={(h) => { setBuscando(false); router.push(h); }} enlaces={grupos.flatMap((g) => g.links.map((l) => ({ ...l, grupo: g.t })))} conGuias={!oculto(rol, '/ruta')} />;
+  // Prueba: menú horizontal arriba (se prende y se apaga; en celular siempre se usa el normal)
+  if (arriba && !movil) return (
+    <nav className="topnav">
+      {grupos.map((g) => {
+        const solo = g.links.length === 1, tieneActivo = g.links.some((l) => activo(l.href));
+        if (solo) { const l = g.links[0]; return <Link key={g.k} href={l.href} className={'tn-btn g-' + g.k + (tieneActivo ? ' activo' : '')}><span className="nav-cuadro"><g.I size={15} strokeWidth={1.9} aria-hidden /></span>{g.t}</Link>; }
+        return (
+          <div key={g.k} className={'tn-grupo g-' + g.k}>
+            <button type="button" className={'tn-btn' + (tieneActivo ? ' activo' : '')} aria-expanded={desplegado === g.k} onClick={() => setDesplegado(desplegado === g.k ? '' : g.k)}>
+              <span className="nav-cuadro"><g.I size={15} strokeWidth={1.9} aria-hidden /></span>{g.k === 'plataforma' ? 'Brújula' : g.t}<ChevronDown size={14} className="tn-flecha" />
+            </button>
+            {desplegado === g.k && (
+              <div className="tn-menu">
+                {g.links.map((l) => <Link key={l.href} href={l.href} className={'tn-item' + (activo(l.href) ? ' activo' : '')}><l.I size={16} strokeWidth={1.75} aria-hidden className="icono" />{l.t}</Link>)}
+              </div>)}
+          </div>);
+      })}
+      <div className="tn-der">
+        <button type="button" className="nav-buscar tn-buscar" onClick={() => setBuscando(true)} title="Buscar o ir a… (Ctrl K)"><Search size={15} aria-hidden /> <span>Buscar…</span><kbd>Ctrl K</kbd></button>
+        <Link href="/sugerencias" className="tn-icono g-sug" title="Sugerencias y mejoras"><Lightbulb size={17} strokeWidth={1.75} /></Link>
+        <button type="button" className="tn-icono" onClick={cambiarTema} title={oscuro ? 'Modo claro' : 'Modo oscuro'}>{oscuro ? <Sun size={17} strokeWidth={1.75} /> : <Moon size={17} strokeWidth={1.75} />}</button>
+        <button type="button" className="tn-icono" onClick={cambiarArriba} title="Regresar el menú a la izquierda"><PanelLeft size={17} strokeWidth={1.75} /></button>
+        <Link href="/configuracion" className="tn-usuario" title={nombre + ' · Mi cuenta'}><div className="avatar">{ini || <User size={16} />}</div></Link>
+      </div>
+      {irA}
+    </nav>
+  );
 
   return (
     <aside className="sidebar">
@@ -154,11 +189,12 @@ export default function Navegacion({ nombre, rol = 'admin', plataforma = false, 
         <button type="button" className="nav-btn nav-tema" onClick={cambiarTema} title={oscuro ? 'Modo claro' : 'Modo oscuro'}>
           {oscuro ? <Sun size={16} strokeWidth={1.75} className="icono" aria-hidden /> : <Moon size={16} strokeWidth={1.75} className="icono" aria-hidden />}<span className="nav-txt">{oscuro ? 'Modo claro' : 'Modo oscuro'}</span>
         </button>
+        {!movil && <button type="button" className="nav-btn" onClick={cambiarArriba} title="Probar el menú arriba, en horizontal"><PanelTop size={16} strokeWidth={1.75} className="icono" aria-hidden /><span className="nav-txt">Menú arriba (prueba)</span></button>}
         <Link href="/configuracion" className="sidebar-usuario" title="Mi cuenta · Google Drive" style={{ textDecoration: 'none', color: 'inherit' }}>
           <div className="avatar">{ini || <User size={16} />}</div><div className="nav-txt">{nombre}<div style={{ fontSize: 11, opacity: .7 }}>{{ admin: 'Administrador', psicologo: 'Psicólogo', recepcion: 'Recepción' }[rol] || ''} · Mi cuenta</div></div>
         </Link>
       </div>
-      {buscando && <IrA cerrar={() => setBuscando(false)} ir={(h) => { setBuscando(false); router.push(h); }} enlaces={grupos.flatMap((g) => g.links.map((l) => ({ ...l, grupo: g.t })))} conGuias={!oculto(rol, '/ruta')} />}
+      {irA}
     </aside>
   );
 }
