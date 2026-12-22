@@ -1406,3 +1406,17 @@ html.oscuro .nav-encoger:hover { background: #1c2430; color: #fff; }
 .nav-buscar { white-space: nowrap; }
 .nav-buscar span { overflow: hidden; text-overflow: ellipsis; }
 .nav-buscar kbd { white-space: nowrap; flex: none; }
+
+/* v2.2: íconos de color con cuadro de fondo, un color por grupo */
+.g-inicio { --c: #2f6fd6; } .g-agenda { --c: #e0701f; } .g-pacientes { --c: #22a04b; } .g-evaluacion { --c: #7c5cd6; }
+.g-recursos { --c: #d6457f; } .g-admin { --c: #d9503f; } .g-plataforma { --c: #1b9a8a; } .g-sug { --c: #c9900c; }
+html.oscuro .g-inicio { --c: #6ea8fe; } html.oscuro .g-agenda { --c: #ff9a52; } html.oscuro .g-pacientes { --c: #5fd17f; } html.oscuro .g-evaluacion { --c: #a98bff; }
+html.oscuro .g-recursos { --c: #ff7aa8; } html.oscuro .g-admin { --c: #ff7a68; } html.oscuro .g-plataforma { --c: #4fd1c0; } html.oscuro .g-sug { --c: #f2c14e; }
+.nav-cuadro { width: 28px; height: 28px; flex: none; display: inline-flex; align-items: center; justify-content: center; border-radius: 8px; background: color-mix(in srgb, var(--c) 14%, transparent); color: var(--c); }
+.nav-grupo-t svg, .nav-grupo-t.con-activo svg { color: var(--c); }
+.nav-grupo-t .nav-flecha svg { color: var(--ink-400); }
+.sidebar .nav-grupo .nav-btn .icono, .sidebar .nav-btn.g-sug .icono { color: var(--c); }
+.sidebar .nav-btn.activo { box-shadow: inset 2px 0 0 var(--c, var(--pizarra)); }
+html.oscuro .nav-cuadro { background: color-mix(in srgb, var(--c) 18%, transparent); }
+.nav-grupo-links { padding-left: 22px; }
+html.menu-mini .nav-grupo-links { padding-left: 0; }

@@ -129,10 +129,10 @@ export default function Navegacion({ nombre, rol = 'admin', plataforma = false, 
         const tieneActivo = g.links.some((l) => activo(l.href));
         const abierto = mini || solo || movil || (abiertos[g.k] ?? (tieneActivo || g.k === 'agenda'));
         return (
-          <div key={g.k} className="nav-grupo">
+          <div key={g.k} className={'nav-grupo g-' + g.k}>
             {!solo && (
               <button type="button" className={'nav-grupo-t' + (tieneActivo ? ' con-activo' : '')} onClick={() => alternar(g.k, abierto)} aria-expanded={abierto} title={g.t}>
-                <g.I size={18} strokeWidth={1.75} aria-hidden /><span className="nav-txt">{g.t}</span>
+                <span className="nav-cuadro"><g.I size={16} strokeWidth={1.9} aria-hidden /></span><span className="nav-txt">{g.t}</span>
                 <span className="nav-txt nav-flecha">{abierto ? <ChevronDown size={15} /> : <ChevronRight size={15} />}</span>
               </button>
             )}
@@ -140,7 +140,7 @@ export default function Navegacion({ nombre, rol = 'admin', plataforma = false, 
               <div className={'nav-grupo-links' + (solo ? ' solo' : '')}>
                 {g.links.map((l) => (
                   <Link key={l.href} href={l.href} className={'nav-btn' + (activo(l.href) ? ' activo' : '')} title={l.t}>
-                    <l.I size={solo ? 18 : 16} strokeWidth={1.75} aria-hidden className="icono" /><span className="nav-txt">{l.t}</span>
+                    {solo ? <span className="nav-cuadro"><l.I size={16} strokeWidth={1.9} aria-hidden /></span> : <l.I size={16} strokeWidth={1.75} aria-hidden className="icono" />}<span className="nav-txt">{l.t}</span>
                   </Link>
                 ))}
               </div>
@@ -149,7 +149,7 @@ export default function Navegacion({ nombre, rol = 'admin', plataforma = false, 
         );
       })}
       <div className="nav-pie">
-        <Link href="/sugerencias" className={'nav-btn' + (activo('/sugerencias') ? ' activo' : '')} title="Sugerencias y mejoras"><Lightbulb size={16} strokeWidth={1.75} className="icono" aria-hidden /><span className="nav-txt">Sugerencias</span></Link>
+        <Link href="/sugerencias" className={'nav-btn g-sug' + (activo('/sugerencias') ? ' activo' : '')} title="Sugerencias y mejoras"><Lightbulb size={16} strokeWidth={1.75} className="icono" aria-hidden /><span className="nav-txt">Sugerencias</span></Link>
         <InstalarApp />
         <button type="button" className="nav-btn nav-tema" onClick={cambiarTema} title={oscuro ? 'Modo claro' : 'Modo oscuro'}>
           {oscuro ? <Sun size={16} strokeWidth={1.75} className="icono" aria-hidden /> : <Moon size={16} strokeWidth={1.75} className="icono" aria-hidden />}<span className="nav-txt">{oscuro ? 'Modo claro' : 'Modo oscuro'}</span>
