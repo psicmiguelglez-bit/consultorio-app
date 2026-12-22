@@ -27,12 +27,12 @@ const GRUPOS: Grupo[] = [
     { href: '/pendientes', t: 'Pendientes', I: ListChecks, buscar: 'tareas' },
     { href: '/notas', t: 'Notas del día', I: NotebookPen },
     { href: '/movil', t: 'Agenda móvil', I: Smartphone, buscar: 'celular' },
-    { href: '/documentos', t: 'Documentos', I: Printer, buscar: 'constancias imprimir' },
   ] },
   { k: 'pacientes', t: 'Pacientes', I: Users, links: [
     { href: '/pacientes', t: 'Pacientes', I: Users, buscar: 'expedientes buscar' },
     { href: '/pacientes/nuevo', t: 'Ingreso o actualización', I: UserPlus, buscar: 'nuevo alta registrar reingreso' },
     { href: '/altas', t: 'Cierre de caso', I: FolderCheck, buscar: 'alta egreso' },
+    { href: '/documentos', t: 'Documentos', I: Printer, buscar: 'constancias imprimir consentimientos avisos' },
     { href: '/escuelas', t: 'Escuelas', I: School },
   ] },
   { k: 'evaluacion', t: 'Evaluación', I: Brain, links: [
