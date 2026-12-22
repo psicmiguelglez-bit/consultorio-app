@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { Link2, Copy, MessageCircle, RefreshCw } from 'lucide-react';
 import { crearClienteNavegador } from '@/lib/supabase/client';
 import { miConsultorio } from '@/lib/consultorio';
+import { cons } from '@/lib/marca';
 
 /* Configuración del link de «Agenda en línea» (solo administrador). Se guarda en ajustes → 'agenda_publica'. */
 type Cfg = { activo: boolean; token: string; dias: number[]; desde: string; hasta: string; duracion: number; anticip: number; anamnesis: boolean; titulo?: string; direccion?: string; descripcion?: string };
@@ -21,7 +22,12 @@ export default function AgendaEnLineaConfig({ etiqueta = 'Agenda en línea', cla
   const abrir = async () => {
     setAbierto(true); setMsg('');
     const { data } = await crearClienteNavegador().from('ajustes').select('valor').eq('consultorio_id', cid).eq('clave', 'agenda_publica').maybeSingle();
-    setC({ ...BASE, ...((data?.valor as Partial<Cfg>) || {}) });
+    const v = { ...BASE, ...((data?.valor as Partial<Cfg>) || {}) };
+    // Si aún no los escribe, se proponen los datos del consultorio (Configuración → datos del consultorio)
+    const k = cons();
+    if (!v.titulo && k.responsable) v.titulo = k.responsable;
+    if (!v.direccion && k.domicilio) v.direccion = k.domicilio;
+    setC(v);
   };
   const guardar = async (n: Cfg) => {
     const v = { ...n, token: n.token || nuevoToken() };

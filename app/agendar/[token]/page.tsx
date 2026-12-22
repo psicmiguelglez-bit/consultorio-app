@@ -114,10 +114,10 @@ export default function Agendar({ params }: { params: Promise<{ token: string }>
         <div className="gc-cab">
           <div className="gc-quien">
             <div className="gc-nombre">{cfg.titulo || cfg.consultorio}</div>
-            <div className="gc-dato"><Reloj /> Citas de {cfg.duracion} min</div>
-            {(cfg.direccion || cfg.titulo) && <div className="gc-dato"><Pin /> <span>{cfg.titulo ? <>{cfg.consultorio}<br /></> : null}<small>{cfg.direccion}</small></span></div>}
+            <div className="gc-dato"><Reloj /> <span>Citas de {cfg.duracion} minutos que se pueden reservar<br /><small>{resumenDias(cfg.dias)}</small></span></div>
+            {(cfg.direccion || cfg.titulo) && <div className="gc-dato"><Pin /> <span>{cfg.titulo ? <>{cfg.consultorio}<br /></> : null}{cfg.direccion && <a className="gc-mapa" href={'https://maps.google.com/?q=' + encodeURIComponent(cfg.direccion)} target="_blank" rel="noreferrer">{cfg.direccion}</a>}</span></div>}
           </div>
-          <div className="gc-info"><div className="gc-tit">Agende su cita</div>{cfg.descripcion && <p>{cfg.descripcion}</p>}</div>
+          <div className="gc-info"><div className="gc-tit">Cita agendada para:</div>{cfg.descripcion && <p>{cfg.descripcion}</p>}</div>
         </div>
         <div className="gc-barra"><span>Seleccione un horario para la cita</span><small>Hora de {(cfg.zona || 'America/Tijuana').split('/').pop()!.replace('_', ' ')}</small></div>
         <div className="gc-cuerpo">
@@ -170,6 +170,13 @@ export default function Agendar({ params }: { params: Promise<{ token: string }>
     </Marco>);
 }
 
+function resumenDias(d: number[]) {
+  const N = ['', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'], x = [...d].sort();
+  if (x.length === 7) return 'Cada semana, todos los días';
+  if (x.join() === '1,2,3,4,5') return 'Cada semana, de lunes a viernes';
+  if (x.join() === '1,2,3,4,5,6') return 'Cada semana, de lunes a sábado';
+  return 'Cada semana: ' + x.map((n) => N[n]).join(', ').replace(/, ([^,]*)$/, ' y $1');
+}
 function Reloj() { return <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>; }
 function Pin() { return <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z" /><circle cx="12" cy="10" r="2.5" /></svg>; }
 function MiniMes({ hoy, fin, con, semanaIni, elegir }: { hoy: string; fin: string; con: Set<string>; semanaIni: string; elegir: (f: string) => void }) {
@@ -212,7 +219,7 @@ const CSS = `.ag-fondo{min-height:100vh;background:#f6f7f9;padding:18px 12px;fon
 .ag-trampa{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}.ag-link{word-break:break-all;color:#374151}
 @media(min-width:640px){.ag-c{padding:28px}}
 .ag-c.ancho{max-width:1180px}.gc-cab{display:grid;grid-template-columns:minmax(220px,300px) 1fr;gap:28px;padding-bottom:18px;border-bottom:1px solid #e5e7eb}
-.gc-nombre{font-size:22px;font-weight:600;margin-bottom:12px;color:#1f2937}.gc-dato{display:flex;gap:10px;align-items:flex-start;font-size:14px;color:#374151;margin:8px 0}.gc-dato svg{flex:none;color:#4b5563;margin-top:1px}.gc-dato small{color:#6b7280;font-size:12.5px}
+.gc-nombre{font-size:22px;font-weight:600;margin-bottom:12px;color:#1f2937}.gc-dato{display:flex;gap:10px;align-items:flex-start;font-size:14px;color:#374151;margin:8px 0}.gc-dato svg{flex:none;color:#4b5563;margin-top:1px}.gc-dato small{color:#6b7280;font-size:12.5px}.gc-mapa{display:block;color:#1a56db;font-size:12.5px;text-decoration:none;margin-top:2px}.gc-mapa:hover{text-decoration:underline}
 .gc-tit{font-size:20px;color:#1f2937;margin-bottom:8px}.gc-info p{font-size:13.5px;line-height:1.55;color:#374151;margin:0;white-space:pre-line}
 .gc-barra{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:6px;margin:18px 0 12px}.gc-barra span{font-size:17px;color:#1f2937}.gc-barra small{color:#4b5563;font-size:13px}
 .gc-cuerpo{display:grid;grid-template-columns:230px 1fr;gap:22px;align-items:start}
