@@ -21,10 +21,10 @@ type Grupo = { k: string; t: string; I: LucideIcon; links: Enlace[] };
 
 const GRUPOS: Grupo[] = [
   { k: 'inicio', t: 'Inicio', I: LayoutDashboard, links: [{ href: '/inicio', t: 'Inicio', I: LayoutDashboard, buscar: 'dashboard tablero' }] },
+  { k: 'pendientes', t: 'Pendientes', I: ListChecks, links: [{ href: '/pendientes', t: 'Pendientes', I: ListChecks, buscar: 'tareas' }] },
   { k: 'agenda', t: 'Agenda', I: CalendarDays, links: [
     { href: '/agenda', t: 'Agenda', I: CalendarDays, buscar: 'citas calendario' },
     { href: '/estatus', t: 'Estatus de citas', I: CalendarCheck },
-    { href: '/pendientes', t: 'Pendientes', I: ListChecks, buscar: 'tareas' },
     { href: '/notas', t: 'Notas del día', I: NotebookPen },
     { href: '/movil', t: 'Agenda móvil', I: Smartphone, buscar: 'celular' },
   ] },

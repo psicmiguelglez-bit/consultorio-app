@@ -1478,3 +1478,5 @@ html.oscuro .tn-menu { background: #1a212c; border-color: #2a3341; } html.oscuro
 @media (max-width: 1480px) { .tn-buscar { width: 40px; justify-content: center; padding: 8px 0; } .tn-buscar span, .tn-buscar kbd { display: none; } }
 @media (max-width: 1200px) { .tn-btn { padding: 6px 6px; gap: 6px; font-size: 13px; } .tn-flecha { display: none; } }
 .topnav { overflow: visible; flex-wrap: nowrap; }
+
+.g-pendientes { --c: #0e8fb3; } html.oscuro .g-pendientes { --c: #4cc3e6; }
