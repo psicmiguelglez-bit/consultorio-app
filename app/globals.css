@@ -1403,3 +1403,6 @@ html.menu-mini .nav-arriba .nav-buscar { width: 100%; }
 html.oscuro .nav-encoger { color: #a9b4c2; }
 html.oscuro .nav-encoger:hover { background: #1c2430; color: #fff; }
 @media (max-width: 860px) { .nav-encoger { display: none; } .nav-arriba { margin: 0; flex: none; } }
+.nav-buscar { white-space: nowrap; }
+.nav-buscar span { overflow: hidden; text-overflow: ellipsis; }
+.nav-buscar kbd { white-space: nowrap; flex: none; }

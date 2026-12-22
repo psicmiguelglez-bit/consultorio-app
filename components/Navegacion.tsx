@@ -121,7 +121,7 @@ export default function Navegacion({ nombre, rol = 'admin', plataforma = false, 
           {mini ? <PanelLeftOpen size={18} strokeWidth={1.75} aria-hidden /> : <PanelLeftClose size={18} strokeWidth={1.75} aria-hidden />}
         </button>
         <button type="button" className="nav-buscar" onClick={() => setBuscando(true)} title="Buscar o ir a… (Ctrl K)">
-          <Search size={16} aria-hidden /> <span className="nav-txt">Buscar o ir a…</span><kbd className="nav-txt">Ctrl K</kbd>
+          <Search size={16} aria-hidden /> <span className="nav-txt">Buscar…</span><kbd className="nav-txt">Ctrl K</kbd>
         </button>
       </div>
       {grupos.map((g) => {
