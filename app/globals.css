@@ -1392,3 +1392,14 @@ html.oscuro .sidebar .sidebar-usuario, html.oscuro .ira-item, html.oscuro .ira-c
   html.menu-mini { --sidebar-w: 1fr; }
   html.menu-mini .sidebar .nav-txt { display: inline; }
 }
+
+/* v2.1: botón para encoger el menú arriba, junto al buscador */
+.nav-arriba { display: flex; align-items: center; gap: 6px; margin: 0 0 10px; }
+.nav-arriba .nav-buscar { margin: 0; flex: 1; min-width: 0; }
+.nav-encoger { flex: none; width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; border: 0; background: transparent; color: var(--ink-500); border-radius: 8px; cursor: pointer; }
+.nav-encoger:hover { background: var(--ink-100); color: var(--ink-900); }
+html.menu-mini .nav-arriba { flex-direction: column; }
+html.menu-mini .nav-arriba .nav-buscar { width: 100%; }
+html.oscuro .nav-encoger { color: #a9b4c2; }
+html.oscuro .nav-encoger:hover { background: #1c2430; color: #fff; }
+@media (max-width: 860px) { .nav-encoger { display: none; } .nav-arriba { margin: 0; flex: none; } }

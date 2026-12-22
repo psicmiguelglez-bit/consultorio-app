@@ -116,9 +116,14 @@ export default function Navegacion({ nombre, rol = 'admin', plataforma = false, 
 
   return (
     <aside className="sidebar">
-      <button type="button" className="nav-buscar" onClick={() => setBuscando(true)} title="Buscar o ir a… (Ctrl K)">
-        <Search size={16} aria-hidden /> <span className="nav-txt">Buscar o ir a…</span><kbd className="nav-txt">Ctrl K</kbd>
-      </button>
+      <div className="nav-arriba">
+        <button type="button" className="nav-encoger" onClick={cambiarMini} title={mini ? 'Mostrar el menú' : 'Encoger el menú'} aria-label={mini ? 'Mostrar el menú' : 'Encoger el menú'}>
+          {mini ? <PanelLeftOpen size={18} strokeWidth={1.75} aria-hidden /> : <PanelLeftClose size={18} strokeWidth={1.75} aria-hidden />}
+        </button>
+        <button type="button" className="nav-buscar" onClick={() => setBuscando(true)} title="Buscar o ir a… (Ctrl K)">
+          <Search size={16} aria-hidden /> <span className="nav-txt">Buscar o ir a…</span><kbd className="nav-txt">Ctrl K</kbd>
+        </button>
+      </div>
       {grupos.map((g) => {
         const solo = g.links.length === 1;
         const tieneActivo = g.links.some((l) => activo(l.href));
@@ -148,9 +153,6 @@ export default function Navegacion({ nombre, rol = 'admin', plataforma = false, 
         <InstalarApp />
         <button type="button" className="nav-btn nav-tema" onClick={cambiarTema} title={oscuro ? 'Modo claro' : 'Modo oscuro'}>
           {oscuro ? <Sun size={16} strokeWidth={1.75} className="icono" aria-hidden /> : <Moon size={16} strokeWidth={1.75} className="icono" aria-hidden />}<span className="nav-txt">{oscuro ? 'Modo claro' : 'Modo oscuro'}</span>
-        </button>
-        <button type="button" className="nav-btn nav-mini" onClick={cambiarMini} title={mini ? 'Mostrar el menú' : 'Encoger el menú'}>
-          {mini ? <PanelLeftOpen size={16} strokeWidth={1.75} className="icono" aria-hidden /> : <PanelLeftClose size={16} strokeWidth={1.75} className="icono" aria-hidden />}<span className="nav-txt">Encoger menú</span>
         </button>
         <Link href="/configuracion" className="sidebar-usuario" title="Mi cuenta · Google Drive" style={{ textDecoration: 'none', color: 'inherit' }}>
           <div className="avatar">{ini || <User size={16} />}</div><div className="nav-txt">{nombre}<div style={{ fontSize: 11, opacity: .7 }}>{{ admin: 'Administrador', psicologo: 'Psicólogo', recepcion: 'Recepción' }[rol] || ''} · Mi cuenta</div></div>
