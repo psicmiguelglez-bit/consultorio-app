@@ -1441,3 +1441,5 @@ html.menu-mini .nav-grupo-links { padding-left: 0; }
 html.oscuro .rec-panel { background: var(--surface); border-color: #2a3341; }
 html.oscuro .rec-tit { color: #dbe2ea; } html.oscuro .rec-tabla td { border-color: #232b37; } html.oscuro .rec-tabla tr.pide td { background: #2a1d12; }
 html.oscuro .rec-chip.ok { background: #12301f; color: #6ee7a0; } html.oscuro .rec-chip.cambio { background: #3a2412; color: #fdba74; } html.oscuro .rec-chip.espera { background: #1c2430; color: #a9b4c2; }
+.ag-cfg-sw { display: flex !important; align-items: center; gap: 8px; font-weight: 500 !important; margin: 12px 0 4px !important; }
+.ag-cfg-sw input { width: 18px; height: 18px; }
