@@ -5,7 +5,7 @@ import { crearClienteNavegador } from '@/lib/supabase/client';
 import { miConsultorio } from '@/lib/consultorio';
 
 /* Configuración del link de «Agenda en línea» (solo administrador). Se guarda en ajustes → 'agenda_publica'. */
-type Cfg = { activo: boolean; token: string; dias: number[]; desde: string; hasta: string; duracion: number; anticip: number; anamnesis: boolean };
+type Cfg = { activo: boolean; token: string; dias: number[]; desde: string; hasta: string; duracion: number; anticip: number; anamnesis: boolean; titulo?: string; direccion?: string; descripcion?: string };
 const DIAS = [['1', 'L'], ['2', 'M'], ['3', 'Mi'], ['4', 'J'], ['5', 'V'], ['6', 'S'], ['7', 'D']];
 const nuevoToken = () => { const a = new Uint8Array(16); crypto.getRandomValues(a); return Array.from(a, (b) => b.toString(16).padStart(2, '0')).join(''); };
 const BASE: Cfg = { activo: false, token: '', dias: [1, 2, 3, 4, 5], desde: '09:00', hasta: '19:00', duracion: 60, anticip: 12, anamnesis: true };
@@ -16,6 +16,7 @@ export default function AgendaEnLineaConfig() {
   const [c, setC] = useState<Cfg>(BASE);
   const [cid, setCid] = useState('');
   const [msg, setMsg] = useState('');
+  const [guardado, setGuardado] = useState(false);
   useEffect(() => { miConsultorio().then((m) => { setAdmin(m.rol === 'admin'); setCid(m.consultorio_id); }).catch(() => {}); }, []);
   const abrir = async () => {
     setAbierto(true); setMsg('');
@@ -26,7 +27,7 @@ export default function AgendaEnLineaConfig() {
     const v = { ...n, token: n.token || nuevoToken() };
     const { error } = await crearClienteNavegador().from('ajustes').upsert({ consultorio_id: cid, clave: 'agenda_publica', valor: v, actualizado: new Date().toISOString() });
     if (error) { setMsg('No se pudo guardar: ' + error.message); return; }
-    setC(v); setMsg('Guardado.');
+    setC(v); setMsg('Guardado.'); setGuardado(true);
   };
   if (!admin) return null;
   const link = c.token ? location.origin + '/agendar/' + c.token : '';
@@ -47,9 +48,26 @@ export default function AgendaEnLineaConfig() {
             <div><label>Duración de cada cita</label><select value={c.duracion} onChange={(e) => setC({ ...c, duracion: Number(e.target.value) })}>{[30, 45, 50, 60, 90, 120].map((m) => <option key={m} value={m}>{m} minutos</option>)}</select></div>
             <div><label>Agendar con anticipación de</label><select value={c.anticip} onChange={(e) => setC({ ...c, anticip: Number(e.target.value) })}>{[2, 4, 12, 24, 48].map((h) => <option key={h} value={h}>{h} horas</option>)}</select></div>
           </div>
+          <label>Nombre que verá el cliente</label>
+          <input value={c.titulo || ''} placeholder="Ej.: Psic. Miguel González" onChange={(e) => setC({ ...c, titulo: e.target.value })} />
+          <label>Dirección</label>
+          <input value={c.direccion || ''} placeholder="Calle, número, colonia, ciudad" onChange={(e) => setC({ ...c, direccion: e.target.value })} />
+          <label>Información para el cliente</label>
+          <textarea value={c.descripcion || ''} maxLength={800} placeholder="Qué ofrece, costo de la consulta, formas de pago, qué traer…" onChange={(e) => setC({ ...c, descripcion: e.target.value })} />
           <label className="ag-cfg-sw"><input type="checkbox" checked={c.anamnesis} onChange={(e) => setC({ ...c, anamnesis: e.target.checked })} /> A los clientes nuevos darles su anamnesis al terminar</label>
           <button className="boton" onClick={() => guardar(c)}>Guardar horario</button>
           {msg && <p className="mutado" style={{ marginTop: 8 }}>{msg}</p>}
+          {guardado && (<div className="ag-cfg-guia">
+            <b>¿Qué es este link y qué hago con él?</b>
+            <ol>
+              <li><b>Es su agenda abierta para clientes nuevos.</b> Quien lo abra ve los horarios libres de esta semana y la siguiente, como en Google Calendar, y solo puede escoger los que usted tiene disponibles.</li>
+              <li><b>Mándelo</b> por WhatsApp a la persona que le pide cita (botón «Mandar por WhatsApp»), o cópielo para ponerlo en Facebook o en su página.</li>
+              <li><b>El cliente escoge día y hora</b>, dice si es la primera vez que viene y llena sus datos. Si es nuevo, al terminar se le abre su <b>anamnesis</b> para llenarla antes de la cita.</li>
+              <li><b>La cita aparece sola en su Agenda</b>, ya confirmada. Si es nuevo, también se crea su expediente con su ID; usted solo le asigna el psicólogo.</li>
+              <li>Un día antes, mándele su recordatorio desde el panel <b>Recordatorios</b>.</li>
+            </ol>
+            <p className="mutado">{c.activo ? 'El link está activo.' : 'Ojo: el link está apagado. Márquelo como activo para que funcione.'} Si alguna vez quiere que deje de funcionar, apáguelo o pida un «Link nuevo».</p>
+          </div>)}
           {link && (<div className="seccion" style={{ marginTop: 14 }}>
             <b>Su link</b><div style={{ wordBreak: 'break-all', fontSize: 13, margin: '6px 0 10px' }}>{link}</div>
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
