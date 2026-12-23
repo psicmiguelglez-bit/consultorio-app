@@ -19,6 +19,7 @@ export const NOVEDADES: Entrega[] = [
       { t: 'Seis protocolos nuevos de «cómo diagnosticar» (6 a 18 años, DSM-5-TR): ansiedad, depresión, conducta (TND/TC), trauma y estrés, TOC y tics; cada uno con sesiones, pruebas, precauciones y decisiones.', centro: true },
       { t: 'Agenda: se quitó el botón «Agendar cita»; se agenda tocando un espacio libre.' },
       { t: 'Pruebas del paciente: en preescolar (3 y 4 años) con atención o conducta se sugiere el Conners abreviado de padres y de maestros; desde los 16 años con sospecha de autismo, el cuestionario TEA adultos (AQ-10 y, si sale alto, AQ + EQ + CAT-Q).' },
+      { t: 'Ruta clínica con BATERÍA MÍNIMA: el paquete sugerido ahora es CBCL (casa) + SDQ (escuela) + una prueba por hipótesis (SNAP-IV para TDAH, SRS-2 para TEA, Vineland-3 para DI, CMAS-R o CDI para lo emocional). Contador con tope recomendado de 7, botón para quitar las pendientes que ya no hacen falta, y «＋ Otra escala» pide escribir para qué.' },
       { t: 'Inicio: botones «🔔 Recordatorios» (abre la lista de citas de mañana para mandar el recordatorio) y «Cliente nuevo» (link de la agenda en línea para mandarlo por WhatsApp). Los recordatorios salen de la Agenda.' },
       { t: 'Se retiró el «Modo presentación» del encabezado (no se usaba).' },
       { t: 'Prueba: «Menú arriba» (al final del menú lateral) pone el menú en horizontal, con los grupos como listas desplegables; con el botón de la derecha regresa a la izquierda.' },

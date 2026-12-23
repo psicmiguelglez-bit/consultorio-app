@@ -536,7 +536,9 @@ var RU_TANDAS = [[1, 'Tanda 1 · deciden las hipótesis principales', 'Entregar 
   [3, 'Tanda 3 · solo si hay sospecha', 'Se decide al terminar WISC y NEUROPSI'], [0, 'En sesión · aplicación directa', 'La aplicas tú']];
 function ruTandaDe(inst, inf, paq) {
   if (inf === 'Aplicación directa') return 0;
-  if (paq === 'base') return (inst === 'SNAP-IV' || inst === 'CBCL' || inst === 'DSM-5 Nivel 1') ? 1 : 2;   // v8.31: DSM-5 Nivel 1 de padres y autoinforme en la tanda 1
+  // v8.38 batería mínima: tanda 1 = núcleo (CBCL, SDQ maestro) + SNAP-IV; tanda 2 = la prueba de cada hipótesis; tanda 3 = agregadas a mano
+  if (paq === 'base' || inst === 'SNAP-IV') return 1;
+  if (paq === 'hipótesis') return 2;
   return 3;
 }
 function ruTandaEsc(x) { return x.Tanda === '' || x.Tanda === undefined || x.Tanda === null || isNaN(Number(x.Tanda)) ? ruTandaDe(x.Instrumento, x.Informante, x.Paquete) : Number(x.Tanda); }
@@ -544,33 +546,51 @@ function ruEscalasDe(caso, inst) {
   return (caso.Escalas || []).filter(function (e) { return e.Instrumento === inst && (e.Estado === 'DEVUELTA' || e.Estado === 'CALIFICADA'); });
 }
 
+/* v8.38 · BATERÍA MÍNIMA (dic 2026): cada escala entra solo si responde una pregunta que cambia la decisión.
+   Núcleo: un cuestionario amplio de casa (CBCL) y uno de la escuela (SDQ maestro) + WISC/WAIS + NEUROPSI (aplicación directa).
+   Por hipótesis se agrega UNA prueba específica. Todo lo demás es opcional con «＋ Otra escala» y hay que escribir para qué. */
+var RU_TOPE_ESCALAS = 7;
 function ruEscalasSugeridas(caso) {
-  var e = ruEdad(caso), d1 = ruD(caso, 'S1'), hip = ruHipotesis(caso).estado;
+  var e = ruEdad(caso), hip = ruHipotesis(caso).estado, menor = e === null || e < 18;
   var L = [];
   function add(inst, inf, paq, porque) { L.push({ Instrumento: inst, Informante: inf, Paquete: paq, porque: porque, Tanda: ruTandaDe(inst, inf, paq) }); }
-  add('SNAP-IV', 'Padres', 'base', 'Paquete base'); add('SNAP-IV', 'Maestro', 'base', 'Paquete base');
-  add('CBCL', 'Padres', 'base', 'Paquete base');
-  add('SDQ', 'Padres', 'base', 'Paquete base'); add('SDQ', 'Maestro', 'base', 'Paquete base');
-  if (e !== null && e >= 11 && e < 18) add('SDQ', 'Autoinforme', 'base', 'Voz del adolescente (11 a 17)');
-  if (e === null || (e >= 6 && e < 18)) add('DSM-5 Nivel 1', 'Padres', 'base', 'Barrido de 12 dominios de síntomas (DSM-5-TR)');
-  if (e !== null && e >= 11 && e < 18) add('DSM-5 Nivel 1', 'Autoinforme', 'base', 'Barrido de síntomas contestado por el adolescente (11 a 17)');
-  add('BRIEF-2', 'Padres', 'base', 'Paquete base'); add('BRIEF-2', 'Maestro', 'base', 'Paquete base');
-  if (e !== null && e >= 6 && ruEscalasDe(caso, 'BRIEF-2').some(function (x) { return (ruNum((x.Resultado || {}).tmax) || 0) >= 65; })) add('BANFE-2', 'Aplicación directa', 'hipótesis', 'BRIEF-2 alto: medir las funciones ejecutivas de forma directa (rama E)');   // v8.22
-  if (e !== null && e >= 3 && e < 6) add('BANPE', 'Aplicación directa', 'base', 'Batería neuropsicológica para preescolares (3 a 5 años 11 meses)');   // v8.21
-  if (e !== null && e >= 11) add('BRIEF-2', 'Autoinforme', 'base', 'Autoinforme (11 a 18)');
-  if (hip.H6 === '↑') { add('SRS-2', 'Padres', 'hipótesis', 'Dificultad social, intereses o rigidez (H6)'); add('SRS-2', 'Maestro', 'hipótesis', 'Segundo informante para la rama TEA'); if (e === null || e >= 4) add('SCQ', 'Padres', 'hipótesis', 'Historia del desarrollo social (SCQ, toda la vida)'); }
-  if (ruSi(d1.s1_sensorial)) add('Perfil Sensorial 2', 'Padres', 'hipótesis', 'Reacciones sensoriales que imitan TDAH o ansiedad');
-  if (hip.H4 === '↑') { add('Vineland-3', 'Padres', 'hipótesis', 'Rendimiento global bajo o dudas de autonomía (H4)'); add('ABAS-3', 'Maestro', 'hipótesis', 'Conducta adaptativa en la escuela'); }
+  // Núcleo (niños y adolescentes): casa + escuela
+  if (menor && (e === null || e >= 4)) add('CBCL', 'Padres', 'base', 'Núcleo: panorama amplio de casa (comorbilidad y diagnóstico diferencial)');
+  if (menor && (e === null || e >= 4)) add('SDQ', 'Maestro', 'base', 'Núcleo: la mirada de la escuela (segundo contexto)');
+  if (e !== null && e >= 3 && e < 6) add('BANPE', 'Aplicación directa', 'base', 'Batería neuropsicológica para preescolares (3 a 5 años 11 meses)');
+  // Una prueba específica por hipótesis
+  if (menor && (e === null || e >= 6) && hip.H1 !== '↓') { add('SNAP-IV', 'Padres', 'hipótesis', 'TDAH: síntomas del criterio A en casa'); add('SNAP-IV', 'Maestro', 'hipótesis', 'TDAH: síntomas en la escuela (criterio C, dos contextos)'); }
+  if (hip.H6 === '↑') { add('SRS-2', 'Padres', 'hipótesis', 'TEA: dificultad social, intereses o rigidez (H6)'); if (menor) add('SRS-2', 'Maestro', 'hipótesis', 'TEA: segundo informante'); }
+  if (hip.H4 === '↑') add('Vineland-3', 'Padres', 'hipótesis', 'Discapacidad intelectual: conducta adaptativa (H4)');
   if (hip.H5 === '↑') {
-    if (e !== null && e >= 14) add('LSB-50', 'Autoinforme', 'hipótesis', 'Malestar emocional en adolescente mayor');
-    if (e !== null && e >= 7 && e < 18) add('CDI', 'Autoinforme', 'opcional', 'Síntomas depresivos (prueba del centro)');
-    if (e !== null && e >= 8 && e < 19) add('SCARED', 'Padres', 'opcional', 'Ansiedad desde los padres, por subtipos (separación, social, generalizada, pánico, escolar)');   // v8.26
-    if (e !== null && e >= 8 && e < 19) add('SCARED', 'Autoinforme', 'opcional', 'Ansiedad contada por el niño o adolescente: se compara con la versión de los padres');   // v8.31
-    if (e !== null && e < 19) add('CMAS-R', 'Autoinforme', 'opcional', 'Ansiedad (prueba del centro, 6 a 19 años)'); else add('AMAS-A', 'Autoinforme', 'opcional', 'Ansiedad en adultos (prueba del centro)');
+    var cb = ruEscalasDe(caso, 'CBCL').map(function (x) { return x.Resultado || {}; })[0] || {};
+    var dep = (ruNum(cb.t_ansdep) || 0) >= 65 || (ruNum(cb.t_ret) || 0) >= 65;
+    if (!menor) add('AMAS-A', 'Autoinforme', 'hipótesis', 'Emocional: ansiedad en adultos');
+    else if (dep && e !== null && e >= 7) add('CDI', 'Autoinforme', 'hipótesis', 'Emocional: el CBCL marca ánimo bajo o retraimiento');
+    else if (e === null || e >= 6) add('CMAS-R', 'Autoinforme', 'hipótesis', 'Emocional: ansiedad contada por el propio niño o adolescente');
   }
   return L;
 }
-
+// Escalas pendientes (sin entregar) que ya no están en la batería mínima
+function ruPendientesFuera(c) {
+  var sug = ruEscalasSugeridas(c);
+  return (c.Escalas || []).filter(function (x) { return x.Estado === 'PENDIENTE' && x.Paquete !== 'manual' && !sug.some(function (s) { return s.Instrumento === x.Instrumento && s.Informante === x.Informante; }); });
+}
+function ruLimpiarPendientes() {
+  var c = RU.caso, X = ruPendientesFuera(c);
+  if (!X.length) return;
+  if (!confirm('Se marcarán «No aplica» ' + X.length + ' escala(s) que todavía no se entregan y que ya no pide la batería mínima:\n\n' + X.map(function (x) { return '• ' + x.Instrumento + ' (' + x.Informante + ')'; }).join('\n') + '\n\nLas que ya se entregaron o contestaron no se tocan.')) return;
+  X.forEach(function (x) { x.Estado = 'NO_APLICA'; x.Notas = (x.Notas ? x.Notas + ' · ' : '') + 'Fuera de la batería mínima (' + ruHoy() + ')'; });
+  RU.dirty = true; ruGuardarEscalas(function () { ruPintarCaso(); }); ruToast(X.length + ' escala(s) marcadas «No aplica»', 'success');
+}
+function ruContadorEscalas(c) {
+  var n = {}; (c.Escalas || []).forEach(function (x) { if (x.Estado !== 'NO_APLICA') n[x.Instrumento] = 1; });
+  var k = Object.keys(n).length, sobra = k > RU_TOPE_ESCALAS, fuera = ruPendientesFuera(c).length;
+  return '<div class="ru-card" style="margin-bottom:10px;border-left:5px solid ' + (sobra ? '#d64545' : '#2e9e5b') + ';border-radius:0">' +
+    '<b>' + k + ' instrumento(s) de cuestionario en este caso</b> <span class="ru-mini">· recomendado: hasta ' + RU_TOPE_ESCALAS + ', además de WISC/WAIS y NEUROPSI</span>' +
+    (sobra ? '<div class="ru-mini" style="margin-top:4px">Son más de los necesarios. Cada escala debe responder una pregunta que cambie la decisión; las demás, márquelas «No aplica».</div>' : '') +
+    (fuera ? '<div style="margin-top:6px"><button class="ru-btn sm" onclick="ruLimpiarPendientes()">🧹 Quitar ' + fuera + ' pendiente(s) que ya no pide la batería mínima</button></div>' : '') + '</div>';
+}
 /* ---------- Hipótesis: ficha del Anexo 2 ---------- */
 function ruHipotesis(caso) {
   var e = ruEdad(caso), u = ruUmbralTDAH(e);
@@ -1716,8 +1736,9 @@ function ruVistaEscalas() {
     '<button class="ru-btn sm" onclick="ruGenerarPaquete()">＋ Paquete sugerido</button>' +
     '<button class="ru-btn sm" onclick="ruAgregarEscala()">＋ Otra escala</button>' +
     '<button class="ru-btn sm pri" onclick="ruGuardarEscalas()">💾 Guardar escalas</button></span></h4><div class="ru-body">' +
-    '<p class="ru-mini">Se entregan por tandas para que nadie conteste todo de golpe: la tanda 1 en la Sesión 1, la tanda 2 una semana después y la tanda 3 solo si al terminar WISC y NEUROPSI hay una sospecha que la justifique. ' +
+    '<p class="ru-mini"><b>Batería mínima:</b> CBCL (casa) y SDQ (escuela), más una prueba específica por hipótesis (SNAP-IV si se sospecha TDAH, SRS-2 si TEA, Vineland-3 si DI, CMAS-R o CDI si emocional). Cualquier otra se agrega con «＋ Otra escala» y diciendo para qué. Se entregan por tandas para que nadie conteste todo de golpe: la tanda 1 en la Sesión 1, la tanda 2 una semana después y la tanda 3 solo si al terminar WISC y NEUROPSI hay una sospecha que la justifique. ' +
     'Si la escala existe en tus programas de Drive, usa <b>⇩ Traer de mi programa</b> (busca por el ID del paciente <b>' + ruEsc(c.PatientID) + '</b> o por su nombre).</p></div></div>';
+  if (L.length) h += ruContadorEscalas(c);   // v8.38
   if (L.length) h += ruPanorama(c);   // v8.36
   if (L.length) h += ruPanelTandas(c);   // v8.23
   if (!L.length) return h + '<div class="ru-card ru-empty">No hay escalas registradas. Pulsa <b>Paquete sugerido</b> (se arma con la historia de la Sesión 1).</div>';
@@ -1966,13 +1987,16 @@ function ruGenerarPaquete() {
 function ruAgregarEscala() {
   ruModal('<h3>Agregar escala</h3><div class="ru-form"><div class="ru-f"><label>Instrumento</label><select class="ru-in" id="ru-ae-i" onchange="var f=ruFichaDe(this.value);document.getElementById(\'ru-ae-d\').textContent=f?f.corto+\' · \'+f.edad:\'\'">' + Object.keys(RU_ESCALAS).map(function (k) { return '<option>' + ruEsc(k) + '</option>'; }).join('') + '</select></div>' +
     '<div class="ru-f"><label>Informante</label><select class="ru-in" id="ru-ae-f">' + RU_INFORMANTES.map(function (o) { return '<option>' + o + '</option>'; }).join('') + '</select></div></div>' +
+    '<div class="ru-f" style="margin-top:8px"><label>¿Para qué la agrega? <span style="color:#d64545">*</span></label><input class="ru-in" id="ru-ae-p" placeholder="Qué pregunta responde que las demás no (ej.: descartar TEA porque la SRS-2 salió dudosa)"></div>' +
     '<p class="ru-mini" id="ru-ae-d" style="margin-top:8px">' + ruEsc((ruFichaDe(Object.keys(RU_ESCALAS)[0]) || {}).corto || '') + '</p>' +
     '<div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px"><button class="ru-btn" onclick="ruCerrarModal()">Cancelar</button><button class="ru-btn pri" onclick="ruConfirmarEscala()">Agregar</button></div>');
 }
 function ruConfirmarEscala() {
   var c = RU.caso, hoy = ruHoy(); c.Escalas = c.Escalas || [];
   var instA = document.getElementById('ru-ae-i').value, infA = document.getElementById('ru-ae-f').value;
-  c.Escalas.push({ Instrumento: instA, Informante: infA, Paquete: 'manual', Tanda: infA === 'Aplicación directa' ? 0 : 3, Estado: 'ENVIADA', FechaEnvio: hoy, FechaLimite: addDias(hoy, 7), Resultado: {}, Notas: '' });
+  var para = (document.getElementById('ru-ae-p').value || '').trim();
+  if (para.length < 8) { ruToast('Escriba para qué agrega esta escala (qué decisión le ayuda a tomar)', 'info'); document.getElementById('ru-ae-p').focus(); return; }
+  c.Escalas.push({ Instrumento: instA, Informante: infA, Paquete: 'manual', Tanda: infA === 'Aplicación directa' ? 0 : 3, Estado: 'ENVIADA', FechaEnvio: hoy, FechaLimite: addDias(hoy, 7), Resultado: {}, Notas: 'Para qué: ' + para });
   ruCerrarModal(); RU.dirty = true; ruGuardarEscalas(function () { ruPintarCaso(); });
 }
 function ruQuitarEscala(i) { if (!confirm('¿Quitar esta escala del caso?')) return; RU.caso.Escalas.splice(i, 1); RU.dirty = true; ruGuardarEscalas(function () { ruPintarCaso(); }); }
