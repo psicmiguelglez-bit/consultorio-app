@@ -537,7 +537,7 @@ var RU_TANDAS = [[1, 'Tanda 1 · deciden las hipótesis principales', 'Entregar 
 function ruTandaDe(inst, inf, paq) {
   if (inf === 'Aplicación directa') return 0;
   // v8.38 batería mínima: tanda 1 = núcleo (CBCL, SDQ maestro) + SNAP-IV; tanda 2 = la prueba de cada hipótesis; tanda 3 = agregadas a mano
-  if (paq === 'base' || inst === 'SNAP-IV') return 1;
+  if (paq === 'base' || inst === 'SNAP-IV' || (inst === 'Conners' && paq === 'hipótesis')) return 1;
   if (paq === 'hipótesis') return 2;
   return 3;
 }
@@ -560,6 +560,7 @@ function ruEscalasSugeridas(caso) {
   if (e !== null && e >= 3 && e < 6) add('BANPE', 'Aplicación directa', 'base', 'Batería neuropsicológica para preescolares (3 a 5 años 11 meses)');
   // Una prueba específica por hipótesis
   if (menor && (e === null || e >= 6) && hip.H1 !== '↓') { add('SNAP-IV', 'Padres', 'hipótesis', 'TDAH: síntomas del criterio A en casa'); add('SNAP-IV', 'Maestro', 'hipótesis', 'TDAH: síntomas en la escuela (criterio C, dos contextos)'); }
+  if (e !== null && e >= 3 && e < 6 && hip.H1 !== '↓') add('Conners', 'Padres', 'hipótesis', 'Atención o conducta en preescolar (el SNAP-IV es desde los 6)');
   if (hip.H6 === '↑') { add('SRS-2', 'Padres', 'hipótesis', 'TEA: dificultad social, intereses o rigidez (H6)'); if (menor) add('SRS-2', 'Maestro', 'hipótesis', 'TEA: segundo informante'); }
   if (hip.H4 === '↑') add('Vineland-3', 'Padres', 'hipótesis', 'Discapacidad intelectual: conducta adaptativa (H4)');
   if (hip.H5 === '↑') {

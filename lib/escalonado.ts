@@ -110,85 +110,34 @@ export function planEscalonado(edad: number | null, afect: Set<Afectacion>, esca
   const A = (a: Afectacion) => afect.has(a);
   const adulto = e !== null && e >= 18;
 
-  // ===================== Nivel 1 · tamizaje (máximo 2 por informante) =====================
-  // Padres: un barrido amplio + la preocupación principal
+  // dic 2026 · BATERÍA MÍNIMA (igual que el «Paquete sugerido» de la Ruta): cada escala entra solo si responde una pregunta
+  // que cambia la decisión. Las demás se agregan a mano en la Ruta con «＋ Otra escala» diciendo para qué.
+  // ===================== Nivel 1 · núcleo: casa + escuela =====================
   if (!adulto) {
-    if (entre(6, 18)) add('CBCL', 'Padres', 1, 'Barrido amplio: no perder comorbilidades (ansiedad, ánimo, conducta, atención)');
-    else if (entre(4, 17)) add('SDQ', 'Padres', 1, 'Barrido breve (en menores de 6 sustituye a la CBCL)');
-    if ((A('ATENCION') || A('CONDUCTA')) && entre(5, 18)) add('SNAP-IV', 'Padres', 1, A('ATENCION') ? 'Síntomas de TDAH desde casa' : 'Síntomas oposicionistas y de TDAH desde casa');
-    else if (A('SOCIAL') && entre(4, 99)) add('SCQ', 'Padres', 1, 'Tamizaje de autismo por historia del desarrollo (corte 15)');
-    else if (A('SOCIAL') && e !== null && e >= 1.33 && e <= 2.5) add('M-CHAT-R/F', 'Padres', 1, 'Tamizaje de autismo en niños pequeños');
-    else if (A('EMOCIONAL') && entre(8, 18)) add('SCARED', 'Padres', 1, 'Ansiedad por subtipos desde los padres');
-    else if (A('SENSORIAL') && entre(0, 14.99)) add('Perfil Sensorial 2', 'Padres', 1, 'Reacciones sensoriales señaladas en el motivo');
-    // Si hay atención Y autismo, el SCQ entra igual (corto y decisivo)
-    if ((A('ATENCION') || A('CONDUCTA')) && A('SOCIAL') && entre(4, 99)) add('SCQ', 'Padres', 1, 'Tamizaje de autismo por historia del desarrollo (corte 15)');
-    // Preescolar (3 a 4 años): el SNAP-IV empieza a los 5; el Conners abreviado de padres cubre desde los 3
-    if ((A('ATENCION') || A('CONDUCTA')) && e !== null && e >= 3 && e < 5) add('Conners', 'Padres', 1, 'Atención o conducta en preescolar: Conners abreviado de padres (el SNAP-IV es desde los 5 años)');
-  }
-  // Trauma: puede imitar al TDAH y a la conducta (CATS, uso libre)
-  if ((A('ATENCION') || A('CONDUCTA') || A('EMOCIONAL')) && e !== null && e >= 7 && e <= 17) {
-    add('CATS', 'Padres', 1, 'Descartar trauma: puede verse como inatención, inquietud o explosiones (CATS 15 o más pide entrevista de trauma)');
-    if (e >= 11) add('CATS', 'Autoinforme', 1, 'El adolescente reporta mejor lo que vivió y lo que siente');
-  }
-  // Sueño: dormir mal imita la inatención
-  if (A('ATENCION') && e !== null && e >= 3 && e <= 17) add('Hábitos de sueño', 'Padres', 1, 'Descartar que el mal dormir, el ronquido o las pantallas expliquen la inatención');
-  // Preescolar en la escuela: forma de maestros del Conners (4 a 12 años)
-  if ((A('ATENCION') || A('CONDUCTA')) && e !== null && e >= 4 && e < 5) add('Conners', 'Maestro', 1, 'El TDAH tiene que verse en dos ambientes: Conners de maestros en preescolar');
-  // Maestro: solo lo indispensable
-  if (!adulto && entre(5, 18)) {
-    if (A('ATENCION') || A('CONDUCTA')) add('SNAP-IV', 'Maestro', 1, 'El TDAH tiene que verse en dos ambientes: la escuela');
-    if (entre(4, 17)) add('SDQ', 'Maestro', 1, 'Barrido breve desde la escuela (conducta, compañeros, emocional)');
-  }
-  // Paciente: solo desde los 7 años y lo que se puede contestar solo
-  if (e !== null && e >= 11) add('DSM-5 Nivel 1', 'Autoinforme', 1, e >= 18 ? 'Barrido de síntomas del adulto y alerta de riesgo' : 'Barrido de síntomas contestado por el adolescente y alerta de riesgo');
-  if (A('EMOCIONAL')) {
-    if (entre(7, 17)) add('CDI', 'Autoinforme', 1, 'Síntomas depresivos desde el propio niño o adolescente');
-    else if (entre(6, 6.99)) add('CMAS-R', 'Autoinforme', 1, 'Ansiedad desde el propio niño');
-    else if (adulto) add('LSB-50', 'Autoinforme', 1, 'Malestar emocional en el adulto');
+    if (entre(4, 18)) add('CBCL', 'Padres', 1, 'Núcleo: panorama amplio de casa (comorbilidad y diagnóstico diferencial)');
+    if (entre(4, 17)) add('SDQ', 'Maestro', 1, 'Núcleo: la mirada de la escuela (segundo contexto)');
+    if ((A('ATENCION') || A('CONDUCTA')) && entre(6, 18)) {
+      add('SNAP-IV', 'Padres', 1, A('ATENCION') ? 'TDAH: síntomas del criterio A en casa' : 'Oposición y TDAH desde casa');
+      add('SNAP-IV', 'Maestro', 1, 'TDAH: el criterio C pide dos contextos (la escuela)');
+    }
+    if ((A('ATENCION') || A('CONDUCTA')) && e !== null && e >= 3 && e < 6) add('Conners', 'Padres', 1, 'Atención o conducta en preescolar (el SNAP-IV es desde los 6 en la Ruta)');
   }
   if (adulto && A('ATENCION')) add('ASRS-V1.1', 'Autoinforme', 1, 'Tamizaje de TDAH en adultos (parte A)');
-  // Autismo desde los 16 años: cuestionario TEA adultos (AQ-10 primero; si sale 6 o más, AQ + EQ + CAT-Q)
   if (A('SOCIAL') && e !== null && e >= 16) add('AQ', 'Autoinforme', 1, 'Cuestionario de autismo (TEA adultos): AQ-10 primero; si sale 6 o más, el AQ completo con EQ y CAT-Q (mismo programa)');
 
-  // ===================== Nivel 2 · solo si el tamizaje salió alto =====================
-  const tdahAlto = alto('SNAP-IV') || algunoNum('CBCL', 't_aten', 67) || r('SDQ', 'hiper').includes('anormal');
-  if (tdahAlto) {
-    add('BRIEF-2', 'Padres', 2, 'El tamizaje de atención salió alto: ver cómo fallan las funciones ejecutivas en casa');
-    add('BRIEF-2', 'Maestro', 2, 'Funciones ejecutivas en la escuela (segundo informante)');
-    if (e !== null && e >= 11) add('BRIEF-2', 'Autoinforme', 2, 'La mirada del propio adolescente');
-    const snapP = alto('SNAP-IV', 'Padres'), snapM = alto('SNAP-IV', 'Maestro');
-    if (de('SNAP-IV').filter(devuelta).length >= 2 && snapP !== snapM) add('Conners', snapP ? 'Maestro' : 'Padres', 2, 'Casa y escuela no coinciden en SNAP-IV: segunda escala para desempatar');
+  // ===================== Nivel 2 · una prueba por hipótesis, solo si hace falta =====================
+  const socialAlto = A('SOCIAL') || algunoNum('CBCL', 't_social', 67) || r('SDQ', 'pares').includes('anormal');
+  if (socialAlto && !adulto && entre(2.5, 18)) {
+    add('SRS-2', 'Padres', 2, 'TEA: dificultad social, intereses o rigidez');
+    add('SRS-2', 'Maestro', 2, 'TEA: segundo informante');
   }
-  if (alto('BRIEF-2') && entre(6, 80)) add('BANFE-2', 'Aplicación directa', 2, 'BRIEF-2 alto: medir las funciones ejecutivas de forma directa');
-  if (alto('BRIEF-2') && entre(7, 80)) add('Stroop', 'Aplicación directa', 2, 'Control inhibitorio (complementa a la BANFE-2)');
-
-  const socialAlto = alto('SCQ') || algunoNum('CBCL', 't_social', 67) || (A('SOCIAL') && r('SDQ', 'pares').includes('anormal'));
-  if (socialAlto) {
-    add('SRS-2', 'Padres', 2, 'El tamizaje social salió alto: medir gravedad (T ≥ 60)');
-    add('SRS-2', 'Maestro', 2, 'Segundo informante: la rama TEA se abre con T ≥ 60 en dos informantes');
-  }
-  if (alto('SRS-2')) {
-    add('Vineland-3', 'Padres', 2, 'SRS-2 alta: nivel de apoyo y conducta adaptativa');
-    add('I.D.E.A.', 'Aplicación directa', 2, 'Describir el perfil autista en 12 dimensiones para orientar la intervención');
-    if (entre(0, 14.99)) add('Perfil Sensorial 2', 'Padres', 2, 'Criterio B4 de TEA (reactividad sensorial)');
-  }
-  if (A('SENSORIAL') && entre(0, 14.99)) add('Perfil Sensorial 2', 'Padres', 2, 'Reacciones sensoriales que pueden imitar TDAH o ansiedad');
-
-  const emoAlto = algunoNum('CBCL', 't_ansdep', 67) || algunoNum('CBCL', 't_int', 60) || r('SDQ', 'emo').includes('anormal') || alto('DSM-5 Nivel 1') || alto('SCARED');
+  if (A('GLOBAL')) add('Vineland-3', 'Padres', 2, 'Discapacidad intelectual: la conducta adaptativa es indispensable si el CI sale 79 o menos');
+  const emoAlto = A('EMOCIONAL') || algunoNum('CBCL', 't_ansdep', 67) || algunoNum('CBCL', 't_int', 64) || r('SDQ', 'emo').includes('anormal');
   if (emoAlto) {
-    if (entre(7, 17)) add('CDI', 'Autoinforme', 2, 'Barrido emocional alto: síntomas depresivos desde el niño');
-    if (entre(8, 18)) add('SCARED', 'Padres', 2, 'Barrido emocional alto: ansiedad por subtipos');
-    if (entre(6, 19)) add('CMAS-R', 'Autoinforme', 2, 'Ansiedad desde el propio niño o adolescente');
-    else if (e !== null && e > 19) add('AMAS-A', 'Autoinforme', 2, 'Ansiedad en el adulto');
-  }
-  if (alto('CDI') && entre(8, 18)) add('SCARED', 'Padres', 2, 'CDI alto: revisar ansiedad asociada');
-
-  const conductaAlta = algunoNum('CBCL', 't_ext', 60) || r('SDQ', 'cond').includes('anormal');
-  if (conductaAlta && entre(3, 17)) add('Conners', 'Padres', 2, 'Conducta externalizante alta: escala de TDAH y oposicionismo');
-
-  if (A('GLOBAL') || alto('Vineland-3')) {
-    add('Vineland-3', 'Padres', 2, 'Rendimiento global bajo: la conducta adaptativa es indispensable si el CI sale 79 o menos');
-    if (entre(5, 18)) add('ABAS-3', 'Maestro', 2, 'Conducta adaptativa en la escuela');
+    const animo = algunoNum('CBCL', 't_ansdep', 65) || algunoNum('CBCL', 't_ret', 65);
+    if (adulto) add('AMAS-A', 'Autoinforme', 2, 'Emocional: ansiedad en el adulto');
+    else if (animo && entre(7, 17)) add('CDI', 'Autoinforme', 2, 'Emocional: el CBCL marca ánimo bajo o retraimiento');
+    else if (entre(6, 19)) add('CMAS-R', 'Autoinforme', 2, 'Emocional: ansiedad contada por el propio niño o adolescente');
   }
 
   // ===================== Nivel 3 · las aplica usted en consulta =====================
