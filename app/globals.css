@@ -1480,3 +1480,16 @@ html.oscuro .tn-menu { background: #1a212c; border-color: #2a3341; } html.oscuro
 .topnav { overflow: visible; flex-wrap: nowrap; }
 
 .g-pendientes { --c: #0e8fb3; } html.oscuro .g-pendientes { --c: #4cc3e6; }
+
+/* Resumen de paciente: casillas y listas de pruebas */
+.rp-checks { display: flex; flex-direction: column; gap: 6px; margin: 4px 0 12px; }
+.rp-check { display: flex !important; align-items: center; gap: 8px; font-weight: 400 !important; margin: 0 !important; }
+.rp-check input { width: 18px; height: 18px; }
+.rp-dos { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.rp-dos h3 { font-size: 15px; margin: 4px 0 6px; }
+.rp-lista { list-style: none; padding: 0; margin: 0; }
+.rp-lista li { padding: 4px 0; border-bottom: 1px solid var(--ink-100); font-size: 14px; }
+.rp-caja { display: inline-block; width: 20px; color: var(--ink-400); }
+.rp-caja.si { color: #1f8a46; }
+@media (max-width: 700px) { .rp-dos { grid-template-columns: 1fr; } }
+@media print { .rp-dos { grid-template-columns: 1fr 1fr; } }

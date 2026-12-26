@@ -14,11 +14,53 @@ type Pac = Item & {
   telefono: string | null; datos: Record<string, string> | null;
 };
 type Cita = { id: string; fecha: string; hora_inicio: string; estatus: string };
+type PruebaR = { nombre: string; quien: string; hecha: boolean; fecha?: string };
+const K_ENT = 'ResumenEntrevista';
+const K_ANA = 'ResumenAnamnesis';
+const norm = (t: string) => sinAcentos(String(t || '')).replace(/[^a-z0-9]/g, '');
 
 // Se guardan junto al historial clínico: así recepción no los ve
 const K_HIP = 'ResumenHipotesis';
 const K_NOTAS = 'ResumenNotas';
 const fecha = (iso: string) => { const t = fechaLarga(iso); return t.charAt(0).toUpperCase() + t.slice(1); };
+
+/** Pruebas del paciente desde la Ruta (escalas y puntajes directos) y las pruebas en línea. Si algo no se puede leer, se omite. */
+async function cargarPruebas(pid: string): Promise<{ lista: PruebaR[]; ent: boolean; ana: boolean }> {
+  const sb = crearClienteNavegador(), L: PruebaR[] = [];
+  let ent = false, ana = false;
+  const poner = (nombre: string, quien: string, hecha: boolean, f?: string) => {
+    const k = norm(nombre) + '|' + norm(quien), y = L.find((x) => norm(x.nombre) + '|' + norm(x.quien) === k);
+    if (y) { if (hecha && !y.hecha) { y.hecha = true; y.fecha = f; } return; }
+    L.push({ nombre, quien, hecha, fecha: f });
+  };
+  const corta = (f?: string | null) => (f ? new Date(String(f).length <= 10 ? f + 'T12:00:00' : f).toLocaleDateString('es-MX', { day: 'numeric', month: 'short', year: 'numeric' }) : undefined);
+  try {
+    const { data: casos } = await sb.from('ruta_casos').select('id').eq('paciente_id', pid).order('fecha_apertura', { ascending: false });
+    const ids = (casos || []).map((c: { id: string }) => c.id);
+    if (ids.length) {
+      const [ses, esc, pun] = await Promise.all([
+        sb.from('ruta_sesiones').select('sesion, estado').in('caso_id', ids),
+        sb.from('ruta_escalas').select('instrumento, informante, estado, fecha_devolucion, fecha_envio').in('caso_id', ids).order('orden'),
+        sb.from('ruta_puntajes').select('prueba, fecha').in('caso_id', ids),
+      ]);
+      ent = (ses.data || []).some((x: { sesion: string; estado: string }) => x.sesion === 'S1' && (x.estado === 'COMPLETA' || x.estado === 'OMITIDA'));
+      (esc.data || []).forEach((x: { instrumento: string; informante: string; estado: string; fecha_devolucion: string | null }) => {
+        if (!x.instrumento || x.estado === 'NO_APLICA') return;
+        poner(x.instrumento, x.informante || '', x.estado === 'DEVUELTA' || x.estado === 'CALIFICADA', corta(x.fecha_devolucion));
+      });
+      (pun.data || []).forEach((x: { prueba: string; fecha: string }) => { if (x.prueba) poner(x.prueba, 'Aplicación directa', true, corta(x.fecha)); });
+    }
+  } catch { /* sin acceso a la Ruta (p. ej. recepción) */ }
+  try {
+    const { data: env } = await sb.from('pruebas_envios').select('prueba, informante, estado, contestado_en').eq('paciente_id', pid).order('creado_en');
+    (env || []).forEach((x: { prueba: string; informante: string; estado: string; contestado_en: string | null }) => {
+      const hecha = x.estado === 'CONTESTADO';
+      if (/anamnesis/i.test(x.prueba)) { if (hecha) ana = true; return; }
+      poner(x.prueba.replace(/^Brújula · /, ''), x.informante || '', hecha, corta(x.contestado_en));
+    });
+  } catch { /* */ }
+  return { lista: L, ent, ana };
+}
 
 /** Resumen de paciente: datos generales de cualquier paciente (el de neuropsicología es aparte, en la Ruta). */
 export default function ResumenPaciente({ id }: { id: string }) {
@@ -31,6 +73,10 @@ export default function ResumenPaciente({ id }: { id: string }) {
   const [notas, setNotas] = useState('');
   const [guardado, setGuardado] = useState({ hip: '', notas: '' });
   const [motivoHC, setMotivoHC] = useState('');
+  const [pruebas, setPruebas] = useState<PruebaR[]>([]);
+  const [auto, setAuto] = useState({ ent: false, ana: false });          // lo que la plataforma ya sabe
+  const [marca, setMarca] = useState({ ent: false, ana: false });        // lo que se marcó a mano
+  const [marcaG, setMarcaG] = useState({ ent: false, ana: false });
   const [aviso, setAviso] = useState('');
   const [error, setError] = useState('');
 
@@ -57,7 +103,9 @@ export default function ResumenPaciente({ id }: { id: string }) {
       setP(a.data as Pac); setCitas((b.data as Cita[]) || []);
       setHip(hc[K_HIP] || ''); setNotas(hc[K_NOTAS] || ''); setGuardado({ hip: hc[K_HIP] || '', notas: hc[K_NOTAS] || '' });
       setMotivoHC(hc.MotivoConsulta || '');
+      const m = { ent: hc[K_ENT] === '1', ana: hc[K_ANA] === '1' }; setMarca(m); setMarcaG(m);
       verExpediente(id, (a.data as Pac).codigo);
+      cargarPruebas(id).then((r) => { if (vigente) { setPruebas(r.lista); setAuto({ ent: r.ent, ana: r.ana }); } });
     });
     return () => { vigente = false; };
   }, [id]);
@@ -75,18 +123,20 @@ export default function ResumenPaciente({ id }: { id: string }) {
   }, [citas]);
   const cuenta = (e: string) => citas.filter((c) => c.estatus === e).length;
 
-  const cambiado = hip !== guardado.hip || notas !== guardado.notas;
+  const cambiado = hip !== guardado.hip || notas !== guardado.notas || marca.ent !== marcaG.ent || marca.ana !== marcaG.ana;
   async function guardar() {
     if (!p) return;
     setAviso(''); setError('');
     const cambios: Record<string, string> = {};
     if (hip !== guardado.hip) cambios[K_HIP] = hip;
     if (notas !== guardado.notas) cambios[K_NOTAS] = notas;
+    if (marca.ent !== marcaG.ent) cambios[K_ENT] = marca.ent ? '1' : '';
+    if (marca.ana !== marcaG.ana) cambios[K_ANA] = marca.ana ? '1' : '';
     const { error } = await crearClienteNavegador().rpc('hc_guardar', { p_paciente: p.id, p_cambios: cambios });
     if (error) { setError('No se pudo guardar: ' + error.message); return; }
-    setGuardado({ hip, notas });
+    setGuardado({ hip, notas }); setMarcaG(marca);
     setAviso('✓ Guardado');
-    await anotarBitacora('ACTUALIZAR', 'historial_clinico', p.codigo, 'Resumen de paciente: hipótesis y notas de ayuda');
+    await anotarBitacora('ACTUALIZAR', 'historial_clinico', p.codigo, 'Resumen de paciente: hipótesis, notas y casillas');
   }
 
   const d = p?.datos || {};
@@ -129,7 +179,7 @@ export default function ResumenPaciente({ id }: { id: string }) {
       {p && (
         <>
           <div className="rep-acciones no-imprimir" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'flex-end', marginBottom: 12 }}>
-            <button className="boton chico" onClick={guardar} disabled={!cambiado}>💾 Guardar hipótesis y notas</button>
+            <button className="boton chico" onClick={guardar} disabled={!cambiado}>💾 Guardar cambios</button>
             <span className="mutado">{aviso}</span>
             <button className="boton sec chico" onClick={() => window.print()}>🖨 Imprimir / PDF</button>
             <Link className="boton sec chico" href={'/pacientes/' + p.id + '/datos'}>✏️ Corregir datos</Link>
@@ -143,21 +193,18 @@ export default function ResumenPaciente({ id }: { id: string }) {
 
             <h2>Datos generales</h2>
             <div className="rp-rejilla">
-              {dato(tipo === 'Pareja' ? 'Pareja' : 'Nombre', <b>{p.nombre_completo}</b>)}
-              {tipo === 'Pareja' ? <>{dato('Integrante 1', par('esposo'))}{dato('Integrante 2', par('esposa'))}</> : <>{dato('Edad', edad != null ? edad + ' años' : '')}{dato('Sexo', d.genero)}</>}
-              {dato('Teléfono', p.telefono)}
+              {dato(tipo === 'Pareja' ? 'Pareja' : 'Nombre completo', <b>{p.nombre_completo}</b>)}
+              {tipo === 'Pareja' ? <>{dato('Integrante 1', par('esposo'))}{dato('Integrante 2', par('esposa'))}</> : dato('Sexo', d.genero || d.sexo)}
               {dato('Fecha de inicio', p.fecha_ingreso ? fecha(p.fecha_ingreso) : '')}
-              {dato('Servicio', p.tipo_servicio)}
-              {tipo === 'Menor' && dato('Tutor', tutores.length ? tutores.map((t) => <div key={t}>{t}</div>) : '')}
-              {(tipo === 'Menor' || escuela) && dato('Escuela', escuela)}
+              {tipo !== 'Pareja' && dato('Escuela', escuela)}
+              {tipo !== 'Pareja' && dato('Edad', edad != null ? edad + ' años' : '')}
+              {dato('Teléfono', p.telefono)}
+              {tipo === 'Menor' && dato('Tutor y teléfono de contacto', tutores.length ? tutores.map((t) => <div key={t}>{t}</div>) : (d.responsable ? d.responsable + (d.parentesco ? ' (' + String(d.parentesco).toLowerCase() + ')' : '') + (p.telefono ? ' · ' + p.telefono : '') : ''))}
+              {dato('Tipo de servicio', p.tipo_servicio)}
             </div>
 
             <h2>Motivo de consulta</h2>
             <p className="rp-texto">{motivo || 'Sin motivo capturado.'}</p>
-
-            <h2>Hipótesis</h2>
-            <textarea className="no-imprimir" rows={3} value={hip} onChange={(e) => { setHip(e.target.value); setAviso(''); }} placeholder="Hipótesis de trabajo" />
-            <p className="rp-texto solo-papel">{hip || '—'}</p>
 
             <h2>Resumen de citas</h2>
             <div className="rc-mini">
@@ -176,6 +223,35 @@ export default function ResumenPaciente({ id }: { id: string }) {
                 </tbody>
               </table>
             )}
+
+            <h2>Avance de la evaluación</h2>
+            <div className="rp-checks">
+              {([['ent', 'Entrevista inicial', auto.ent, 'Completada en la Ruta (Sesión 1)'], ['ana', 'Anamnesis', auto.ana, 'Contestada en línea']] as const).map(([k, t, a2, por]) => {
+                const ok = a2 || marca[k];
+                return (
+                  <label key={k} className={'rp-check' + (ok ? ' si' : '')}>
+                    <input type="checkbox" className="no-imprimir" checked={ok} disabled={a2} onChange={(e) => { setMarca({ ...marca, [k]: e.target.checked }); setAviso(''); }} />
+                    <span className="solo-papel rp-caja">{ok ? '☑' : '☐'}</span>
+                    <b>{t}</b>{a2 ? <span className="mutado"> · {por}</span> : marca[k] ? <span className="mutado"> · marcada a mano</span> : null}
+                  </label>);
+              })}
+            </div>
+            <div className="rp-dos">
+              <div>
+                <h3>Pruebas realizadas</h3>
+                {pruebas.filter((x) => x.hecha).length === 0 ? <p className="mutado">Ninguna todavía.</p> :
+                  <ul className="rp-lista">{pruebas.filter((x) => x.hecha).map((x) => <li key={'h' + x.nombre + x.quien}><span className="rp-caja si">☑</span>{x.nombre}{x.quien && <span className="mutado"> · {x.quien}</span>}{x.fecha && <span className="mutado"> · {x.fecha}</span>}</li>)}</ul>}
+              </div>
+              <div>
+                <h3>Pruebas por hacer</h3>
+                {pruebas.filter((x) => !x.hecha).length === 0 ? <p className="mutado">No hay pruebas pendientes registradas.</p> :
+                  <ul className="rp-lista">{pruebas.filter((x) => !x.hecha).map((x) => <li key={'p' + x.nombre + x.quien}><span className="rp-caja">☐</span>{x.nombre}{x.quien && <span className="mutado"> · {x.quien}</span>}</li>)}</ul>}
+              </div>
+            </div>
+
+            <h2>Hipótesis</h2>
+            <textarea className="no-imprimir" rows={3} value={hip} onChange={(e) => { setHip(e.target.value); setAviso(''); }} placeholder="Hipótesis de trabajo" />
+            <p className="rp-texto solo-papel">{hip || '—'}</p>
 
             <h2>Notas de ayuda</h2>
             <textarea className="no-imprimir" rows={5} value={notas} onChange={(e) => { setNotas(e.target.value); setAviso(''); }} placeholder="Recordatorios, acuerdos, qué revisar en la próxima sesión…" />
