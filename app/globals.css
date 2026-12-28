@@ -1493,3 +1493,12 @@ html.oscuro .tn-menu { background: #1a212c; border-color: #2a3341; } html.oscuro
 .rp-caja.si { color: #1f8a46; }
 @media (max-width: 700px) { .rp-dos { grid-template-columns: 1fr; } }
 @media print { .rp-dos { grid-template-columns: 1fr 1fr; } }
+
+/* Ventana de efectos secundarios del medicamento (ficha del paciente) */
+.ef-flotante { position: fixed; right: 24px; top: 90px; width: min(380px, 92vw); max-height: 75vh; overflow: auto; background: #fff; border: 1px solid var(--ink-200); border-radius: 12px; box-shadow: 0 16px 40px rgba(15,20,28,.18); padding: 14px; z-index: 900; }
+.ef-cab { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+.ef-med { border-top: 1px solid var(--ink-100); padding-top: 8px; margin-top: 8px; }
+.ef-nom { font-weight: 600; margin-bottom: 4px; }
+.ef-item { display: flex !important; align-items: center; gap: 8px; font-weight: 400 !important; margin: 4px 0 !important; font-size: 14px; }
+.ef-item input { width: 17px; height: 17px; }
+html.oscuro .ef-flotante { background: #1a212c; border-color: #2a3341; }

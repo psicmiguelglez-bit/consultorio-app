@@ -6,6 +6,7 @@ import { crearClienteNavegador } from '@/lib/supabase/client';
 import { resolverDuplicado } from '@/lib/duplicados';
 import { miConsultorio, anotarBitacora } from '@/lib/consultorio';
 import HistorialPaciente from './HistorialPaciente';
+import EfectosMedicamento from './EfectosMedicamento';
 import { SERVICIOS, FUENTES, GENEROS, LATERALIDAD, TURNOS, ESCOLARIDAD, ESTADO_CIVIL, ESTATUS, TIPOS_FAMILIA, RELIGIONES, ESTADO_ESTUDIOS, PAREJA, LEGADO_DATOS, tipoDe, edadDe, hoyISO, fechaCorta } from '@/lib/opciones';
 import { useCons } from '@/components/ConsDatos';
 
@@ -91,7 +92,7 @@ export default function FichaPaciente({ id }: { id?: string }) {
       const m = await miConsultorio();
       const datos: Record<string, string> = {};
       Object.entries(d).forEach(([k, v]) => { if (!PRINCIPALES.includes(k) && v !== '') datos[k] = v; });
-      if (datos.problema_salud === 'No') { delete datos.medico_tratante; delete datos.enfermedades_dx; delete datos.medicamentos; }
+      if (datos.problema_salud === 'No') { delete datos.medico_tratante; delete datos.enfermedades_dx; delete datos.medicamentos; delete datos.efectos_referidos; }
       delete datos.ingreso_pendiente; // registrado rápido desde la Agenda: al guardar la ficha ya quedó completo
       const fila = {
         nombre_completo: nombre,
@@ -358,7 +359,7 @@ export default function FichaPaciente({ id }: { id?: string }) {
           {(d.problema_salud === 'Sí' || (!d.problema_salud && (d.medico_tratante || d.enfermedades_dx || d.medicamentos))) && (<>
             <Campo k="medico_tratante" t="Médico tratante" d={d} set={set} ph="Nombre del médico (si aplica)" />
             <Campo k="enfermedades_dx" t="Enfermedades físicas diagnosticadas" d={d} set={set} ph="Ej: asma, diabetes, hipotiroidismo, epilepsia" ancho />
-            <Campo k="medicamentos" t="Medicamentos actuales" d={d} set={set} ph="Nombre y dosis" />
+            <EfectosMedicamento valor={d.medicamentos || ''} onCambio={(v) => set('medicamentos', v)} referidos={d.efectos_referidos || ''} onReferidos={(v) => set('efectos_referidos', v)} />
           </>)}
           <Campo k="alergias" t="Alergias" d={d} set={set} ph="Liste las alergias conocidas (o «Ninguna»)" ancho />
         </div>
