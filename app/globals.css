@@ -1502,3 +1502,6 @@ html.oscuro .tn-menu { background: #1a212c; border-color: #2a3341; } html.oscuro
 .ef-item { display: flex !important; align-items: center; gap: 8px; font-weight: 400 !important; margin: 4px 0 !important; font-size: 14px; }
 .ef-item input { width: 17px; height: 17px; }
 html.oscuro .ef-flotante { background: #1a212c; border-color: #2a3341; }
+
+.rp-check .solo-papel { display: none !important; }
+@media print { .rp-check .solo-papel { display: inline-block !important; } }

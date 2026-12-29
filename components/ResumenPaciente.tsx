@@ -25,9 +25,9 @@ const K_NOTAS = 'ResumenNotas';
 const fecha = (iso: string) => { const t = fechaLarga(iso); return t.charAt(0).toUpperCase() + t.slice(1); };
 
 /** Pruebas del paciente desde la Ruta (escalas y puntajes directos) y las pruebas en línea. Si algo no se puede leer, se omite. */
-async function cargarPruebas(pid: string): Promise<{ lista: PruebaR[]; ent: boolean; ana: boolean }> {
+async function cargarPruebas(pid: string): Promise<{ lista: PruebaR[]; ent: boolean; ana: boolean; motivo: string }> {
   const sb = crearClienteNavegador(), L: PruebaR[] = [];
-  let ent = false, ana = false;
+  let ent = false, ana = false, motivo = '';
   const poner = (nombre: string, quien: string, hecha: boolean, f?: string) => {
     const k = norm(nombre) + '|' + norm(quien), y = L.find((x) => norm(x.nombre) + '|' + norm(x.quien) === k);
     if (y) { if (hecha && !y.hecha) { y.hecha = true; y.fecha = f; } return; }
@@ -35,15 +35,17 @@ async function cargarPruebas(pid: string): Promise<{ lista: PruebaR[]; ent: bool
   };
   const corta = (f?: string | null) => (f ? new Date(String(f).length <= 10 ? f + 'T12:00:00' : f).toLocaleDateString('es-MX', { day: 'numeric', month: 'short', year: 'numeric' }) : undefined);
   try {
-    const { data: casos } = await sb.from('ruta_casos').select('id').eq('paciente_id', pid).order('fecha_apertura', { ascending: false });
+    const { data: casos } = await sb.from('ruta_casos').select('id, motivo').eq('paciente_id', pid).order('fecha_apertura', { ascending: false });
     const ids = (casos || []).map((c: { id: string }) => c.id);
     if (ids.length) {
       const [ses, esc, pun] = await Promise.all([
-        sb.from('ruta_sesiones').select('sesion, estado').in('caso_id', ids),
+        sb.from('ruta_sesiones').select('sesion, estado, datos').in('caso_id', ids),
         sb.from('ruta_escalas').select('instrumento, informante, estado, fecha_devolucion, fecha_envio').in('caso_id', ids).order('orden'),
         sb.from('ruta_puntajes').select('prueba, fecha').in('caso_id', ids),
       ]);
       ent = (ses.data || []).some((x: { sesion: string; estado: string }) => x.sesion === 'S1' && (x.estado === 'COMPLETA' || x.estado === 'OMITIDA'));
+      const s0 = (ses.data || []).find((x: { sesion: string }) => x.sesion === 'S0') as { datos?: Record<string, unknown> } | undefined;
+      motivo = String(s0?.datos?.s0_motivo || '').trim() || String((casos || [])[0]?.motivo || '').trim();
       (esc.data || []).forEach((x: { instrumento: string; informante: string; estado: string; fecha_devolucion: string | null }) => {
         if (!x.instrumento || x.estado === 'NO_APLICA') return;
         poner(x.instrumento, x.informante || '', x.estado === 'DEVUELTA' || x.estado === 'CALIFICADA', corta(x.fecha_devolucion));
@@ -59,7 +61,7 @@ async function cargarPruebas(pid: string): Promise<{ lista: PruebaR[]; ent: bool
       poner(x.prueba.replace(/^Brújula · /, ''), x.informante || '', hecha, corta(x.contestado_en));
     });
   } catch { /* */ }
-  return { lista: L, ent, ana };
+  return { lista: L, ent, ana, motivo };
 }
 
 /** Resumen de paciente: datos generales de cualquier paciente (el de neuropsicología es aparte, en la Ruta). */
@@ -74,6 +76,7 @@ export default function ResumenPaciente({ id }: { id: string }) {
   const [guardado, setGuardado] = useState({ hip: '', notas: '' });
   const [motivoHC, setMotivoHC] = useState('');
   const [pruebas, setPruebas] = useState<PruebaR[]>([]);
+  const [motivoRuta, setMotivoRuta] = useState('');
   const [auto, setAuto] = useState({ ent: false, ana: false });          // lo que la plataforma ya sabe
   const [marca, setMarca] = useState({ ent: false, ana: false });        // lo que se marcó a mano
   const [marcaG, setMarcaG] = useState({ ent: false, ana: false });
@@ -105,7 +108,7 @@ export default function ResumenPaciente({ id }: { id: string }) {
       setMotivoHC(hc.MotivoConsulta || '');
       const m = { ent: hc[K_ENT] === '1', ana: hc[K_ANA] === '1' }; setMarca(m); setMarcaG(m);
       verExpediente(id, (a.data as Pac).codigo);
-      cargarPruebas(id).then((r) => { if (vigente) { setPruebas(r.lista); setAuto({ ent: r.ent, ana: r.ana }); } });
+      cargarPruebas(id).then((r) => { if (vigente) { setPruebas(r.lista); setAuto({ ent: r.ent, ana: r.ana }); setMotivoRuta(r.motivo); } });
     });
     return () => { vigente = false; };
   }, [id]);
@@ -149,7 +152,8 @@ export default function ResumenPaciente({ id }: { id: string }) {
     d.padre_nombre && d.padre_nombre + ' (padre)' + (d.padre_telefono ? ' · ' + d.padre_telefono : ''),
   ].filter(Boolean) as string[];
   const escuela = [d.escuela, d.grado && 'grado ' + d.grado, d.grupo && 'grupo ' + d.grupo, d.turno].filter(Boolean).join(' · ');
-  const motivo = d.motivo_consulta || (tipo === 'Pareja' ? d.motivo_pareja : '') || motivoHC;
+  // El motivo puede estar en la ficha, en el historial clínico o en el triaje de la Ruta
+  const motivo = d.motivo_consulta || (tipo === 'Pareja' ? d.motivo_pareja : '') || motivoHC || motivoRuta;
   const dato = (t: string, v: React.ReactNode) => <div><span className="rc-et">{t}</span><span>{v || '—'}</span></div>;
 
   return (
