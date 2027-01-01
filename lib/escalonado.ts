@@ -83,7 +83,7 @@ export function alertasRiesgo(escalas: EscalaRuta[]): string[] {
 }
 
 // Nombre en la Ruta → ficha del catálogo (incluye los que la Ruta no maneja como escala)
-const ID_EXTRA: Record<string, string> = { 'CATS': 'CATS', 'Hábitos de sueño': 'SUENO', 'AQ': 'AQ', 'CAT-Q': 'CATQ', 'M-CHAT-R/F': 'MCHAT', 'ASRS-V1.1': 'ASRS-TDAH', 'WISC': 'WISC-IV', 'WPPSI': 'WPPSI', 'WAIS-IV': 'WAIS-IV', 'NEUROPSI': 'NEUROPSI', 'ENI-2': 'ENI-2' };
+const ID_EXTRA: Record<string, string> = { 'CATS': 'CATS', 'Hábitos de sueño': 'SUENO', 'AQ': 'AQ', 'CAT-Q': 'CATQ', 'M-CHAT-R/F': 'MCHAT', 'ASRS-V1.1': 'ASRS-TDAH', 'Raven': 'RAVEN', 'WISC': 'WISC-IV', 'WPPSI': 'WPPSI', 'WAIS-IV': 'WAIS-IV', 'NEUROPSI': 'NEUROPSI', 'ENI-2': 'ENI-2' };
 const fichaDe = (inst: string) => pruebaDeRuta(inst) || PRUEBA_POR_ID[ID_EXTRA[inst] || ''];
 
 export function planEscalonado(edad: number | null, afect: Set<Afectacion>, escalas: EscalaRuta[], disponibles: Set<string>): { sugeridas: Sugerencia[]; otras: EscalaRuta[] } {
@@ -142,11 +142,14 @@ export function planEscalonado(edad: number | null, afect: Set<Afectacion>, esca
 
   // ===================== Nivel 3 · las aplica usted en consulta =====================
   if (e !== null && e < 6 && e >= 3) add('BANPE', 'Aplicación directa', 3, 'Perfil neuropsicológico en preescolar (3 a 5 años 11 meses)');
-  if (e !== null && e >= 6 && e < 17) add('WISC', 'Aplicación directa', 3, 'Capacidad intelectual: se captura en las sesiones de la Ruta', true);
+  if (e !== null && e < 2.5 && (A('SOCIAL') || A('LENGUAJE') || A('GLOBAL'))) add('M-CHAT-R/F', 'Padres', 1, 'Menor de 30 meses: tamizaje de autismo (la SRS-2 empieza a los 2½ años)');
+  // Consenso del Colegio Mexicano de Neuropsicología: el CI es complementario. Raven primero; WISC solo si hace falta.
+  if (e !== null && e >= 5 && e < 17) add('Raven', 'Aplicación directa', 3, e >= 12 ? 'Raven Estándar: estimación de la capacidad general (se captura en la Ruta, Sesión 2)' : 'Raven Coloreado: estimación de la capacidad general (se captura en la Ruta, Sesión 2)', true);
+  if (e !== null && e >= 6 && e < 17 && (A('GLOBAL') || r('Vineland-3', 'abc').some((v) => { const n = num(v); return n !== null && n <= 79; }))) add('WISC', 'Aplicación directa', 3, 'Sospecha de discapacidad intelectual: el WISC sí hace falta (también si el Raven sale en percentil 25 o menos o la escuela pide el CI)', true);
   else if (e !== null && e >= 2.5 && e < 6) add('WPPSI', 'Aplicación directa', 3, 'Capacidad intelectual en preescolar', true);
   else if (e !== null && e >= 17) add('WAIS-IV', 'Aplicación directa', 3, 'Capacidad intelectual', true);
   if (e === null || e >= 6) add('NEUROPSI', 'Aplicación directa', 3, 'Atención y memoria: se captura en las sesiones de la Ruta', true);
-  if ((A('APRENDIZAJE') || A('LENGUAJE')) && entre(5, 16)) add('ENI-2', 'Aplicación directa', 3, A('APRENDIZAJE') ? 'Lectura, escritura y cálculo: se captura en la Ruta' : 'Lenguaje y metalingüística: se captura en la Ruta', true);
+  if ((A('APRENDIZAJE') || A('LENGUAJE')) && entre(5, 16)) add('ENI-2', 'Aplicación directa', 3, A('APRENDIZAJE') ? 'Subpruebas académicas (lectura, escritura y cálculo) porque hay queja de aprendizaje: se captura en la Ruta' : 'Lenguaje y metalingüística: se captura en la Ruta', true);
 
   // Lo que ya está en la Ruta y no forma parte del plan (p. ej. del paquete base)
   const otras = escalas.filter((x) => !S.some((s) => s.instrumento === x.Instrumento && s.informante === x.Informante));

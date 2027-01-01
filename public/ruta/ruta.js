@@ -52,6 +52,7 @@ var RU_ESCALAS = {
   'DSM-5 Nivel 1': { fuente: 'DSM1', campos: [['dominios', 'Dominios en umbral para indagar', 'text'], ['riesgo', '¿Ideación o intento suicida (Sí o No sé)?', 'sino'], ['alertas', 'Alertas (riesgo, psicosis, manía, sustancias)', 'text'], ['lectura', 'Lectura para la ruta', 'text']], que: 'Barrido de síntomas de 12 dominios en las últimas 2 semanas (padres 6-17, autoinforme 11-17)', edad: [6, 17] },
   'SRS-2':     { fuente: 'SRS2', campos: [['t', 'T total', 'number'], ['alertas', 'Alertas (discrepancia entre informantes, acoso escolar)', 'text'], ['lectura', 'Lectura para la ruta', 'text']], que: 'Respuesta social; abre rama TEA con T ≥ 60 en dos informantes', edad: [2.5, 18] },
   'SCQ':       { fuente: 'SCQ', campos: [['total', 'Total SCQ (corte 15)', 'number'], ['alertas', 'Alertas (autolesión, sin lenguaje, menor de 4)', 'text'], ['lectura', 'Lectura para la ruta', 'text']], que: 'Tamizaje de autismo por historia del desarrollo (padres, desde 4 años)', edad: [4, 18] },
+  'M-CHAT-R/F': { fuente: '', campos: [['total', 'Total M-CHAT-R (0 a 20; 3 o más: entrevista de seguimiento)', 'number'], ['seguimiento', 'Resultado de la entrevista de seguimiento (F): positivo si 2 o más', 'number'], ['lectura', 'Lectura para la ruta', 'text']], que: 'Tamizaje de autismo de 16 a 30 meses (padres; gratuito)', edad: [1.33, 2.5] },
   'ASRS':      { fuente: '', campos: [['t', 'T total', 'number']], que: 'Segunda escala de autismo si la SRS-2 es dudosa', edad: [2, 18] },
   'I.D.E.A.':  { fuente: '', campos: [['nivel', 'Perfil / niveles en 12 dimensiones', 'text']], que: 'Describir el perfil TEA y orientar la intervención', edad: [2, 18] },
   'Perfil Sensorial 2': { fuente: 'PS2', campos: [['mucho', 'Cuadrantes/secciones elevados («más» o «mucho más que los demás»)', 'text'], ['b4', 'TEA · criterio B4 (reactividad sensorial)', 'text'], ['lectura', 'Lectura para la ruta', 'text']], que: 'Patrones sensoriales que imitan TDAH o ansiedad', edad: [3, 14.9] },
@@ -306,16 +307,17 @@ var RU_SES = [
     bloques: []
   },
   {
-    key: 'S2', titulo: 'Sesión 2 · Entrevista con el paciente, examen mental e inteligencia', corto: 'Inteligencia', con: 'Paciente', dur: '90 a 100 min',
-    objetivo: 'Capacidad intelectual y perfil de índices. Entrevista con el niño y examen mental.',
-    material: ['Protocolo y material del WISC-IV (BETA-III desde los 17 años)', 'Cronómetro', 'Hoja de examen mental (Anexo 3)', 'Hoja de observación de conducta', 'Lápices sin goma, agua'],
-    procedimiento: [['0 a 5', 'Bienvenida con los padres; se despiden'], ['5 a 20', 'Entrevista con el niño y examen mental'], ['20 a 85', 'WISC-IV, 10 subpruebas principales, con dos pausas'], ['85 a 95', 'Juego breve y despedida'], ['95 a 100', 'Cierre 2 con los padres']],
+    key: 'S2', titulo: 'Sesión 2 · Entrevista con el paciente, examen mental y capacidad general', corto: 'Capacidad', con: 'Paciente', dur: '60 min (90 a 100 si va el WISC)',
+    objetivo: 'Estimar la capacidad general con el Raven (Coloreado de 5 a 11 años, Estándar desde los 12). El WISC-IV solo si el Raven sale en percentil 25 o menos, si hay sospecha de discapacidad intelectual o si la escuela pide el CI: el CI es complementario, la evidencia principal es NEUROPSI y ENI-2 (consenso del Colegio Mexicano de Neuropsicología). Entrevista con el niño y examen mental.',
+    material: ['Cuadernillo y hoja de respuestas del Raven', 'WISC-IV solo si hace falta (BETA-III desde los 17 años)', 'Cronómetro', 'Hoja de examen mental (Anexo 3)', 'Hoja de observación de conducta', 'Lápices sin goma, agua'],
+    procedimiento: [['0 a 5', 'Bienvenida con los padres; se despiden'], ['5 a 20', 'Entrevista con el niño y examen mental'], ['20 a 40', 'Raven'], ['40 a 50', 'Juego breve y despedida'], ['50 a 60', 'Cierre 2 con los padres'], ['Si va el WISC', 'WISC-IV, 10 subpruebas principales, con dos pausas (60 a 70 min más, mismo día o aparte)']],
     bloques: [
       { t: 'Antes de empezar', campos: [
         ruF('s2_pre', 'Verificado', 'checks', { full: 1, opts: [['lentes', 'Trae lentes si los usa'], ['durmio', 'Durmió bien'], ['desayuno', 'Desayunó']] }),
         ruF('s2_medic', 'Medicamento para la atención: dosis y hora (cambia la interpretación)'),
         ruF('s2_vista', 'Resultado de la revisión de la vista', 'select', { opts: RU_RES }),
-        ruF('s2_oido', 'Resultado de la audiometría', 'select', { opts: RU_RES })
+        ruF('s2_oido', 'Resultado de la audiometría', 'select', { opts: RU_RES }),
+        ruF('s2_pide_ci', 'CI solicitado', 'checks', { full: 1, opts: [['si', 'La escuela o una institución pide el CI (entonces va el WISC)']] })
       ] },
       { t: 'Entrevista con el niño', campos: [ruF('s2_entrevista', '¿Qué le gusta y qué no de la escuela? ¿Qué le cuesta más? ¿Cómo se siente al leer en voz alta? ¿Amigos? ¿Qué le preocupa?', 'textarea', { full: 1 })] },
       { t: 'Examen mental breve (Anexo 3)', campos: [
@@ -327,7 +329,7 @@ var RU_SES = [
       { t: 'Observación de conducta durante la prueba', campos: [ruF('s2_conducta', 'Cómo trabaja, cómo termina (cansado, aliviado, frustrado), validez de los resultados', 'textarea', { full: 1 })] }
     ],
     cierre: '«Hoy [nombre] trabajó muy bien. [Lo que sale bien: razona y resuelve problemas como la mayoría de su edad]. Lo que le cuesta es [lo que salió bajo]. La próxima vez medimos la atención y la memoria con más detalle».',
-    control: { k: 'S2', txt: 'Antes de la Sesión 3', items: ['Segunda revisión de la calificación del WISC-IV', 'Escalas devueltas y calificadas'] }
+    control: { k: 'S2', txt: 'Antes de la Sesión 3', items: ['Raven calificado (y WISC-IV si hizo falta, con segunda revisión)', 'Escalas devueltas y calificadas'] }
   },
   {
     key: 'S3', titulo: 'Sesión 3 · NEUROPSI Atención y Memoria y tamizaje académico', corto: 'NEUROPSI', con: 'Paciente', dur: '90 min',
@@ -515,6 +517,7 @@ function ruEscalaElevada(e, edad) {
     case 'DSM-5 Nivel 1': return !!String(r.dominios || '').trim() || ruSi(r.riesgo);
     case 'SRS-2': case 'ASRS': return (ruNum(r.t) || 0) >= 60;
     case 'SCQ': return (ruNum(r.total) || 0) >= 15;
+    case 'M-CHAT-R/F': return (ruNum(r.total) || 0) >= 8 || (ruNum(r.seguimiento) || 0) >= 2;
     case 'Vineland-3': return (r.abc !== undefined && r.abc !== '' && (ruNum(r.abc) || 999) <= 70) || !!String(r.dom70 || '').trim();
     case 'ABAS-3': return r.gac !== undefined && r.gac !== '' && (ruNum(r.gac) || 999) <= 70;
     case 'CMAS-R': return ruSi(r.clinico) || (ruNum(r.t) || 0) >= 61;   // CMASR-2: 61-70 moderadamente problemático, 71+ extremadamente
@@ -557,6 +560,7 @@ function ruEscalasSugeridas(caso) {
   // Núcleo (niños y adolescentes): casa + escuela
   if (menor && (e === null || e >= 4)) add('CBCL', 'Padres', 'base', 'Núcleo: panorama amplio de casa (comorbilidad y diagnóstico diferencial)');
   if (menor && (e === null || e >= 4)) add('SDQ', 'Maestro', 'base', 'Núcleo: la mirada de la escuela (segundo contexto)');
+  if (e !== null && e < 2.5 && hip.H6 !== '↓') add('M-CHAT-R/F', 'Padres', 'base', 'Menor de 30 meses: tamizaje de autismo (la SRS-2 empieza a los 2½ años)');
   if (e !== null && e >= 3 && e < 6) add('BANPE', 'Aplicación directa', 'base', 'Batería neuropsicológica para preescolares (3 a 5 años 11 meses)');
   // Una prueba específica por hipótesis
   if (menor && (e === null || e >= 6) && hip.H1 !== '↓') { add('SNAP-IV', 'Padres', 'hipótesis', 'TDAH: síntomas del criterio A en casa'); add('SNAP-IV', 'Maestro', 'hipótesis', 'TDAH: síntomas en la escuela (criterio C, dos contextos)'); }
@@ -771,6 +775,7 @@ function ruHipotesis(caso) {
     else if (d2.s2_vista === 'normal' && d2.s2_oido === 'normal') mark('H0', 'S2', '↓', 'Vista y oído normales');
   }
   var cg = ruCapacidad(caso);
+  if (cg.valor === null) { var rv = ruRavenH4(ruNum(d2.raven_pc)); if (rv) mark('H4', 'S2', rv[0], rv[1]); }
   if (cg.valor !== null) {
     if (cg.valor >= 85) mark('H4', 'S2', '↓', cg.etiqueta + ' ' + cg.valor + ': descarta DI');
     else if (cg.valor >= 75) mark('H4', 'S2', '=', cg.etiqueta + ' ' + cg.valor + ': rango limítrofe');
@@ -845,6 +850,24 @@ function ruCapacidad(caso) {
   return { valor: null, etiqueta: '', dif: dif, interpretable: interpretable };
 }
 
+/* v8.39 · Raven primero, WISC solo si hace falta (consenso del Colegio Mexicano de Neuropsicología 2015:
+   el CI es complementario; la evidencia principal son pruebas con normas mexicanas, NEUROPSI y ENI-2) */
+function ruRavenNombre(e) { return e !== null && e >= 12 ? 'Raven Estándar (12 años en adelante)' : 'Raven Coloreado (5 a 11 años)'; }
+function ruNecesitaWISC(caso) {
+  var e = ruEdad(caso), d2 = ruD(caso, 'S2'), hip = ruHipotesis(caso).estado, R = [];
+  var pc = ruNum(d2.raven_pc);
+  if (pc !== null && pc <= 25) R.push('Raven en percentil ' + pc + ' (25 o menos)');
+  if (hip.H4 === '↑') R.push('Sospecha de discapacidad intelectual o capacidad límite (H4)');
+  if (ruHas(d2.s2_pide_ci, 'si')) R.push('La escuela o una institución pide el CI');
+  return { si: R.length > 0, razones: R, raven: pc, conRaven: pc !== null, edadWisc: e === null || (e >= 6 && e < 17) };
+}
+function ruRavenH4(pc) {
+  if (pc === null) return null;
+  if (pc > 25) return ['↓', 'Raven percentil ' + pc + ': razonamiento no verbal adecuado; sin señal de DI'];
+  if (pc >= 10) return ['=', 'Raven percentil ' + pc + ': promedio bajo; confirmar con WISC'];
+  return ['↑', 'Raven percentil ' + pc + ': bajo; aplicar WISC y conducta adaptativa'];
+}
+
 /* ---------- Plan de pruebas según edad e hipótesis ---------- */
 function ruPlanPruebas(caso) {
   var e = ruEdad(caso), hip = ruHipotesis(caso).estado, d1 = ruD(caso, 'S1');
@@ -853,8 +876,9 @@ function ruPlanPruebas(caso) {
     plan.S2.push('BETA-III (no verbal)'); plan.S2.push('Raven o subpruebas verbales si el lenguaje es relevante');
     plan.avisos.push('Desde los 17 años el WISC-IV ya no cubre: BETA-III (o WAIS-IV cuando se adquiera).');
   } else {
-    plan.S2.push('WISC-IV: 10 subpruebas principales (complementarias solo si una principal se invalida)');
-    if (e !== null && e <= 11 && (hip.H3 === '↑' || hip.H3 === '=' || hip.H8 === '↑')) plan.S2.push('Raven (matrices coloreadas): razonamiento no verbal porque el lenguaje o la segunda lengua interfieren');
+    var nw = ruNecesitaWISC(caso);
+    plan.S2.push(ruRavenNombre(e) + ': estimación de la capacidad general (15 a 20 min)');
+    plan.S2.push(nw.si ? 'WISC-IV: 10 subpruebas principales, porque: ' + nw.razones.join('; ') : 'WISC-IV solo si el Raven sale en percentil 25 o menos, si hay sospecha de DI o si la escuela pide el CI');
   }
   plan.S3.push('NEUROPSI Atención y Memoria completa, en el orden del protocolo');
   if (e !== null && e >= 12 && hip.H1 !== '↓') plan.S3.push('Si BRIEF-2 alto y NEUROPSI normal: rama E (BANFE-2 o subpruebas ejecutivas)');
@@ -878,6 +902,8 @@ function ruPlanPruebas(caso) {
 function ruAbreS4(caso) {
   var d3 = ruD(caso, 'S3'), d1 = ruD(caso, 'S1'), est = ruHipotesis(caso).estado, R = [];
   ['s3_ta_lect', 's3_ta_escr', 's3_ta_calc'].forEach(function (k, i) { if (d3[k] === 'bajo' || d3[k] === 'dudoso') R.push(['Lectura', 'Dictado y copia', 'Cálculo'][i] + ' ' + d3[k] + ' en el tamizaje'); });
+  var qa = (d1.s1_queja_acad || []).filter(function (x) { return ['lectura', 'escritura', 'calculo'].indexOf(x) !== -1; });
+  if (qa.length) R.push('Queja de aprendizaje en la entrevista (' + qa.map(function (x) { return x === 'calculo' ? 'cálculo' : x; }).join(', ') + ')');
   if (est.H2 === '↑') R.push('Hipótesis de aprendizaje (H2) ↑');
   if (est.H3 === '↑' || est.H3 === '=') R.push('Segunda lengua por separar (H3)');
   if (est.H8 === '↑' || est.H8 === '=') R.push('Hipótesis de lenguaje o motora (H8)');
@@ -897,6 +923,7 @@ function ruRamas(caso) {
   var srsPos = ruEscalasDe(caso, 'SRS-2').concat(ruEscalasDe(caso, 'ASRS')).filter(function (x) { return (ruNum(x.Resultado.t) || 0) >= 60; });
   if (srsPos.length >= 2) a.push('SRS-2/ASRS en rango clínico en dos informantes');
   if (ruEscalasDe(caso, 'SCQ').some(function (x) { return (ruNum(x.Resultado.total) || 0) >= 15; })) a.push('SCQ positivo (15 o más)');
+  if (ruEscalasDe(caso, 'M-CHAT-R/F').some(function (x) { return (ruNum(x.Resultado.total) || 0) >= 8 || (ruNum(x.Resultado.seguimiento) || 0) >= 2; })) a.push('M-CHAT-R/F positivo');
   if (ruSi(d1.s1_social_temprana)) a.push('Historia de dificultad social temprana');
   if (ruSi(d1.s1_intereses) && ruSi(d1.s1_rigidez)) a.push('Intereses restringidos y rigidez');
   rama('A', 'Autismo', a);
@@ -1038,6 +1065,8 @@ function ruAlertas(caso, hoy) {
   if (devSinCal.length) al('info', devSinCal.length + ' escala(s) devuelta(s) sin calificar.');
 
   var cg = ruCapacidad(caso);
+  var nwA = ruNecesitaWISC(caso);
+  if (nwA.si && cg.valor === null && nwA.edadWisc) al('amarillo', 'Falta el WISC-IV: ' + nwA.razones.join('; ') + '.');
   if (cg.dif !== null && cg.dif >= 23) al('info', 'Diferencia de ' + cg.dif + ' puntos entre índices del WISC-IV: el CIT resume mal; reportar índices e ICG.');
   if (ruSesEstado(caso, 'S3') === 'COMPLETA' && ruSesEstado(caso, 'S4') === 'PENDIENTE') {
     var a4 = ruAbreS4(caso);
@@ -1097,7 +1126,7 @@ function ruProgreso(caso) {
   return Math.round(done / orden.length * 100);
 }
 
-if (typeof module !== 'undefined' && typeof window === 'undefined') module.exports = { ruHipotesis: ruHipotesis, ruRamas: ruRamas, ruPlanPruebas: ruPlanPruebas, ruLuria: ruLuria, ruAlertas: ruAlertas, ruSiguiente: ruSiguiente, ruEscalasSugeridas: ruEscalasSugeridas, ruCapacidad: ruCapacidad, ruDsmTdah: ruDsmTdah, ruRango: ruRango, ruProgreso: ruProgreso, ruEdad: ruEdad };
+if (typeof module !== 'undefined' && typeof window === 'undefined') module.exports = { ruHipotesis: ruHipotesis, ruRamas: ruRamas, ruPlanPruebas: ruPlanPruebas, ruLuria: ruLuria, ruAlertas: ruAlertas, ruSiguiente: ruSiguiente, ruEscalasSugeridas: ruEscalasSugeridas, ruCapacidad: ruCapacidad, ruNecesitaWISC: ruNecesitaWISC, ruAbreS4: ruAbreS4, ruDsmTdah: ruDsmTdah, ruRango: ruRango, ruProgreso: ruProgreso, ruEdad: ruEdad };
 
 /* =========================================================
    RUTA CLÍNICA · interfaz (parte 1: núcleo, tablero, caso, formularios)
@@ -1607,7 +1636,7 @@ function ruNotaSOAP() {
   var k = RU.tab, s = RU_SES_MAP[k], d = ruDatos(k), c = RU.caso;
   var col = k === 'S0' ? 'S1' : k, g = ruHipotesis(c).grid;
   var mov = Object.keys(g).filter(function (h) { return g[h][col] && g[h][col].dir; }).map(function (h) { return h + ' ' + g[h][col].dir + ' (' + g[h][col].txt.join('; ') + ')'; });
-  var aplicado = { S2: ruCapacidad(c).valor !== null ? 'WISC-IV / BETA-III' : '', S3: 'NEUROPSI Atención y Memoria', S4: 'ENI-2 (dominios seleccionados); Bender-Koppitz' }[k] || '';
+  var aplicado = { S2: [ruD(c, 'S2').raven_pc ? 'Raven' : '', ruCapacidad(c).valor !== null ? 'WISC-IV / BETA-III' : ''].filter(Boolean).join(' y '), S3: 'NEUROPSI Atención y Memoria', S4: 'ENI-2 (dominios seleccionados); Bender-Koppitz' }[k] || '';
   var payload = {
     PatientID: c.PatientID, FechaSesion: ruHoy(), NumeroSesion: k,
     SOAP_Subjetivo: [d.s0_motivo, d.s1_mot_madre, d.s1_mot_padre, d.s2_entrevista].filter(Boolean).join(' / ').substring(0, 1500) || ('Asisten: ' + s.con),
@@ -1809,6 +1838,7 @@ function ruMetrica(inst, k, x, edad) {
       if (k === 'inat' || k === 'hi') { var u = ruUmbralTDAH(edad); return C(9, u, u - 2); }
       break;
     case 'SCQ': if (k === 'total') return C(39, 15, 12); break;
+    case 'M-CHAT-R/F': if (k === 'total') return C(20, 8, 3); if (k === 'seguimiento') return C(20, 2, 2); break;
     case 'SCARED': return ({ total: C(82, 25, 20), panico: C(26, 7, 5), gad: C(18, 9, 7), separacion: C(16, 5, 4), social: C(14, 8, 6), escolar: C(8, 3, 2) })[k];
     case 'CDI': if (k === 'pd') return C(54, 19, 15); if (k === 'pc') return { tipo: 'pc', min: 0, max: 100, z: [[0, 85, 'ok', 'Esperado'], [85, 90, 'lim', 'Algo elevado', 'o'], [90, 101, 'alto', 'Elevado']] }; break;
     case 'Vineland-3': if (k === 'abc') return SS; break;
@@ -2290,8 +2320,12 @@ function ruVistaS2(d, ctx) {
       '<tr><td>Raven · percentil</td>' + ruCeldaNum('raven_pc', d, 'percentil') + ruCeldaTxt('raven_obs', d) + '</tr></tbody></table>' +
       '<p class="ru-mini" style="margin-top:6px">Si el lenguaje es relevante, completa con la valoración de lenguaje de la Profundidad A. Cuando adquieras el WAIS-IV, sustituye a BETA-III.</p></div></div>';
   } else {
+    var nw = ruNecesitaWISC(RU.caso);
+    h += '<div class="ru-sec"><h4>' + ruEsc(ruRavenNombre(ctx.edad)) + ' · primero</h4><div class="ru-body"><table class="ru-tbl"><thead><tr><th>Prueba</th><th>Puntaje</th><th>Rango</th><th>Observación</th></tr></thead><tbody><tr><td>Raven · percentil</td>' + ruCeldaNum('raven_pc', d, 'percentil') + ruCeldaTxt('raven_obs', d) + '</tr></tbody></table>' +
+      '<div class="ru-mini" style="margin-top:8px;padding:8px 10px;border-left:4px solid ' + (nw.si ? '#d9822b' : nw.conRaven ? '#2e9e5b' : '#8a94a6') + ';background:#f7f8fa">' +
+      (nw.si ? '<b>Aplicar el WISC-IV:</b> ' + nw.razones.map(ruEsc).join('; ') + '.' : nw.conRaven ? '<b>No hace falta el WISC-IV.</b> El Raven basta como estimación; la evidencia principal la dan NEUROPSI y ENI-2.' : 'Capture el percentil del Raven. El WISC-IV se aplica solo si sale en 25 o menos, si hay sospecha de discapacidad intelectual o si la escuela pide el CI.') + '</div></div></div>';
     var wc = ruCfg('WISC');
-    h += '<div class="ru-sec"><h4><span>WISC-IV · tu programa' + ruInfoBtn('WISC-IV') + '</span><span class="ru-actions">' + (wc.Url ? '<a class="ru-btn sm" target="_blank" rel="noopener" href="' + ruEsc(wc.Url + (wc.Url.indexOf('?') < 0 ? '?' : '&') + 'id=' + encodeURIComponent(RU.caso.PatientID || '') + '&n=' + encodeURIComponent(RU.caso.NombrePaciente || '')) + '">Abrir el WISC con este paciente</a>' : '') +
+    h += '<div class="ru-sec"><h4><span>WISC-IV · solo si hace falta · tu programa' + ruInfoBtn('WISC-IV') + '</span><span class="ru-actions">' + (wc.Url ? '<a class="ru-btn sm" target="_blank" rel="noopener" href="' + ruEsc(wc.Url + (wc.Url.indexOf('?') < 0 ? '?' : '&') + 'id=' + encodeURIComponent(RU.caso.PatientID || '') + '&n=' + encodeURIComponent(RU.caso.NombrePaciente || '')) + '">Abrir el WISC con este paciente</a>' : '') +
       (wc.SpreadsheetId ? '<button class="ru-btn sm pri" onclick="ruTraerWISC()">⇩ Traer WISC de mi programa</button>' : '<button class="ru-btn sm" onclick="ruAbrirConfig()">Conectar el WISC (fila WISC)</button>') + '</span></h4>' +
       '<div class="ru-body"><p class="ru-mini">El programa del WISC guarda con el ID del paciente en la hoja WISC_Resultados. Al traerlo se llenan los índices y las escalares; el CIT solo se llena si es interpretable y la aplicación fue válida.</p></div></div>';
     h += '<div class="ru-sec"><h4>WISC-IV · índices</h4><div class="ru-body"><table class="ru-tbl"><thead><tr><th>Índice</th><th>Puntaje</th><th>Rango</th><th>Observación</th></tr></thead><tbody>' +
@@ -2300,7 +2334,6 @@ function ruVistaS2(d, ctx) {
     h += '<div class="ru-sec"><h4>WISC-IV · subpruebas principales (escalares, media 10)</h4><div class="ru-body"><table class="ru-tbl"><thead><tr><th>Subprueba</th><th>Índice</th><th>Escalar</th><th>Rango</th><th>Observación (cómo se equivocó)</th></tr></thead><tbody>' +
       RU_WISC_SUB.map(function (x) { return '<tr><td>' + ruEsc(x[1]) + '</td><td class="ru-mini">' + x[2] + '</td>' + ruCeldaNum('ws_' + x[0], d, 'escalar') + ruCeldaTxt('wso_' + x[0], d) + '</tr>'; }).join('') +
       '</tbody></table></div></div>';
-    if (ctx.edad !== null && ctx.edad < 12) h += '<div class="ru-sec"><h4>Raven, matrices coloreadas (opcional, 5 a 11 años)</h4><div class="ru-body"><table class="ru-tbl"><tbody><tr><td>Percentil</td>' + ruCeldaNum('raven_pc', d, 'percentil') + ruCeldaTxt('raven_obs', d) + '</tr></tbody></table></div></div>';
   }
   h += '<div class="ru-sec"><h4>Análisis cualitativo de errores (columna de Luria)</h4><div class="ru-body"><div class="ru-errs">' +
     RU_WISC_ERR.map(function (w) { return '<label><input type="checkbox" data-f="werr" data-v="' + w[0] + '"' + (ruHas(d.werr, w[0]) ? ' checked' : '') + '>' + ruEsc(w[1]) + (w[3] ? ' <span class="ru-mini">→ ' + w[3] + '</span>' : '') + '</label>'; }).join('') + '</div></div></div>';
@@ -2579,7 +2612,7 @@ function ruFuentesDisponibles() {
   var c = RU.caso, f = [], inf = {};
   (c.Escalas || []).forEach(function (e) { if (e.Estado === 'CALIFICADA' || e.Estado === 'DEVUELTA') inf[e.Informante] = 1; });
   if (Object.keys(inf).length) f.push('informantes: ' + Object.keys(inf).join(', '));
-  var pr = []; if (ruCapacidad(c).valor !== null) pr.push('WISC/BETA'); if (ruD(c, 'S3').np_AFE) pr.push('NEUROPSI'); if (Object.keys(ruD(c, 'S4')).some(function (k) { return /^eni_/.test(k) && k !== 'eni_dom'; })) pr.push('ENI-2');
+  var pr = []; if (ruD(c, 'S2').raven_pc) pr.push('Raven'); if (ruCapacidad(c).valor !== null) pr.push('WISC/BETA'); if (ruD(c, 'S3').np_AFE) pr.push('NEUROPSI'); if (Object.keys(ruD(c, 'S4')).some(function (k) { return /^eni_/.test(k) && k !== 'eni_dom'; })) pr.push('ENI-2');
   if (pr.length) f.push('pruebas: ' + pr.join(', '));
   if (ruD(c, 'S2').s2_conducta || ruD(c, 'S3').s3_conducta) f.push('observación en sesiones');
   if (ruD(c, 'S5').d_alumno) f.push('observación en aula');
@@ -2632,7 +2665,7 @@ function ruConfirmarReemplazo(campos, d) { return !campos.some(function (f) { re
 function ruBorradorResumen() {
   var c = RU.caso, d = ruDatos('S6'), d0 = ruD(c, 'S0'), d1 = ruD(c, 'S1');
   if (!ruConfirmarReemplazo(['f_resumen'], d)) return;
-  var apl = []; if (ruCapacidad(c).valor !== null) apl.push('inteligencia'); if (ruD(c, 'S3').np_AFE) apl.push('NEUROPSI'); if (ruD(c, 'S4').eni_dom) apl.push('ENI-2'); if ((c.Escalas || []).length) apl.push((c.Escalas || []).length + ' escalas');
+  var apl = []; if (ruCapacidad(c).valor !== null || ruD(c, 'S2').raven_pc) apl.push('capacidad general'); if (ruD(c, 'S3').np_AFE) apl.push('NEUROPSI'); if (ruD(c, 'S4').eni_dom) apl.push('ENI-2'); if ((c.Escalas || []).length) apl.push((c.Escalas || []).length + ' escalas');
   var est = ruHipotesis(c).estado, sub = Object.keys(est).filter(function (h) { return est[h] === '↑'; }).map(function (h) { return RU_HIP[h].corto; });
   ruPoner('f_resumen', ruNombre() + ', ' + ruEdadTxt(c) + ', ' + (c.Grado || '') + '. Consulta por: ' + (d0.s0_motivo || c.Motivo || '—') + '. Se aplicó: ' + (apl.join(', ') || '—') + '. Hipótesis que siguen en pie según los datos: ' + (sub.join(', ') || 'ninguna clara') + '.', d);
   ruSucio();
@@ -4333,7 +4366,8 @@ function ruIntegracion(c) {
   if (dev.length) falta.push(dev.length + ' escala(s) devuelta(s) sin calificar: ' + dev.map(function (x) { return x.Instrumento; }).join(', '));
   var pc = cal.filter(function (x) { return x.PorConfirmar; });
   if (pc.length) falta.push(pc.length + ' resultado(s) traído(s) por confirmar en Escalas');
-  if (ruCapacidad(c).valor === null && (e === null || e >= 6)) falta.push('Capacidad intelectual (Sesión 2: WISC o BETA)');
+  if (ruCapacidad(c).valor === null && !ruD(c, 'S2').raven_pc && (e === null || e >= 5)) falta.push('Capacidad general (Sesión 2: Raven; WISC solo si hace falta)');
+  else if (ruCapacidad(c).valor === null && (e === null || (e >= 6 && e < 17)) && ruNecesitaWISC(c).si) falta.push('WISC-IV (' + ruNecesitaWISC(c).razones[0] + ')');
   var d3 = ruD(c, 'S3'); if (!d3.np_AFE && !d3.np_TOT && e !== null && e >= 6) falta.push('NEUROPSI Atención y Memoria (Sesión 3)');
   conv.forEach(function (d) { if (/falta la versión de la escuela/.test(d.veredicto)) falta.push(d.t + ': un cuestionario de la escuela'); if (/falta la versión de casa/.test(d.veredicto)) falta.push(d.t + ': un cuestionario de casa'); });
   H.forEach(function (h) { if (h.k === 'H0' && h.dir === '↑') falta.push('Descartar causa médica: ' + (h.ev.filter(function (t) { return /Pendiente/.test(t); })[0] || 'revisión médica').replace(/^↑\s*/, '')); });
